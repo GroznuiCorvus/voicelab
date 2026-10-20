@@ -1,0 +1,36 @@
+# VoiceLab
+
+Учебный проект (колледж, группа ПО-2408, предмет «Технология разработки ПО»): браузерная игра-вечеринка для совместной
+переозвучки видео по образцу Dub Together. Разработка идёт по дням практики; каждый день — практическая работа с отчётом.
+
+## Стек
+Java 17 (сервлеты + JSP + JSTL, пакет `javax.*`), Maven (war → `target/VoiceLab.war`), Apache Tomcat 9, MySQL 8 (`voicelab_db`,
+пользователь `voicelab` / `voicelab123`), обычный CSS и JS без фреймворков.
+
+## Где что
+- `отчеты/` — отчёты по дням (ПР 8–14 = дни 1–7) и **план на дни 7–25**: `План разработки VoiceLab (дни 7-25) — Dub Together.docx`. Работа идёт строго по этому плану.
+- `database/setup.sql` — пересоздаёт базу с тестовыми данными; `database/migrations/` — изменения схемы для уже развёрнутой базы.
+- `src/main/java/com/voicelab/` — `models`, `dao` (только PreparedStatement), `util`, `filters`, `controllers`.
+- `src/main/webapp/` — `WEB-INF/views/*.jsp` (общие `common/header.jsp`, `footer.jsp`), `css/style.css`, `js/`, `img/icons.svg`.
+- Проверочные страницы `/test/users`, `/test/rooms`, `/test/auth`, `/test/roomcontroller`, `/test/profile` — по одной на день, ссылки на стартовой.
+- `.claude/skills/` — навыки проекта: `design-taste-frontend` (taste-skill), `web-design-guidelines`, `playwright-cli`.
+- `.claude-sync/` — копия памяти и журнала чата Claude Code для переноса на другой компьютер (см. «Другой компьютер»).
+
+## Состояние (на 21.10.2026)
+- Дни 1–7 восстановлены по отчётам (исходники со старого компьютера пропали).
+- День 8 сделан: вход и регистрация в две колонки, `validation.js` + `/api/check`, профиль игрока (аватар, цвет, проверка микрофона, смена пароля), светлая тема.
+- Интерфейс переделан навыком taste-skill: стиль `true-black-flat` (чистый чёрный, слои светлотой, Inter, цвет только на данных — зелёный `#c6f24e` уровня микрофона, белая кнопка-«таблетка», боковая панель + верхняя строка). Это расходится с отчётом дня 7 (стекло, фиолетовый) — в отчёте дня 9 упомянуть редизайн.
+- **Ничего ещё не компилировалось и не запускалось**: на прежнем компьютере не было JDK, Maven, MySQL и Tomcat.
+- Следующий шаг: поставить среду и проверить сборку; затем день 9 (главная страница и каталог паков).
+
+## Правила кода
+- Комментарии и тексты интерфейса — по-русски; разделы в классах размечены `// ===== РАЗДЕЛ =====`.
+- Права проверяются на сервере; вывод пользовательских данных в JSP только через `c:out`.
+- Каждый день — своя проверочная страница `/test/...` и при изменении схемы — скрипт в `database/migrations/`.
+- Дизайн: правила taste-skill для экранов приложения (`.claude/skills/design-taste-frontend/references/app-screens.md`), без градиентов, стекла, теней, эмодзи и фиолетового. Превью без Tomcat: `python .taste-skill/build_preview.py`, проверка: `node .claude/skills/design-taste-frontend/scripts/inspect.mjs --app .taste-skill/preview/rooms.html --allow icon-chips`.
+
+## Другой компьютер
+1. `winget install Git.Git GitHub.cli OpenJS.NodeJS.LTS`, затем `npm install -g @playwright/cli@latest`.
+2. `gh auth login`, `gh repo clone <логин>/voicelab` в нужную папку, открыть её в VS Code.
+3. `powershell -ExecutionPolicy Bypass -File restore-claude.ps1` — вернуть память и чат Claude Code; перезапустить VS Code.
+4. Перед уходом с компьютера: `powershell -ExecutionPolicy Bypass -File sync-claude.ps1`, затем `git add -A`, `git commit -m "..."`, `git push`.

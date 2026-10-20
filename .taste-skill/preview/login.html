@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Вход — VoiceLab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/theme.js"></script>
+</head>
+<body data-ctx="" class="guest">
+<div class="main">
+  <header class="topbar">
+    <a class="wordmark" href="index.html"><span class="wordmark-mark"><svg aria-hidden="true"><use href="img/icons.svg#i-mark"/></svg></span>VoiceLab</a>
+    <div class="topbar-right">
+      <button type="button" class="btn btn-ghost btn-icon theme-toggle" data-theme-toggle title="Сменить тему" aria-label="Сменить тему"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#i-sun"/></svg></button>
+      <a class="btn btn-ghost" href="login.html">Войти</a>
+      <a class="btn btn-primary" href="login.html">Регистрация</a>
+    </div>
+  </header>
+  <main class="canvas">
+<div class="auth">
+<section class="auth-intro"><h1>Озвучивайте видео с друзьями</h1><p>Один раунд VoiceLab занимает 5–10 минут: соберитесь, выберите сцену, озвучьте и сравните версии.</p><ol class="round-steps" aria-label="Как идёт раунд">
+  <li><span><b>Соберитесь в лобби</b>Ведущий создаёт лобби, друзья входят по 6-значному коду</span></li>
+  <li><span><b>Выберите пак</b>Сцена из видео с репликами персонажей</span></li>
+  <li><span><b>Озвучьте свои реплики</b>Суфлёр подсказывает текст, каждая реплика записывается отдельным дублем</span></li>
+  <li><span><b>Посмотрите и проголосуйте</b>Все версии идут поверх видео, лучшая попадает на пьедестал</span></li>
+</ol></section>
+<section class="panel" aria-labelledby="login-title"><h2 id="login-title">Вход в VoiceLab</h2><p>По логину или email</p>
+<div class="notice notice-error" role="alert">Неверный логин или пароль</div>
+<form data-validate novalidate onsubmit="return false">
+<div class="field"><label for="login">Логин или email</label><input id="login" type="text" value="VoiceMaster" required></div>
+<div class="field"><label for="password">Пароль</label><input id="password" type="password" required></div>
+<button type="submit" class="btn btn-primary btn-block">Войти</button></form>
+<p class="form-footer">Нет аккаунта? <a href="#">Зарегистрироваться</a></p></section></div>
+  </main>
+  <footer class="footer">VoiceLab, переозвучка видео вместе с друзьями · 2026</footer>
+</div>
+<script src="js/main.js"></script><script src="js/validation.js"></script>
+</body></html>

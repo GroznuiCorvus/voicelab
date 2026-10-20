@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Главная — VoiceLab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/theme.js"></script>
+</head>
+<body data-ctx="" class="signed-in">
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Разделы">
+    <a class="wordmark" href="home.html"><span class="wordmark-mark"><svg aria-hidden="true"><use href="img/icons.svg#i-mark"/></svg></span>VoiceLab</a>
+    <p class="group-label">Игра</p>
+    <a class="nav-item" href="home.html" aria-current="page"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#i-home"/></svg>Главная</a>
+    <a class="nav-item" href="rooms.html"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#i-rooms"/></svg>Комнаты</a>
+    <p class="group-label">Аккаунт</p>
+    <a class="nav-item" href="profile.html"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#i-user"/></svg>Профиль игрока</a>
+    <div class="bottom">
+      <a class="person" href="profile.html"><span class="avatar" style="--player:#5b9dff"><svg aria-hidden="true"><use href="img/icons.svg#av-headphones"/></svg></span><span><b>VoiceMaster</b><small>Организатор</small></span></a>
+      <a class="nav-item" href="index.html"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#i-logout"/></svg>Выйти</a>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <button type="button" class="btn btn-ghost btn-icon menu-toggle" data-menu-toggle aria-controls="sidebar" aria-expanded="false" aria-label="Открыть меню"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#i-menu"/></svg></button>
+      <nav class="crumbs" aria-label="Где вы"><a href="home.html">VoiceLab</a><span aria-hidden="true">/</span><b>Главная</b></nav>
+      <div class="topbar-right">
+        <button type="button" class="btn btn-ghost btn-icon theme-toggle" data-theme-toggle title="Сменить тему" aria-label="Сменить тему"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#i-sun"/></svg></button>
+        <span class="topbar-divider" aria-hidden="true"></span>
+        <a class="person" href="profile.html" title="Профиль игрока"><span class="avatar" style="--player:#5b9dff"><svg aria-hidden="true"><use href="img/icons.svg#av-headphones"/></svg></span><span class="person-text"><b>VoiceMaster</b><small>Организатор</small></span></a>
+      </div>
+    </header>
+    <main class="canvas">
+<div class="title-row"><div><h1>Главная</h1><p class="sub">Создайте комнату со сценой из YouTube или зайдите в открытую</p></div>
+<div class="actions"><a class="btn btn-primary" href="#">Создать комнату</a></div></div>
+<div class="grid">
+<section class="panel span-7"><header><h2>Перед первой игрой</h2></header><div class="rows">
+<div class="row"><span class="grow"><b>Проверьте микрофон</b><span class="sub">Полоса уровня и пробная запись на 3 секунды</span></span><a class="btn btn-sm" href="profile.html">Проверить</a></div>
+<div class="row"><span class="grow"><b>Выберите аватар и цвет</b><span class="sub">Ими вас отмечают в лобби и в студии</span></span><a class="btn btn-sm" href="profile.html">Настроить</a></div>
+<div class="row"><span class="grow"><b>Найдите комнату</b><span class="sub">Открытые комнаты сообщества и ваши студии</span></span><a class="btn btn-sm" href="rooms.html">Открыть список</a></div>
+</div></section>
+<section class="panel span-5"><header><h2>Ваш профиль</h2><a class="card-link" href="profile.html">Изменить</a></header>
+<div class="person"><span class="avatar avatar-lg" style="--player:#5b9dff"><svg aria-hidden="true"><use href="img/icons.svg#av-headphones"/></svg></span><span><b>VoiceMaster</b><small>Организатор</small></span></div>
+<div class="rows" style="margin-top:12px"><div class="row"><span class="grow muted">Email</span><span>actor1@mail.com</span></div>
+<div class="row"><span class="grow muted">Голосовые теги</span><span>баритон, драматический</span></div></div></section>
+</div>
+    </main>
+    <footer class="footer">VoiceLab, переозвучка видео вместе с друзьями · 2026</footer>
+  </div>
+</div>
+<script src="js/main.js"></script><script src="js/validation.js"></script>
+</body></html>

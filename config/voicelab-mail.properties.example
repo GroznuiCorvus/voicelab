@@ -1,0 +1,12 @@
+# VoiceLab — почтовый ящик для отправки кода подтверждения при регистрации (Mail.ru)
+# Скопируйте этот файл в C:\apache-tomcat-9.0.122\conf\voicelab-mail.properties
+# и впишите пароль. Файл лежит вне проекта и не попадает в war.
+# mail.password — пароль для внешнего приложения (создаётся в настройках безопасности Mail.ru),
+# а не обычный пароль от почты.
+# Если файла нет, письма не отправляются, а код пишется в журнал Tomcat (режим разработки).
+mail.smtp.host=smtp.mail.ru
+mail.smtp.port=465
+mail.smtp.ssl=true
+mail.username=voice.lab@mail.ru
+mail.password=
+mail.from=voice.lab@mail.ru

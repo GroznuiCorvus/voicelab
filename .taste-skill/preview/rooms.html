@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Комнаты — VoiceLab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/theme.js"></script>
+</head>
+<body data-ctx="" class="signed-in">
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Разделы">
+    <a class="wordmark" href="home.html"><span class="wordmark-mark"><svg aria-hidden="true"><use href="img/icons.svg#i-mark"/></svg></span>VoiceLab</a>
+    <p class="group-label">Игра</p>
+    <a class="nav-item" href="home.html"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#i-home"/></svg>Главная</a>
+    <a class="nav-item" href="rooms.html" aria-current="page"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#i-rooms"/></svg>Комнаты</a>
+    <p class="group-label">Аккаунт</p>
+    <a class="nav-item" href="profile.html"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#i-user"/></svg>Профиль игрока</a>
+    <div class="bottom">
+      <a class="person" href="profile.html"><span class="avatar" style="--player:#5b9dff"><svg aria-hidden="true"><use href="img/icons.svg#av-headphones"/></svg></span><span><b>VoiceMaster</b><small>Организатор</small></span></a>
+      <a class="nav-item" href="index.html"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#i-logout"/></svg>Выйти</a>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <button type="button" class="btn btn-ghost btn-icon menu-toggle" data-menu-toggle aria-controls="sidebar" aria-expanded="false" aria-label="Открыть меню"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#i-menu"/></svg></button>
+      <nav class="crumbs" aria-label="Где вы"><a href="home.html">VoiceLab</a><span aria-hidden="true">/</span><b>Комнаты</b></nav>
+      <div class="topbar-right">
+        <button type="button" class="btn btn-ghost btn-icon theme-toggle" data-theme-toggle title="Сменить тему" aria-label="Сменить тему"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#i-sun"/></svg></button>
+        <span class="topbar-divider" aria-hidden="true"></span>
+        <a class="person" href="profile.html" title="Профиль игрока"><span class="avatar" style="--player:#5b9dff"><svg aria-hidden="true"><use href="img/icons.svg#av-headphones"/></svg></span><span class="person-text"><b>VoiceMaster</b><small>Организатор</small></span></a>
+      </div>
+    </header>
+    <main class="canvas">
+<div class="title-row"><div><h1>Комнаты</h1><p class="sub">Открытые комнаты сообщества и ваши закрытые студии</p></div>
+<div class="actions"><a class="btn btn-primary" href="#">Создать комнату</a></div></div>
+<div class="notice notice-success">Комната создана</div>
+<nav class="tabs" aria-label="Статус комнат"><a href="#" aria-current="page">Все</a><a href="#">Идёт озвучка</a><a href="#">Завершённые</a></nav>
+<form class="toolbar" role="search" onsubmit="return false">
+<label class="visually-hidden" for="rooms-q">Поиск</label><input id="rooms-q" type="search" placeholder="Название или описание">
+<label class="visually-hidden" for="rooms-privacy">Доступ</label><select id="rooms-privacy"><option>Любой доступ</option><option>Открытые</option><option>По приглашению</option></select>
+<button type="submit" class="btn">Найти</button><span class="spacer"></span><span class="count num">Комнат: 4</span></form>
+<div class="table-wrap"><table class="rooms-table"><thead><tr><th scope="col">Комната</th><th scope="col">Владелец</th><th scope="col" class="n">Видео</th><th scope="col">Доступ</th><th scope="col">Статус</th><th scope="col"><span class="visually-hidden">Действия</span></th></tr></thead>
+<tbody><tr>
+<td class="c-room"><div class="cell-room"><img class="thumb" src="https://i.ytimg.com/vi/jNQXAC9IVRw/mqdefault.jpg" alt="" width="96" height="54" loading="lazy"><div class="text"><span class="title">Тренировка — Me at the zoo</span><span class="sub">Первое видео YouTube, 19 секунд. Попробовать режим и проверить микрофон</span><span class="mobile-meta">VoiceMaster · открытая · 0:19</span></div></div></td>
+<td class="c-owner">VoiceMaster</td><td class="c-video n num">0:19</td><td class="c-privacy"><span class="tag"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#i-globe"/></svg>Открытая</span></td><td class="c-status"><span class="pill pill-positive">Идёт озвучка</span></td>
+<td class="cell-actions"><a class="btn btn-sm" href="#">Изменить</a> <form class="inline"><button type="button" class="btn btn-danger btn-sm">Удалить</button></form></td>
+</tr><tr>
+<td class="c-room"><div class="cell-room"><img class="thumb" src="https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg" alt="" width="96" height="54" loading="lazy"><div class="text"><span class="title">Припев на троих</span><span class="sub">Клип на 3:33, три голоса по очереди</span><span class="mobile-meta">VoiceMaster · открытая · 3:33</span></div></div></td>
+<td class="c-owner">VoiceMaster</td><td class="c-video n num">3:33</td><td class="c-privacy"><span class="tag"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#i-globe"/></svg>Открытая</span></td><td class="c-status"><span class="pill pill-positive">Идёт озвучка</span></td>
+<td class="cell-actions"><a class="btn btn-sm" href="#">Изменить</a> <form class="inline"><button type="button" class="btn btn-danger btn-sm">Удалить</button></form></td>
+</tr><tr>
+<td class="c-room"><div class="cell-room"><span class="thumb thumb-empty">Без превью</span><div class="text"><span class="title">Дубляж трейлера фильма</span><span class="sub">Дубляж официального трейлера</span><span class="mobile-meta">VoiceMaster · по приглашению · 2:30</span></div></div></td>
+<td class="c-owner">VoiceMaster</td><td class="c-video n num">2:30</td><td class="c-privacy"><span class="tag"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#i-lock"/></svg>По приглашению</span></td><td class="c-status"><span class="pill">Завершена</span></td>
+<td class="cell-actions"><a class="btn btn-sm" href="#">Изменить</a> <form class="inline"><button type="button" class="btn btn-danger btn-sm">Удалить</button></form></td>
+</tr><tr>
+<td class="c-room"><div class="cell-room"><span class="thumb thumb-empty">Без превью</span><div class="text"><span class="title">Озвучка Аниме (Серия 1)</span><span class="sub">Озвучка первой серии, 3 персонажа</span><span class="mobile-meta">VoiceMaster · открытая · 23:40</span></div></div></td>
+<td class="c-owner">VoiceMaster</td><td class="c-video n num">23:40</td><td class="c-privacy"><span class="tag"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#i-globe"/></svg>Открытая</span></td><td class="c-status"><span class="pill pill-positive">Идёт озвучка</span></td>
+<td class="cell-actions"><a class="btn btn-sm" href="#">Изменить</a> <form class="inline"><button type="button" class="btn btn-danger btn-sm">Удалить</button></form></td>
+</tr></tbody></table></div>
+    </main>
+    <footer class="footer">VoiceLab, переозвучка видео вместе с друзьями · 2026</footer>
+  </div>
+</div>
+<script src="js/main.js"></script><script src="js/validation.js"></script>
+</body></html>

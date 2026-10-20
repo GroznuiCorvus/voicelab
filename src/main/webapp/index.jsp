@@ -1,0 +1,41 @@
+<%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<c:set var="pageTitle" value="Переозвучка видео вместе"/>
+<%@ include file="/WEB-INF/views/common/header.jsp" %>
+
+<div class="landing">
+    <section>
+        <h1>Переозвучка видео с друзьями</h1>
+        <p class="lead">Соберитесь в лобби по коду, озвучьте сцену из видео реплика за репликой и выберите лучшую версию голосованием. Работает в браузере, нужен только микрофон.</p>
+        <div class="actions">
+            <c:choose>
+                <c:when test="${not empty me}">
+                    <a class="btn btn-primary" href="${ctx}/rooms">Перейти к комнатам</a>
+                    <a class="btn" href="${ctx}/home">Главная</a>
+                </c:when>
+                <c:otherwise>
+                    <a class="btn btn-primary" href="${ctx}/register">Создать аккаунт</a>
+                    <a class="btn" href="${ctx}/login">Войти</a>
+                </c:otherwise>
+            </c:choose>
+        </div>
+        <%@ include file="/WEB-INF/views/common/round_steps.jspf" %>
+    </section>
+
+    <section class="panel" aria-labelledby="checks-title">
+        <header>
+            <h2 id="checks-title">Проверки для разработки</h2>
+            <span class="meta">по дням практики</span>
+        </header>
+        <div class="rows">
+            <a class="row" href="${ctx}/test/users"><span class="grow"><b>День 3</b><span class="sub">User и UserDAO</span></span><span class="muted num">11 проверок</span></a>
+            <a class="row" href="${ctx}/test/rooms"><span class="grow"><b>День 4</b><span class="sub">Room, RoomDAO и MediaDAO</span></span><span class="muted num">14 проверок</span></a>
+            <a class="row" href="${ctx}/test/auth"><span class="grow"><b>День 5</b><span class="sub">Регистрация, вход, код из письма</span></span><span class="muted num">30 проверок</span></a>
+            <a class="row" href="${ctx}/test/roomcontroller"><span class="grow"><b>День 6</b><span class="sub">Управление комнатами и права</span></span><span class="muted num">22 проверки</span></a>
+            <a class="row" href="${ctx}/ui-kit"><span class="grow"><b>День 7</b><span class="sub">Элементы интерфейса</span></span><span class="muted">образец</span></a>
+            <a class="row" href="${ctx}/test/profile"><span class="grow"><b>День 8</b><span class="sub">Профиль игрока и проверка форм</span></span><span class="muted num">19 проверок</span></a>
+        </div>
+    </section>
+</div>
+
+<%@ include file="/WEB-INF/views/common/footer.jsp" %>

@@ -1,0 +1,12 @@
+# Сборка Maven
+target/
+
+# Скриншоты проверок taste-skill (пересоздаются командой inspect.mjs)
+.taste-skill/inspect/
+
+# Локальные настройки и временные файлы
+.vscode/
+*.log
+~$*.docx
+Thumbs.db
+desktop.ini

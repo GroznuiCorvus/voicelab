@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Профиль игрока — VoiceLab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/theme.js"></script>
+</head>
+<body data-ctx="" class="signed-in">
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Разделы">
+    <a class="wordmark" href="home.html"><span class="wordmark-mark"><svg aria-hidden="true"><use href="img/icons.svg#i-mark"/></svg></span>VoiceLab</a>
+    <p class="group-label">Игра</p>
+    <a class="nav-item" href="home.html"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#i-home"/></svg>Главная</a>
+    <a class="nav-item" href="rooms.html"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#i-rooms"/></svg>Комнаты</a>
+    <p class="group-label">Аккаунт</p>
+    <a class="nav-item" href="profile.html" aria-current="page"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#i-user"/></svg>Профиль игрока</a>
+    <div class="bottom">
+      <a class="person" href="profile.html"><span class="avatar" style="--player:#5b9dff"><svg aria-hidden="true"><use href="img/icons.svg#av-headphones"/></svg></span><span><b>VoiceMaster</b><small>Организатор</small></span></a>
+      <a class="nav-item" href="index.html"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#i-logout"/></svg>Выйти</a>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <button type="button" class="btn btn-ghost btn-icon menu-toggle" data-menu-toggle aria-controls="sidebar" aria-expanded="false" aria-label="Открыть меню"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#i-menu"/></svg></button>
+      <nav class="crumbs" aria-label="Где вы"><a href="home.html">VoiceLab</a><span aria-hidden="true">/</span><b>Профиль игрока</b></nav>
+      <div class="topbar-right">
+        <button type="button" class="btn btn-ghost btn-icon theme-toggle" data-theme-toggle title="Сменить тему" aria-label="Сменить тему"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#i-sun"/></svg></button>
+        <span class="topbar-divider" aria-hidden="true"></span>
+        <a class="person" href="profile.html" title="Профиль игрока"><span class="avatar" style="--player:#5b9dff"><svg aria-hidden="true"><use href="img/icons.svg#av-headphones"/></svg></span><span class="person-text"><b>VoiceMaster</b><small>Организатор</small></span></a>
+      </div>
+    </header>
+    <main class="canvas">
+<div class="settings">
+<div class="title-row"><div><h1>Профиль игрока</h1><p class="sub">VoiceMaster · Организатор · actor1@mail.com</p></div></div>
+<form onsubmit="return false"><section class="settings-section">
+<div class="settings-label"><h2>Как вас видят в лобби</h2><p>Аватар и цвет отмечают вас в списке игроков, а цветом подсвечиваются ваши реплики в студии.</p>
+<div class="well lobby-preview" data-profile-preview><div class="row"><span class="avatar" style="--player:#5b9dff"><svg aria-hidden="true"><use href="img/icons.svg#av-headphones"/></svg></span><span class="grow"><b>VoiceMaster</b><span class="sub">Ведущий · готов</span></span><span class="mic-dot on" title="Микрофон включён"></span></div></div></div>
+<div class="panel">
+<fieldset class="field"><legend>Аватар</legend><div class="avatar-grid"><label class="option" title="mic"><input type="radio" name="avatar" value="mic"><span class="avatar" style="--player:#5b9dff"><svg aria-hidden="true"><use href="img/icons.svg#av-mic"/></svg></span><span class="visually-hidden">mic</span></label><label class="option" title="headphones"><input type="radio" name="avatar" value="headphones" checked><span class="avatar" style="--player:#5b9dff"><svg aria-hidden="true"><use href="img/icons.svg#av-headphones"/></svg></span><span class="visually-hidden">headphones</span></label><label class="option" title="clapper"><input type="radio" name="avatar" value="clapper"><span class="avatar" style="--player:#5b9dff"><svg aria-hidden="true"><use href="img/icons.svg#av-clapper"/></svg></span><span class="visually-hidden">clapper</span></label><label class="option" title="masks"><input type="radio" name="avatar" value="masks"><span class="avatar" style="--player:#5b9dff"><svg aria-hidden="true"><use href="img/icons.svg#av-masks"/></svg></span><span class="visually-hidden">masks</span></label><label class="option" title="film"><input type="radio" name="avatar" value="film"><span class="avatar" style="--player:#5b9dff"><svg aria-hidden="true"><use href="img/icons.svg#av-film"/></svg></span><span class="visually-hidden">film</span></label><label class="option" title="speaker"><input type="radio" name="avatar" value="speaker"><span class="avatar" style="--player:#5b9dff"><svg aria-hidden="true"><use href="img/icons.svg#av-speaker"/></svg></span><span class="visually-hidden">speaker</span></label><label class="option" title="wave"><input type="radio" name="avatar" value="wave"><span class="avatar" style="--player:#5b9dff"><svg aria-hidden="true"><use href="img/icons.svg#av-wave"/></svg></span><span class="visually-hidden">wave</span></label><label class="option" title="note"><input type="radio" name="avatar" value="note"><span class="avatar" style="--player:#5b9dff"><svg aria-hidden="true"><use href="img/icons.svg#av-note"/></svg></span><span class="visually-hidden">note</span></label><label class="option" title="star"><input type="radio" name="avatar" value="star"><span class="avatar" style="--player:#5b9dff"><svg aria-hidden="true"><use href="img/icons.svg#av-star"/></svg></span><span class="visually-hidden">star</span></label><label class="option" title="bolt"><input type="radio" name="avatar" value="bolt"><span class="avatar" style="--player:#5b9dff"><svg aria-hidden="true"><use href="img/icons.svg#av-bolt"/></svg></span><span class="visually-hidden">bolt</span></label><label class="option" title="moon"><input type="radio" name="avatar" value="moon"><span class="avatar" style="--player:#5b9dff"><svg aria-hidden="true"><use href="img/icons.svg#av-moon"/></svg></span><span class="visually-hidden">moon</span></label><label class="option" title="play"><input type="radio" name="avatar" value="play"><span class="avatar" style="--player:#5b9dff"><svg aria-hidden="true"><use href="img/icons.svg#av-play"/></svg></span><span class="visually-hidden">play</span></label></div></fieldset>
+<fieldset class="field"><legend>Цвет игрока</legend><div class="color-grid"><label class="option" title="#5b9dff"><input type="radio" name="playerColor" value="#5b9dff" checked><span class="swatch" style="--player:#5b9dff"></span><span class="visually-hidden">#5b9dff</span></label><label class="option" title="#4dd4e8"><input type="radio" name="playerColor" value="#4dd4e8"><span class="swatch" style="--player:#4dd4e8"></span><span class="visually-hidden">#4dd4e8</span></label><label class="option" title="#5ee6a8"><input type="radio" name="playerColor" value="#5ee6a8"><span class="swatch" style="--player:#5ee6a8"></span><span class="visually-hidden">#5ee6a8</span></label><label class="option" title="#ffd23f"><input type="radio" name="playerColor" value="#ffd23f"><span class="swatch" style="--player:#ffd23f"></span><span class="visually-hidden">#ffd23f</span></label><label class="option" title="#ff9f43"><input type="radio" name="playerColor" value="#ff9f43"><span class="swatch" style="--player:#ff9f43"></span><span class="visually-hidden">#ff9f43</span></label><label class="option" title="#ff7a6b"><input type="radio" name="playerColor" value="#ff7a6b"><span class="swatch" style="--player:#ff7a6b"></span><span class="visually-hidden">#ff7a6b</span></label><label class="option" title="#ff6fb1"><input type="radio" name="playerColor" value="#ff6fb1"><span class="swatch" style="--player:#ff6fb1"></span><span class="visually-hidden">#ff6fb1</span></label><label class="option" title="#d9b38c"><input type="radio" name="playerColor" value="#d9b38c"><span class="swatch" style="--player:#d9b38c"></span><span class="visually-hidden">#d9b38c</span></label></div></fieldset>
+<div class="field"><label for="voiceTags">Голосовые теги</label><input id="voiceTags" type="text" value="баритон, драматический"><span class="hint">По ним организаторы подбирают актёров на роли</span></div>
+<div class="form-actions"><button type="submit" class="btn btn-primary">Сохранить профиль</button></div>
+</div></section></form>
+<section class="settings-section" data-mic-check>
+<div class="settings-label"><h2>Микрофон</h2><p>В студии каждая реплика записывается отдельным дублем. Говорите обычным голосом: зелёная полоса должна доходить примерно до середины.</p></div>
+<div class="panel">
+<div class="field"><label for="micDevice">Устройство</label><select id="micDevice" data-mic-device><option>Микрофон (Realtek High Definition Audio)</option></select></div>
+<div class="mic-meter" role="img" aria-label="Уровень сигнала микрофона"><span data-mic-level style="width:54%"></span></div>
+<div class="mic-scale" aria-hidden="true"><span>−60 дБ</span><span>−30 дБ</span><span>0 дБ</span></div>
+<p class="mic-status is-ok" data-mic-status>Микрофон работает</p>
+<div class="form-actions"><button type="button" class="btn btn-ghost">Выключить</button><button type="button" class="btn">Записать 3 секунды</button></div>
+</div></section>
+<section class="settings-section">
+<div class="settings-label"><h2>Пароль</h2><p>Не меньше 6 символов, хотя бы одна буква и одна цифра. Текущая сессия останется открытой.</p></div>
+<div class="panel"><form data-validate novalidate onsubmit="return false">
+<div class="field"><label for="currentPassword">Текущий пароль</label><input id="currentPassword" type="password" required></div>
+<div class="field"><label for="newPassword">Новый пароль</label><input id="newPassword" type="password" value="Dubbing2026" data-rule="password" data-strength></div>
+<div class="field"><label for="confirmPassword">Повторите новый пароль</label><input id="confirmPassword" type="password" value="Dubbing2026" data-match="newPassword"></div>
+<div class="form-actions"><button type="submit" class="btn">Сменить пароль</button></div>
+</form></div></section>
+</div>
+    </main>
+    <footer class="footer">VoiceLab, переозвучка видео вместе с друзьями · 2026</footer>
+  </div>
+</div>
+<script src="js/main.js"></script><script src="js/validation.js"></script><script src="js/profile.js"></script>
+</body></html>
