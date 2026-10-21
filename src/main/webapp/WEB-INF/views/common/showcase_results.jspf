@@ -1,6 +1,6 @@
 <%@ page pageEncoding="UTF-8" %>
 <%-- Фрагмент игры для страницы регистрации: итоги раунда в параллельном режиме — все озвучили одну сцену,
-     версии посмотрели вместе и проголосовали. Сцена — из пака каталога (DemoPacks, пак 6), игроки — тестовые. --%>
+     версии посмотрели вместе и проголосовали. Сцена — пример «Шрек» (DemoPacks.showcase), игроки — тестовые. --%>
 <c:if test="${not empty showcase}">
 <figure class="showcase" data-ui aria-label="Итоги раунда VoiceLab">
     <div class="showcase-bar">
@@ -12,24 +12,25 @@
         <div class="showcase-scene">
             <img src="${showcase.posterUrl}" alt="Кадр сцены «<c:out value='${showcase.title}'/>»" width="480" height="360" loading="lazy">
             <span class="showcase-caption"><b><c:out value="${showcase.title}"/></b> <span class="faint">· ${showcase.charactersText} · ${showcase.linesText}</span></span>
+            <span class="showcase-credit faint">«Шрек» © DreamWorks Animation · клип с официального канала Shrek на YouTube</span>
         </div>
         <ol class="podium" aria-label="Места по голосам">
             <li class="is-first">
                 <span class="podium-place num">1</span>
                 <span class="avatar" style="--player:#4dd4e8"><svg aria-hidden="true"><use href="${icons}#av-bolt"/></svg></span>
-                <span class="grow"><b>Admin_Yuhnik</b><small>эффект «Робот» у Тома</small></span>
+                <span class="grow"><b>Admin_Yuhnik</b><small>эффект «Монстр» у Шрека</small></span>
                 <span class="podium-votes num">2 голоса</span>
             </li>
             <li>
                 <span class="podium-place num">2</span>
                 <span class="avatar" style="--player:#5b9dff"><svg aria-hidden="true"><use href="${icons}#av-headphones"/></svg></span>
-                <span class="grow"><b>VoiceMaster</b><small>все 6 реплик с первого дубля</small></span>
+                <span class="grow"><b>VoiceMaster</b><small>все 4 реплики с первого дубля</small></span>
                 <span class="podium-votes num">1 голос</span>
             </li>
             <li>
                 <span class="podium-place num">3</span>
                 <span class="avatar" style="--player:#5ee6a8"><svg aria-hidden="true"><use href="${icons}#av-star"/></svg></span>
-                <span class="grow"><b>Viewer_01</b><small>озвучил 5 из 6 реплик</small></span>
+                <span class="grow"><b>Viewer_01</b><small>озвучил 3 из 4 реплик</small></span>
                 <span class="podium-votes num">0 голосов</span>
             </li>
         </ol>

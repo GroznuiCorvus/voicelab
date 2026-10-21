@@ -274,9 +274,9 @@ public class AuthController extends HttpServlet {
         session.setMaxInactiveInterval(SESSION_TIMEOUT_SEC);
     }
 
-    /** Сцена для фрагмента игры слева от форм входа и регистрации (пак «Ты разбил мне сердце»). */
+    /** Сцена для фрагмента игры слева от форм входа и регистрации («Шрек», только как пример). */
     private static void showcase(HttpServletRequest req) {
-        DemoPacks.byId(6).ifPresent(p -> req.setAttribute("showcase", p));
+        req.setAttribute("showcase", DemoPacks.showcase());
     }
 
     /** Пользователь из сессии или null, если никто не вошёл. */

@@ -532,3 +532,4 @@ td .sub { display: block; margin-top: 2px; color: var(--faint); font-size: 13px;
 
 /* Превью YouTube 4:3 содержит чёрные полосы: высота из пропорции 16:9, лишнее обрезается */
 .showcase-scene img, .video-poster img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.showcase-credit { display: block; margin-top: 2px; font-size: 11px; }
