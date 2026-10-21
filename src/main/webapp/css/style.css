@@ -228,7 +228,7 @@ form.inline { display: inline; margin: 0; }
 fieldset.field { border: 0; padding: 0; }
 fieldset.field legend { padding: 0; margin-bottom: 8px; }
 .input, .field input[type="text"], .field input[type="email"], .field input[type="password"],
-.field input[type="url"], .field input[type="search"], .field select, .field textarea, .toolbar input, .toolbar select {
+.field input[type="url"], .field input[type="search"], .field input[type="number"], .field select, .field textarea, .toolbar input, .toolbar select {
     width: 100%; height: var(--input-height); padding: 0 14px;
     border: 1px solid var(--control); border-radius: var(--radius-inner);
     background: var(--ground); color: var(--text);
@@ -536,3 +536,42 @@ td .sub { display: block; margin-top: 2px; color: var(--faint); font-size: 13px;
 /* Превью YouTube 4:3 содержит чёрные полосы: высота из пропорции 16:9, лишнее обрезается */
 .showcase-scene img, .video-poster img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
 .showcase-credit { display: block; margin-top: 2px; font-size: 11px; }
+
+/* ---------- Создатель паков: мастер (день 11) ---------- */
+.stepper { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0 0 28px; padding: 0; list-style: none; color: var(--faint); }
+.stepper li { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.stepper .num { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--control); font-size: 13px; }
+.stepper li[aria-current="step"] { color: var(--text); font-weight: 500; }
+.stepper li[aria-current="step"] .num { border-color: var(--text); }
+.stepper li.is-done { color: var(--muted); }
+.stepper li.is-done .num { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.segmented { display: inline-flex; gap: 4px; margin: 0 0 18px; padding: 4px; border: 0; border-radius: var(--radius-control); background: var(--raised); }
+.segmented label { position: relative; padding: 7px 14px; border-radius: var(--radius-control); cursor: pointer; color: var(--muted); font-weight: 500; }
+.segmented input { position: absolute; opacity: 0; pointer-events: none; }
+.segmented label:has(input:checked) { background: var(--surface); color: var(--text); }
+.segmented label:has(input:focus-visible) { outline: 2px solid var(--text); outline-offset: 2px; }
+.file-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-width: 0; }
+.file-pick .faint { font-size: var(--fs-small); overflow-wrap: anywhere; }
+.file-pick input:focus-visible + .faint, .file-pick:focus-within .btn { outline: 2px solid var(--text); outline-offset: 2px; }
+.upload-progress { height: 4px; border-radius: 2px; background: var(--raised); overflow: hidden; }
+.upload-progress span { display: block; height: 100%; width: 0; background: var(--accent); transition: width 120ms linear; }
+.upload-status { font-size: var(--fs-small); color: var(--muted); }
+.upload-status:empty { display: none; }
+.upload-status.is-error, .clip-length.is-error { color: var(--negative); }
+.clip-preview video, .clip-preview img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; border-radius: var(--radius-inner); background: #000; }
+.timeline { position: relative; height: 8px; margin: 14px 0 18px; border-radius: 4px; background: var(--raised); }
+.timeline-range { position: absolute; top: 0; bottom: 0; border-radius: 4px; background: var(--accent); }
+.timeline-head { position: absolute; top: -4px; width: 2px; height: 16px; margin-left: -1px; background: var(--text); }
+.clip-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
+.clip-fields .field { align-content: start; }
+.clip-fields input[type="range"] { width: 100%; accent-color: var(--accent); }
+.clip-fields .btn { justify-self: start; }
+.clip-fields.has-error input[type="number"] { border-color: var(--negative); }
+.clip-length { color: var(--muted); font-size: var(--fs-small); font-variant-numeric: tabular-nums; }
+.field .label { font-weight: 500; }
+.poster-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.poster-pick img { width: 200px; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-inner); background: var(--raised); }
+.pack-video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: var(--radius-inner); background: #000; }
+@media (max-width: 860px) {
+    .clip-fields { grid-template-columns: minmax(0, 1fr); }
+}

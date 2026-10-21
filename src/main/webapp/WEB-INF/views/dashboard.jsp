@@ -1,5 +1,6 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <c:set var="pageTitle" value="Главная"/>
 <c:set var="nav" value="home"/>
 <c:set var="pageScripts" value="dashboard"/>
@@ -24,6 +25,9 @@
 </div>
 <p class="join-message" id="lobby-hint" data-join-message role="status">Лобби по коду заработают на 13-й день: сейчас можно выбрать пак и посмотреть его сцену.</p>
 
+<c:if test="${param.deleted != null}">
+    <div class="notice notice-success">Черновик пака удалён вместе с файлами</div>
+</c:if>
 <c:if test="${param.registered != null}">
     <div class="notice notice-success">Аккаунт создан, email подтверждён</div>
 </c:if>
@@ -63,7 +67,8 @@
     <c:forEach var="p" items="${packs}">
         <a class="pack-card" href="${ctx}/packs/${p.id}">
             <span class="pack-thumb">
-                <img src="${p.thumbnailUrl}" alt="" width="320" height="180" loading="lazy">
+                <%-- Превью с YouTube — полный адрес, своё — /media/... внутри приложения --%>
+                <img src="${fn:startsWith(p.thumbnailUrl, '/') ? ctx : ''}${p.thumbnailUrl}" alt="" width="320" height="180" loading="lazy">
                 <span class="pack-duration num">${p.durationText}</span>
             </span>
             <span class="pack-body">
@@ -81,13 +86,14 @@
 <div class="empty" data-empty ${empty packs ? '' : 'hidden'}>
     <p data-empty-text>
         <c:choose>
-            <c:when test="${tab == 'mine'}">У вас пока нет своих паков. Создатель паков появится на 11-й день практики.</c:when>
+            <c:when test="${tab == 'mine'}">У вас пока нет своих паков. Загрузите видео или вставьте ссылку YouTube — сцену можно сделать за пару минут.</c:when>
             <c:when test="${tab == 'subs'}">Вы ещё ни на что не подписаны. Откройте пак и нажмите «Подписаться».</c:when>
             <c:when test="${tab == 'dubs'}">Озвучки появятся после первой игры: здесь будут сохранённые раунды.</c:when>
             <c:otherwise>По этим условиям паков нет. Измените поиск или фильтры.</c:otherwise>
         </c:choose>
     </p>
     <a class="btn" href="${ctx}/home">Показать все паки</a>
+    <c:if test="${tab == 'mine' and me.canManageRooms()}"><a class="btn" href="${ctx}/packs/new">Создать пак</a></c:if>
 </div>
 
 <template id="pack-card-template">

@@ -12,7 +12,7 @@ Java 17 (сервлеты + JSP + JSTL, пакет `javax.*`), Maven (war → `t
 - `database/setup.sql` — пересоздаёт базу с тестовыми данными; `database/migrations/` — изменения схемы для уже развёрнутой базы.
 - `src/main/java/com/voicelab/` — `models`, `dao` (только PreparedStatement), `util`, `filters`, `controllers`.
 - `src/main/webapp/` — `WEB-INF/views/*.jsp` (общие `common/header.jsp`, `footer.jsp`), `css/style.css`, `js/`, `img/icons.svg`.
-- Проверочные страницы `/test/users`, `/test/rooms`, `/test/auth`, `/test/roomcontroller`, `/test/profile`, `/test/dashboard`, `/test/packs` — по одной на день, ссылки на стартовой.
+- Проверочные страницы `/test/users`, `/test/rooms`, `/test/auth`, `/test/roomcontroller`, `/test/profile`, `/test/dashboard`, `/test/packs`, `/test/packcreator` — по одной на день, ссылки на стартовой.
 - `tools/report/` — сценарии отчётов `dayNN.mjs` (скриншоты Playwright + docx по образцу ПР 13); перед запуском `node tools/report/serve.mjs`.
 - `.claude/skills/` — навыки проекта: `design-taste-frontend` (taste-skill), `web-design-guidelines`, `playwright-cli`.
 - `.mcp.json` — MCP-сервер Context7 (свежая документация библиотек; ключ API необязателен).
@@ -24,7 +24,8 @@ Java 17 (сервлеты + JSP + JSTL, пакет `javax.*`), Maven (war → `t
 - Интерфейс переделан навыком taste-skill (Inter, слои светлотой, цвет только на данных — зелёный `#c6f24e`, белая кнопка-«таблетка», боковая панель + верхняя строка), фоны по просьбе — тёмно-фиолетовые. Редизайн описан в отчёте ПР 15.
 - День 9 сделан (ПР 16): главная с каталогом паков, страница пака; вход и регистрация с примером лобби (Showcase, «Пингвины Мадагаскара»).
 - День 10 сделан (ПР 17): база из 16 таблиц (паки, персонажи, реплики, раунды, дубли, голоса, подписки, лайки, жалобы; rooms — лобби с join_code), PackDAO/RoundDAO/TakeDAO/VoteDAO, LobbyCodeUtil, каталог из базы, лайк. Проверок всего 145.
-- Следующий шаг: день 11 (создатель паков: загрузка и обрезка клипа); на каждый день — отчёт в `отчеты/`.
+- День 11 сделан (ПР 18): мастер /packs/new (файл MP4/WebM до 100 МБ или YouTube, обрезка до 2 мин, кадр-превью, фоновая дорожка), UploadServlet (сигнатуры), MediaServlet (Range), черновик и его удаление с файлами. Загрузки — в `C:dev	omcat9oicelab-uploads` (или `uploads.dir` в `conf/voicelab.properties` Tomcat). Пример видео для отчётов: `C:devsamplessintel_trailer-480p.mp4` (download.blender.org). Проверок всего 176.
+- Следующий шаг: день 12 (разметка реплик и публикация пака); на каждый день — отчёт в `отчеты/`.
 
 ## Решения по продукту
 - Выбора роли при регистрации нет (с 21.10.2026): каждый новый пользователь — MAIN_USER, может загружать своё видео, создавать паки и лобби. GUEST и ADMIN назначает только администратор; Viewer_01 — тестовый гость.

@@ -101,7 +101,7 @@ public class PackApiServlet extends HttpServlet {
                     + ",\"characters\":" + p.getCharacterCount()
                     + ",\"lines\":" + p.getLineCount()
                     + ",\"linesText\":" + JsonUtil.quote(p.getLinesText())
-                    + ",\"thumbnail\":" + JsonUtil.quote(p.getThumbnailUrl())
+                    + ",\"thumbnail\":" + JsonUtil.quote(media(ctx, p.getThumbnailUrl()))
                     + ",\"fresh\":" + p.isFresh()
                     + ",\"draft\":" + p.isDraft()
                     + ",\"subscribed\":" + p.isSubscribed()
@@ -168,6 +168,11 @@ public class PackApiServlet extends HttpServlet {
             return;
         }
         json(resp, "{\"id\":" + packId + ",\"reported\":true}");
+    }
+
+    /** Своё превью лежит в приложении (/media/...) — к нему добавляется путь приложения; превью YouTube — полный адрес. */
+    private static String media(String ctx, String url) {
+        return url != null && url.startsWith("/") ? ctx + url : url;
     }
 
     private static void error(HttpServletResponse resp, int status, String message) throws IOException {

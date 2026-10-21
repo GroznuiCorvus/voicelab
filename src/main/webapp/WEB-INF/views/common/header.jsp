@@ -37,6 +37,11 @@
         <a class="nav-item" href="${ctx}/rooms" ${nav == 'rooms' ? 'aria-current="page"' : ''}>
             <svg class="icon" aria-hidden="true"><use href="${icons}#i-rooms"/></svg>Комнаты
         </a>
+        <c:if test="${me.canManageRooms()}">
+            <a class="nav-item" href="${ctx}/packs/new" ${nav == 'newpack' ? 'aria-current="page"' : ''}>
+                <svg class="icon" aria-hidden="true"><use href="${icons}#i-plus"/></svg>Новый пак
+            </a>
+        </c:if>
 
         <p class="group-label">Аккаунт</p>
         <a class="nav-item" href="${ctx}/profile" ${nav == 'profile' ? 'aria-current="page"' : ''}>
