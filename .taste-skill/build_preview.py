@@ -226,6 +226,12 @@ pages = {
     "login.html": guest("Вход", login_body),
     "index.html": guest("Переозвучка видео вместе", index_body),
 }
+# Значки встраиваются в страницу: при открытии превью с диска (file://) Chrome не загружает
+# <use href="img/icons.svg#..."> из отдельного файла. В приложении на Tomcat внешний спрайт работает.
+import re
+sprite = re.sub(r"<!--.*?-->", "", (WEB / "img" / "icons.svg").read_text(encoding="utf-8"), flags=re.S)
+sprite = sprite.replace("<svg ", '<svg style="display:none" aria-hidden="true" ', 1)
 for name, html in pages.items():
-    (OUT / name).write_text(html, encoding="utf-8")
+    html = re.sub(r"(<body[^>]*>)", lambda m: m.group(1) + "\n<div data-inline-sprite>" + sprite + "</div>", html, count=1)
+    (OUT / name).write_text(html.replace("img/icons.svg#", "#"), encoding="utf-8")
 print("готово:", ", ".join(pages))

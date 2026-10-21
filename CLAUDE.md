@@ -20,8 +20,8 @@ Java 17 (сервлеты + JSP + JSTL, пакет `javax.*`), Maven (war → `t
 - Дни 1–7 восстановлены по отчётам (исходники со старого компьютера пропали).
 - День 8 сделан: вход и регистрация в две колонки, `validation.js` + `/api/check`, профиль игрока (аватар, цвет, проверка микрофона, смена пароля), светлая тема.
 - Интерфейс переделан навыком taste-skill: стиль `true-black-flat` (чистый чёрный, слои светлотой, Inter, цвет только на данных — зелёный `#c6f24e` уровня микрофона, белая кнопка-«таблетка», боковая панель + верхняя строка). Это расходится с отчётом дня 7 (стекло, фиолетовый) — в отчёте дня 9 упомянуть редизайн.
-- **Ничего ещё не компилировалось и не запускалось**: на прежнем компьютере не было JDK, Maven, MySQL и Tomcat.
-- Следующий шаг: поставить среду и проверить сборку; затем день 9 (главная страница и каталог паков).
+- 21.10.2026 проект впервые собран и запущен: все 96 проверок (/test/users, rooms, auth, roomcontroller, profile) пройдены.
+- Следующий шаг: день 9 (главная страница и каталог паков); на каждый день — отчёт в `отчеты/`.
 
 ## Правила кода
 - Комментарии и тексты интерфейса — по-русски; разделы в классах размечены `// ===== РАЗДЕЛ =====`.
@@ -34,3 +34,8 @@ Java 17 (сервлеты + JSP + JSTL, пакет `javax.*`), Maven (war → `t
 2. `gh auth login`, `gh repo clone <логин>/voicelab` в нужную папку, открыть её в VS Code.
 3. `powershell -ExecutionPolicy Bypass -File restore-claude.ps1` — вернуть память и чат Claude Code; перезапустить VS Code.
 4. Перед уходом с компьютера: `powershell -ExecutionPolicy Bypass -File sync-claude.ps1`, затем `git add -A`, `git commit -m "..."`, `git push`.
+
+## Среда разработки (компьютер RAGHU)
+- JDK 17 (Temurin, `JAVA_HOME`), Maven `C:\dev\maven`, Tomcat 9.0.123 `C:\dev\tomcat9`, MySQL 8.4.13 `C:\dev\mysql` (данные `C:\dev\mysql-data`, служба `MySQL84`, root / `root` — только локально).
+- Собрать и перезапустить: `powershell -ExecutionPolicy Bypass -File run-dev.ps1`, остановить: `... run-dev.ps1 -Stop`. Приложение: http://localhost:8080/VoiceLab/
+- Пересоздать базу: `Get-Content database\setup.sql -Raw -Encoding UTF8 | C:\dev\mysql\bin\mysql.exe -u root -proot --default-character-set=utf8mb4`.
