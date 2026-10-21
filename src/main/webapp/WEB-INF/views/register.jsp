@@ -7,7 +7,7 @@
     <section class="auth-intro">
         <h1>Аккаунт для игры и озвучек</h1>
         <p>Организатор создаёт лобби и паки и озвучивает сцены. Гость смотрит, слушает и голосует. На почту придёт 6-значный код, им мы проверим email.</p>
-        <%@ include file="/WEB-INF/views/common/round_steps.jspf" %>
+        <%@ include file="/WEB-INF/views/common/showcase_results.jspf" %>
     </section>
 
     <section class="panel" aria-labelledby="register-title">

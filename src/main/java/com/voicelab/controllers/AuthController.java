@@ -6,6 +6,7 @@ import com.voicelab.models.User;
 import com.voicelab.util.MailService;
 import com.voicelab.util.PasswordUtil;
 import com.voicelab.util.Validator;
+import com.voicelab.demo.DemoPacks;
 
 import java.io.IOException;
 import java.security.SecureRandom;
@@ -52,6 +53,7 @@ public class AuthController extends HttpServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        showcase(req);
         switch (req.getServletPath()) {
             case "/logout":
                 logout(req, resp);
@@ -89,6 +91,7 @@ public class AuthController extends HttpServlet {
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        showcase(req);
         try {
             switch (req.getServletPath()) {
                 case "/register":
@@ -269,6 +272,11 @@ public class AuthController extends HttpServlet {
         user.setPasswordHash(null); // хэш пароля в сессии не нужен
         session.setAttribute(SESSION_USER, user);
         session.setMaxInactiveInterval(SESSION_TIMEOUT_SEC);
+    }
+
+    /** Сцена для фрагмента игры слева от форм входа и регистрации (пак «Ты разбил мне сердце»). */
+    private static void showcase(HttpServletRequest req) {
+        DemoPacks.byId(6).ifPresent(p -> req.setAttribute("showcase", p));
     }
 
     /** Пользователь из сессии или null, если никто не вошёл. */

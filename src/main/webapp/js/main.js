@@ -55,3 +55,19 @@
         }, 4000);
     });
 })();
+
+/* Суфлёр во фрагменте игры на входе: реплики подсвечиваются по очереди (без движения — если система просит) */
+(function () {
+    'use strict';
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.querySelectorAll('[data-prompter]').forEach(function (list) {
+        var items = list.querySelectorAll('li');
+        if (reduce || items.length < 2) return;
+        var i = Array.prototype.findIndex.call(items, function (li) { return li.classList.contains('is-current'); });
+        setInterval(function () {
+            items[i].classList.remove('is-current');
+            i = (i + 1) % items.length;
+            items[i].classList.add('is-current');
+        }, 2600);
+    });
+})();

@@ -1,0 +1,31 @@
+<%@ page pageEncoding="UTF-8" %>
+<%-- Фрагмент игры для страницы входа: лобби во время записи. Сцена и реплики — из пака каталога (DemoPacks, пак 6),
+     игроки — тестовые пользователи. Суфлёр по очереди подсвечивает реплики (main.js, data-prompter). --%>
+<c:if test="${not empty showcase}">
+<figure class="showcase" data-ui aria-label="Так выглядит раунд VoiceLab">
+    <div class="showcase-bar">
+        <span class="showcase-code">Лобби <b class="num">K7PX4M</b></span>
+        <span class="pill pill-negative"><span class="rec-dot" aria-hidden="true"></span>Идёт запись</span>
+        <span class="faint num">осталось 1:24</span>
+    </div>
+    <div class="showcase-body">
+        <div class="showcase-scene">
+            <img src="${showcase.posterUrl}" alt="Кадр сцены «<c:out value='${showcase.title}'/>»" width="480" height="360" loading="lazy">
+            <span class="showcase-caption"><b><c:out value="${showcase.title}"/></b> <span class="faint">· <c:out value="${showcase.film}"/> · ${showcase.durationText}</span></span>
+        </div>
+        <ol class="prompter" data-prompter aria-label="Суфлёр">
+            <c:forEach var="ln" items="${showcase.lines}" begin="0" end="3" varStatus="s">
+                <li class="${s.index == 1 ? 'is-current' : ''}" style="--player:${ln.color}">
+                    <span class="prompter-who"><span class="char-dot"></span><c:out value="${ln.character}"/> <span class="faint num">${ln.startText}</span></span>
+                    <span class="prompter-text"><c:out value="${ln.text}"/></span>
+                </li>
+            </c:forEach>
+        </ol>
+    </div>
+    <ul class="showcase-players" aria-label="Игроки в лобби">
+        <li><span class="avatar" style="--player:#5b9dff"><svg aria-hidden="true"><use href="${icons}#av-headphones"/></svg></span><span><b>VoiceMaster</b><small class="is-rec">Том · записывает</small></span></li>
+        <li><span class="avatar" style="--player:#4dd4e8"><svg aria-hidden="true"><use href="${icons}#av-bolt"/></svg></span><span><b>Admin_Yuhnik</b><small>Селия · готов</small></span></li>
+        <li><span class="avatar" style="--player:#5ee6a8"><svg aria-hidden="true"><use href="${icons}#av-star"/></svg></span><span><b>Viewer_01</b><small>зритель</small></span></li>
+    </ul>
+</figure>
+</c:if>
