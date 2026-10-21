@@ -5,9 +5,9 @@
 
 <div class="auth">
     <section class="auth-intro">
-        <h1>Аккаунт для игры и озвучек</h1>
-        <p>С аккаунтом можно создавать лобби, загружать своё видео, собирать из него пак и озвучивать сцены с друзьями. На почту придёт 6-значный код, им мы проверим email.</p>
-        <%@ include file="/WEB-INF/views/common/showcase_results.jspf" %>
+        <h1>Озвучивайте видео с друзьями</h1>
+        <p>Соберитесь в лобби по коду, озвучьте сцену из фильма реплика за репликой и выберите лучшую версию голосованием. Раунд занимает 5–10 минут.</p>
+        <%@ include file="/WEB-INF/views/common/showcase_lobby.jspf" %>
     </section>
 
     <section class="panel" aria-labelledby="register-title">
