@@ -1,36 +1,42 @@
 package com.voicelab.controllers;
 
-import com.voicelab.demo.DemoPacks;
-import com.voicelab.demo.DemoPacks.Pack;
+import com.voicelab.dao.PackDAO;
+import com.voicelab.models.Pack;
 import com.voicelab.models.User;
 import com.voicelab.util.JsonUtil;
 import com.voicelab.util.Validator;
 
 import java.io.IOException;
-import java.util.HashSet;
+import java.sql.SQLException;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
-import javax.servlet.http.HttpSession;
 
 /**
- * Каталог паков для главной страницы (день 9) — сервлет-заглушка на демонстрационных данных DemoPacks.
+ * Каталог паков для главной страницы (день 9), с 10-го дня — из базы данных через PackDAO.
  *   GET  /api/packs?tab=all|mine|subs|dubs&q=&characters=1|2|3&sort=popular|new — список и счётчики вкладок (JSON)
- *   POST /api/packs/{id}/subscribe — подписаться на пак или отписаться
- * Подписки пока хранятся в сессии; на 10-й день появятся таблица pack_subscriptions и PackDAO.
- * Доступ: только после входа (AuthFilter).
+ *   POST /api/packs/{id}/subscribe — подписаться на пак или отписаться (таблица pack_subscriptions)
+ *   POST /api/packs/{id}/like      — поставить или снять лайк (pack_likes)
+ *   POST /api/packs/{id}/report    — пожаловаться на пак: reason=COPYRIGHT|OFFENSIVE|BROKEN|OTHER, comment (pack_reports)
+ * Доступ: только после входа (AuthFilter). Черновик пака виден и доступен только автору.
  */
 @WebServlet(urlPatterns = {"/api/packs", "/api/packs/*"})
 public class PackApiServlet extends HttpServlet {
 
-    private static final String SESSION_SUBSCRIPTIONS = "demoSubscriptions";
+    private static final Pattern ACTION = Pattern.compile("^/(\\d{1,9})/(subscribe|like|report)$");
+    private static final int COMMENT_MAX = 500;
+
+    private final PackDAO packDAO = new PackDAO();
 
     // ======================== Параметры каталога (общие с главной страницей) ========================
 
@@ -51,82 +57,122 @@ public class PackApiServlet extends HttpServlet {
         }
     }
 
-    /** Паки для вкладки. «Мои озвучки» пусты, пока нет раундов (появятся на 17–18-й день). */
-    static List<Pack> find(Query query, String tab, User user, Set<Integer> subs) {
+    /** Паки для вкладки. «Мои озвучки» пусты, пока нет сохранённых раундов (появятся на 17–18-й день). */
+    static List<Pack> find(PackDAO dao, Query query, String tab, User user) throws SQLException {
         if ("dubs".equals(tab)) {
-            return java.util.Collections.emptyList();
+            return Collections.emptyList();
         }
-        return DemoPacks.search(tab, query.q, query.characters, query.sort, user.getUsername(), subs);
+        PackDAO.Tab t = "mine".equals(tab) ? PackDAO.Tab.MINE : "subs".equals(tab) ? PackDAO.Tab.SUBS : PackDAO.Tab.ALL;
+        PackDAO.Sort sort = "new".equals(query.sort) ? PackDAO.Sort.NEW : PackDAO.Sort.POPULAR;
+        return dao.search(t, query.q, query.characters, sort, user.getId());
     }
 
     /** Счётчики вкладок считаются с теми же поиском и фильтрами, что и список. */
-    static Map<String, Integer> counts(Query query, User user, Set<Integer> subs) {
+    static Map<String, Integer> counts(PackDAO dao, Query query, User user) throws SQLException {
         Map<String, Integer> counts = new LinkedHashMap<>();
         for (String tab : new String[]{"all", "mine", "subs", "dubs"}) {
-            counts.put(tab, find(query, tab, user, subs).size());
+            counts.put(tab, find(dao, query, tab, user).size());
         }
         return counts;
     }
 
-    @SuppressWarnings("unchecked")
-    static Set<Integer> subscriptions(HttpServletRequest req) {
-        HttpSession session = req.getSession();
-        Set<Integer> subs = (Set<Integer>) session.getAttribute(SESSION_SUBSCRIPTIONS);
-        if (subs == null) {
-            subs = new HashSet<>();
-            session.setAttribute(SESSION_SUBSCRIPTIONS, subs);
-        }
-        return subs;
+    /** Пак, который пользователь может видеть: опубликованный или свой черновик (администратор видит все). */
+    static Optional<Pack> visible(PackDAO dao, int id, User user) throws SQLException {
+        Optional<Pack> pack = dao.findById(id, user.getId());
+        return pack.filter(p -> p.isPublished() || p.canBeEditedBy(user));
     }
 
     // ======================== GET — каталог ========================
 
     @Override
-    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException, ServletException {
         User user = AuthController.currentUser(req);
         Query query = new Query(req);
-        Set<Integer> subs = subscriptions(req);
-        List<Pack> packs = find(query, query.tab, user, subs);
         String ctx = req.getContextPath();
+        try {
+            List<Pack> packs = find(packDAO, query, query.tab, user);
+            String items = packs.stream().map(p -> "{"
+                    + "\"id\":" + p.getId()
+                    + ",\"title\":" + JsonUtil.quote(p.getTitle())
+                    + ",\"film\":" + JsonUtil.quote(p.getFilm())
+                    + ",\"author\":" + JsonUtil.quote(p.getAuthor())
+                    + ",\"likes\":" + p.getLikes()
+                    + ",\"duration\":" + JsonUtil.quote(p.getDurationText())
+                    + ",\"characters\":" + p.getCharacterCount()
+                    + ",\"lines\":" + p.getLineCount()
+                    + ",\"linesText\":" + JsonUtil.quote(p.getLinesText())
+                    + ",\"thumbnail\":" + JsonUtil.quote(p.getThumbnailUrl())
+                    + ",\"fresh\":" + p.isFresh()
+                    + ",\"draft\":" + p.isDraft()
+                    + ",\"subscribed\":" + p.isSubscribed()
+                    + ",\"liked\":" + p.isLiked()
+                    + ",\"url\":" + JsonUtil.quote(ctx + "/packs/" + p.getId())
+                    + "}").collect(Collectors.joining(","));
+            String counts = counts(packDAO, query, user).entrySet().stream()
+                    .map(e -> JsonUtil.quote(e.getKey()) + ":" + e.getValue()).collect(Collectors.joining(","));
 
-        String items = packs.stream().map(p -> "{"
-                + "\"id\":" + p.getId()
-                + ",\"title\":" + JsonUtil.quote(p.getTitle())
-                + ",\"film\":" + JsonUtil.quote(p.getFilm())
-                + ",\"author\":" + JsonUtil.quote(p.getAuthor())
-                + ",\"likes\":" + p.getLikes()
-                + ",\"duration\":" + JsonUtil.quote(p.getDurationText())
-                + ",\"characters\":" + p.getCharacterCount()
-                + ",\"lines\":" + p.getLineCount()
-                + ",\"linesText\":" + JsonUtil.quote(p.getLinesText())
-                + ",\"thumbnail\":" + JsonUtil.quote(p.getThumbnailUrl())
-                + ",\"fresh\":" + p.isFresh()
-                + ",\"subscribed\":" + subs.contains(p.getId())
-                + ",\"url\":" + JsonUtil.quote(ctx + "/packs/" + p.getId())
-                + "}").collect(Collectors.joining(","));
-        String counts = counts(query, user, subs).entrySet().stream()
-                .map(e -> JsonUtil.quote(e.getKey()) + ":" + e.getValue()).collect(Collectors.joining(","));
-
-        json(resp, "{\"tab\":" + JsonUtil.quote(query.tab) + ",\"total\":" + packs.size()
-                + ",\"counts\":{" + counts + "},\"items\":[" + items + "]}");
+            json(resp, "{\"tab\":" + JsonUtil.quote(query.tab) + ",\"total\":" + packs.size()
+                    + ",\"counts\":{" + counts + "},\"items\":[" + items + "]}");
+        } catch (SQLException e) {
+            throw new ServletException("Ошибка базы данных при загрузке каталога", e);
+        }
     }
 
-    // ======================== POST — подписка ========================
+    // ======================== POST — подписка, лайк, жалоба ========================
 
     @Override
-    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        String path = req.getPathInfo() == null ? "" : req.getPathInfo();
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^/(\\d{1,6})/subscribe$").matcher(path);
-        Optional<Pack> pack = m.matches() ? DemoPacks.byId(Integer.parseInt(m.group(1))) : Optional.empty();
-        if (!pack.isPresent()) {
-            resp.setStatus(HttpServletResponse.SC_NOT_FOUND);
-            json(resp, "{\"error\":" + JsonUtil.quote("Пак не найден") + "}");
+    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException, ServletException {
+        User user = AuthController.currentUser(req);
+        Matcher m = ACTION.matcher(req.getPathInfo() == null ? "" : req.getPathInfo());
+        try {
+            Optional<Pack> pack = m.matches() ? visible(packDAO, Integer.parseInt(m.group(1)), user) : Optional.empty();
+            if (!pack.isPresent()) {
+                error(resp, HttpServletResponse.SC_NOT_FOUND, "Пак не найден");
+                return;
+            }
+            int id = pack.get().getId();
+            switch (m.group(2)) {
+                case "subscribe":
+                    json(resp, "{\"id\":" + id + ",\"subscribed\":" + packDAO.toggleSubscription(user.getId(), id) + "}");
+                    break;
+                case "like": {
+                    boolean liked = packDAO.toggleLike(user.getId(), id);
+                    int likes = packDAO.findById(id, user.getId()).map(Pack::getLikes).orElse(0);
+                    json(resp, "{\"id\":" + id + ",\"liked\":" + liked + ",\"likes\":" + likes + "}");
+                    break;
+                }
+                default:
+                    report(req, resp, user, id);
+            }
+        } catch (SQLException e) {
+            throw new ServletException("Ошибка базы данных", e);
+        }
+    }
+
+    private void report(HttpServletRequest req, HttpServletResponse resp, User user, int packId)
+            throws IOException, SQLException {
+        PackDAO.ReportReason reason;
+        try {
+            reason = PackDAO.ReportReason.valueOf(Validator.clean(req.getParameter("reason")));
+        } catch (IllegalArgumentException e) {
+            error(resp, HttpServletResponse.SC_BAD_REQUEST, "Выберите причину жалобы");
             return;
         }
-        Set<Integer> subs = subscriptions(req);
-        int id = pack.get().getId();
-        boolean subscribed = subs.add(id) || !subs.remove(id);
-        json(resp, "{\"id\":" + id + ",\"subscribed\":" + subscribed + "}");
+        String comment = Validator.clean(req.getParameter("comment"));
+        if (comment.length() > COMMENT_MAX) {
+            error(resp, HttpServletResponse.SC_BAD_REQUEST, "Пояснение — не больше " + COMMENT_MAX + " символов");
+            return;
+        }
+        if (!packDAO.report(packId, user.getId(), reason, comment.isEmpty() ? null : comment)) {
+            error(resp, HttpServletResponse.SC_CONFLICT, "Вы уже отправили жалобу на этот пак");
+            return;
+        }
+        json(resp, "{\"id\":" + packId + ",\"reported\":true}");
+    }
+
+    private static void error(HttpServletResponse resp, int status, String message) throws IOException {
+        resp.setStatus(status);
+        json(resp, "{\"error\":" + JsonUtil.quote(message) + "}");
     }
 
     private static void json(HttpServletResponse resp, String body) throws IOException {

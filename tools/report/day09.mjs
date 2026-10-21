@@ -1,5 +1,6 @@
 // VoiceLab — день 9 (ПР № 16): скриншоты и отчёт «отчеты/Отчет_ПР_16.docx».
 //   node tools/report/day09.mjs   (нужны запущенные Tomcat и tools/report/serve.mjs)
+//   Снимки кода сделаны до дня 10: DemoPacks.java удалён на 10-й день — для пересборки возьмите его из git (коммит до «День 10»).
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';

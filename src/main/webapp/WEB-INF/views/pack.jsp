@@ -5,15 +5,18 @@
 <c:set var="pageScripts" value="dashboard"/>
 <%@ include file="/WEB-INF/views/common/header.jsp" %>
 
-<%-- Вопрос экрана: «Подходит ли эта сцена для нашей компании?» — клип, персонажи и реплики (день 9) --%>
+<%-- Вопрос экрана: «Подходит ли эта сцена для нашей компании?» — клип, персонажи и реплики (день 9, с 10-го дня — из базы) --%>
 <div class="title-row">
     <div>
-        <h1><c:out value="${pack.title}"/></h1>
+        <h1><c:out value="${pack.title}"/><c:if test="${pack.draft}"> <span class="pill">Черновик</span></c:if></h1>
         <p class="sub"><c:out value="${pack.film}"/> · <span class="num">${pack.durationText}</span> · ${pack.charactersText} · ${pack.linesText} · автор <c:out value="${pack.author}"/></p>
     </div>
     <div class="actions">
-        <button type="button" class="btn" data-subscribe="${pack.id}" aria-pressed="${subscribed}">
-            ${subscribed ? 'Вы подписаны' : 'Подписаться'}
+        <button type="button" class="btn" data-like="${pack.id}" aria-pressed="${pack.liked}" aria-label="Нравится">
+            <svg class="icon" aria-hidden="true"><use href="${icons}#i-heart"/></svg><span class="num" data-like-count>${pack.likes}</span>
+        </button>
+        <button type="button" class="btn" data-subscribe="${pack.id}" aria-pressed="${pack.subscribed}">
+            ${pack.subscribed ? 'Вы подписаны' : 'Подписаться'}
         </button>
         <button type="button" class="btn btn-primary" disabled aria-describedby="play-hint">Играть с этим паком</button>
     </div>
@@ -32,7 +35,7 @@
                 <span class="video-play"><svg aria-hidden="true"><use href="${icons}#i-play"/></svg>Смотреть сцену · <span class="num">${pack.durationText}</span></span>
             </a>
         </div>
-        <p class="hint">Клип: «<c:out value="${pack.film}"/>», Blender Studio, лицензия CC BY.</p>
+        <c:if test="${not empty pack.credit}"><p class="hint">Клип: «<c:out value="${pack.film}"/>», <c:out value="${pack.credit}"/>.</p></c:if>
     </section>
 
     <section class="panel span-5" aria-labelledby="cast-title">

@@ -6,7 +6,7 @@ import com.voicelab.models.User;
 import com.voicelab.util.MailService;
 import com.voicelab.util.PasswordUtil;
 import com.voicelab.util.Validator;
-import com.voicelab.demo.DemoPacks;
+import com.voicelab.demo.Showcase;
 
 import java.io.IOException;
 import java.security.SecureRandom;
@@ -276,7 +276,7 @@ public class AuthController extends HttpServlet {
 
     /** Сцена для фрагмента игры слева от форм входа и регистрации («Пингвины Мадагаскара», только как пример). */
     private static void showcase(HttpServletRequest req) {
-        req.setAttribute("showcase", DemoPacks.showcase());
+        req.setAttribute("showcase", Showcase.scene());
     }
 
     /** Пользователь из сессии или null, если никто не вошёл. */

@@ -3,12 +3,14 @@ package com.voicelab.controllers;
 import static com.voicelab.controllers.TestHttp.step;
 
 import com.voicelab.controllers.TestHttp.Reply;
-import com.voicelab.demo.DemoPacks;
+import com.voicelab.dao.PackDAO;
+import com.voicelab.models.Pack;
 
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.servlet.annotation.WebServlet;
@@ -19,6 +21,7 @@ import javax.servlet.http.HttpServletResponse;
 /**
  * Проверочная страница дня 9: http://localhost:8080/VoiceLab/test/dashboard
  * Каталог паков (/api/packs): поиск, фильтры, сортировка, вкладки, подписка; главная /home и страница пака /packs/{id}.
+ * С 10-го дня каталог в базе: ожидаемые значения берутся из PackDAO, а не из демонстрационного класса.
  */
 @WebServlet("/test/dashboard")
 public class DashboardTestServlet extends HttpServlet {
@@ -31,10 +34,12 @@ public class DashboardTestServlet extends HttpServlet {
 
         String base = TestHttp.base(req);
         String ctx = req.getContextPath();
-        int catalog = DemoPacks.all().size();
+        PackDAO packDAO = new PackDAO();
         Reply r;
 
         try {
+            List<Pack> all = packDAO.search(PackDAO.Tab.ALL, null, null, PackDAO.Sort.POPULAR, 0);
+            int catalog = all.size();
             // ---------- API каталога ----------
             out.println("<h3>Каталог паков (/api/packs)</h3><ol>");
             r = TestHttp.get(base + "/api/packs", null);
@@ -46,11 +51,11 @@ public class DashboardTestServlet extends HttpServlet {
             step(out, "Каталог открывается: паков " + total(r) + " из " + catalog + ", ответ в JSON",
                     r.status == 200 && total(r) == catalog && r.body.contains("\"counts\":{\"all\":" + catalog));
 
-            step(out, "Сначала популярные: первый пак — «Ты разбил мне сердце» (64 лайка)",
+            step(out, "Сначала популярные: первый пак — «Ты разбил мне сердце» (3 лайка)",
                     firstTitle(api(base, vm, "sort=popular")).equals("Ты разбил мне сердце"));
 
             r = api(base, vm, "sort=new");
-            String newest = DemoPacks.search("all", null, null, "new", "", java.util.Collections.emptySet()).get(0).getTitle();
+            String newest = packDAO.search(PackDAO.Tab.ALL, null, null, PackDAO.Sort.NEW, 0).get(0).getTitle();
             step(out, "Сначала новые: первый пак — «" + firstTitle(r) + "»", firstTitle(r).equals(newest));
 
             r = api(base, vm, "q=" + enc("sintel"));
@@ -63,8 +68,8 @@ public class DashboardTestServlet extends HttpServlet {
             r = api(base, vm, "q=" + enc("sintel"));
             step(out, "Счётчики вкладок учитывают поиск: «Все паки» = " + count(r, "all"), count(r, "all") == 1);
 
-            long two = DemoPacks.all().stream().filter(p -> p.getCharacterCount() == 2).count();
-            long many = DemoPacks.all().stream().filter(p -> p.getCharacterCount() >= 3).count();
+            long two = all.stream().filter(p -> p.getCharacterCount() == 2).count();
+            long many = all.stream().filter(p -> p.getCharacterCount() >= 3).count();
             step(out, "Фильтр персонажей: ровно 2 → " + total(api(base, vm, "characters=2")) + ", 3 и больше → "
                             + total(api(base, vm, "characters=3")),
                     total(api(base, vm, "characters=2")) == two && total(api(base, vm, "characters=3")) == many);
@@ -72,7 +77,7 @@ public class DashboardTestServlet extends HttpServlet {
             r = api(base, vm, "characters=7&sort=xyz&tab=hack");
             step(out, "Неверные параметры заменяются значениями по умолчанию (весь каталог)", total(r) == catalog);
 
-            long mine = DemoPacks.all().stream().filter(p -> p.getAuthor().equals("VoiceMaster")).count();
+            long mine = all.stream().filter(p -> p.getAuthor().equals("VoiceMaster")).count();
             r = api(base, vm, "tab=mine");
             step(out, "Вкладка «Мои паки» у VoiceMaster: " + total(r) + " (только его паки)",
                     total(r) == mine && !r.body.contains("\"author\":\"Admin_Yuhnik\""));

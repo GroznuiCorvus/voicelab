@@ -3,11 +3,13 @@ package com.voicelab.dao;
 import com.voicelab.models.Media;
 import com.voicelab.models.Room;
 import com.voicelab.util.DBConnection;
+import com.voicelab.util.LobbyCodeUtil;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.SQLIntegrityConstraintViolationException;
 import java.sql.Statement;
 import java.sql.Timestamp;
 import java.util.ArrayList;
@@ -15,14 +17,15 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * DAO для таблицы rooms — комнаты (виртуальные студии).
- * Логин владельца подставляется через JOIN с users.
+ * DAO для таблицы rooms — комнаты (виртуальные студии), с 10-го дня — игровые лобби.
+ * Логин владельца подставляется через JOIN с users. Код входа выдаётся при создании (LobbyCodeUtil).
  * Все запросы через PreparedStatement.
  */
 public class RoomDAO {
 
     private static final String SELECT =
             "SELECT r.id, r.title, r.description, r.privacy_type, r.owner_id, r.status, r.created_at, "
+                    + "r.join_code, r.game_mode, r.round_seconds, r.max_players, r.pack_id, r.streamer_mode, "
                     + "u.username AS owner_username "
                     + "FROM rooms r JOIN users u ON u.id = r.owner_id ";
 
@@ -65,6 +68,16 @@ public class RoomDAO {
 
     public Optional<Room> findById(int id) throws SQLException {
         List<Room> list = findMany(SELECT + "WHERE r.id = ?", id);
+        return list.isEmpty() ? Optional.empty() : Optional.of(list.get(0));
+    }
+
+    /** Лобби по коду входа (код приводится к заглавным буквам). Удалённые комнаты не находятся. */
+    public Optional<Room> findByJoinCode(String code) throws SQLException {
+        String normalized = LobbyCodeUtil.normalize(code);
+        if (!LobbyCodeUtil.isValid(normalized)) {
+            return Optional.empty();
+        }
+        List<Room> list = findMany(SELECT + "WHERE r.join_code = ? AND r.status <> 'DELETED'", normalized);
         return list.isEmpty() ? Optional.empty() : Optional.of(list.get(0));
     }
 
@@ -182,14 +195,38 @@ public class RoomDAO {
 
     // ======================== Вспомогательные методы ========================
 
+    /** Сколько раз пробовать новый код, если случайный совпал с уже занятым. */
+    private static final int CODE_ATTEMPTS = 5;
+
     private int insert(Connection con, Room room) throws SQLException {
-        String sql = "INSERT INTO rooms (title, description, privacy_type, owner_id, status) VALUES (?, ?, ?, ?, ?)";
+        for (int attempt = 1; ; attempt++) {
+            room.setJoinCode(LobbyCodeUtil.generate());
+            try {
+                return insertWithCode(con, room);
+            } catch (SQLIntegrityConstraintViolationException e) {
+                // Занятый код (UNIQUE join_code) — берём другой; остальные ошибки пробрасываем
+                if (attempt >= CODE_ATTEMPTS || e.getMessage() == null || !e.getMessage().contains("join_code")) {
+                    throw e;
+                }
+            }
+        }
+    }
+
+    private int insertWithCode(Connection con, Room room) throws SQLException {
+        String sql = "INSERT INTO rooms (title, description, privacy_type, owner_id, status, join_code, "
+                + "game_mode, round_seconds, max_players, pack_id, streamer_mode) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try (PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, room.getTitle());
             ps.setString(2, room.getDescription());
             ps.setString(3, room.getPrivacyType().name());
             ps.setInt(4, room.getOwnerId());
             ps.setString(5, (room.getStatus() == null ? Room.Status.ACTIVE : room.getStatus()).name());
+            ps.setString(6, room.getJoinCode());
+            ps.setString(7, room.getGameMode().name());
+            ps.setInt(8, room.getRoundSeconds());
+            ps.setInt(9, room.getMaxPlayers());
+            ps.setObject(10, room.getPackId());
+            ps.setBoolean(11, room.isStreamerMode());
             ps.executeUpdate();
 
             try (ResultSet keys = ps.getGeneratedKeys()) {
@@ -230,6 +267,12 @@ public class RoomDAO {
                 created != null ? created.toLocalDateTime() : null
         );
         room.setOwnerUsername(rs.getString("owner_username"));
+        room.setJoinCode(rs.getString("join_code"));
+        room.setGameMode(com.voicelab.models.Round.GameMode.valueOf(rs.getString("game_mode")));
+        room.setRoundSeconds(rs.getInt("round_seconds"));
+        room.setMaxPlayers(rs.getInt("max_players"));
+        room.setPackId((Integer) rs.getObject("pack_id"));
+        room.setStreamerMode(rs.getBoolean("streamer_mode"));
         return room;
     }
 }

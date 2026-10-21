@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 /**
  * Модель комнаты (виртуальной студии озвучки).
  * Соответствует таблице rooms (таблица 1.2 «Комнаты»).
+ * С 10-го дня комната — игровое лобби: код входа, режим игры, таймер раунда, число игроков, пак.
  */
 public class Room {
 
@@ -28,6 +29,20 @@ public class Room {
     private int ownerId;               // ID-владельца (ссылка на users.id)
     private Status status;             // Статус
     private LocalDateTime createdAt;   // Дата создания
+
+    // Настройки лобби (день 10)
+    private String joinCode;                                   // Код входа, 6 символов (выдаёт RoomDAO)
+    private Round.GameMode gameMode = Round.GameMode.PARALLEL; // Режим игры
+    private int roundSeconds = DEFAULT_ROUND_SECONDS;          // Таймер раунда, сек
+    private int maxPlayers = MAX_PLAYERS;                      // Игроков в лобби
+    private Integer packId;                                    // Выбранный пак (null — ещё не выбран)
+    private boolean streamerMode;                              // Режим стримера: код лобби скрыт
+
+    public static final int DEFAULT_ROUND_SECONDS = 180;
+    public static final int MIN_ROUND_SECONDS = 60;
+    public static final int MAX_ROUND_SECONDS = 600;
+    public static final int MIN_PLAYERS = 2;
+    public static final int MAX_PLAYERS = 8;
 
     // Не хранится в rooms — подставляется через JOIN с users (для карточек на дашборде)
     private String ownerUsername;
@@ -107,12 +122,30 @@ public class Room {
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 
+    public String getJoinCode() { return joinCode; }
+    public void setJoinCode(String joinCode) { this.joinCode = joinCode; }
+
+    public Round.GameMode getGameMode() { return gameMode; }
+    public void setGameMode(Round.GameMode gameMode) { this.gameMode = gameMode; }
+
+    public int getRoundSeconds() { return roundSeconds; }
+    public void setRoundSeconds(int roundSeconds) { this.roundSeconds = roundSeconds; }
+
+    public int getMaxPlayers() { return maxPlayers; }
+    public void setMaxPlayers(int maxPlayers) { this.maxPlayers = maxPlayers; }
+
+    public Integer getPackId() { return packId; }
+    public void setPackId(Integer packId) { this.packId = packId; }
+
+    public boolean isStreamerMode() { return streamerMode; }
+    public void setStreamerMode(boolean streamerMode) { this.streamerMode = streamerMode; }
+
     public String getOwnerUsername() { return ownerUsername; }
     public void setOwnerUsername(String ownerUsername) { this.ownerUsername = ownerUsername; }
 
     @Override
     public String toString() {
         return "Room{id=" + id + ", title='" + title + "', privacy=" + privacyType + ", ownerId=" + ownerId
-                + ", owner='" + ownerUsername + "', status=" + status + ", createdAt=" + createdAt + "}";
+                + ", owner='" + ownerUsername + "', status=" + status + ", code=" + joinCode + ", mode=" + gameMode + ", createdAt=" + createdAt + "}";
     }
 }

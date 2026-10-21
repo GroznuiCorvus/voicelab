@@ -1,1 +1,1 @@
-- [VoiceLab project state](voicelab-restored-from-reports.md) — rebuilt from отчеты/, Dub Together plan, day 8 done, files once vanished (OneDrive?) — not yet compiled
+- [VoiceLab project state](voicelab-restored-from-reports.md) — Dub Together plan, days 8–10 done (ПР 15–17), no role choice, profile «О себе», next day 11

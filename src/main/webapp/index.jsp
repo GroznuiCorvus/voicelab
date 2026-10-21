@@ -28,13 +28,14 @@
             <span class="meta">по дням практики</span>
         </header>
         <div class="rows">
-            <a class="row" href="${ctx}/test/users"><span class="grow"><b>День 3</b><span class="sub">User и UserDAO</span></span><span class="muted num">11 проверок</span></a>
+            <a class="row" href="${ctx}/test/users"><span class="grow"><b>День 3</b><span class="sub">User и UserDAO</span></span><span class="muted num">10 проверок</span></a>
             <a class="row" href="${ctx}/test/rooms"><span class="grow"><b>День 4</b><span class="sub">Room, RoomDAO и MediaDAO</span></span><span class="muted num">14 проверок</span></a>
             <a class="row" href="${ctx}/test/auth"><span class="grow"><b>День 5</b><span class="sub">Регистрация, вход, код из письма</span></span><span class="muted num">30 проверок</span></a>
             <a class="row" href="${ctx}/test/roomcontroller"><span class="grow"><b>День 6</b><span class="sub">Управление комнатами и права</span></span><span class="muted num">22 проверки</span></a>
             <a class="row" href="${ctx}/ui-kit"><span class="grow"><b>День 7</b><span class="sub">Элементы интерфейса</span></span><span class="muted">образец</span></a>
             <a class="row" href="${ctx}/test/profile"><span class="grow"><b>День 8</b><span class="sub">Профиль игрока и проверка форм</span></span><span class="muted num">19 проверок</span></a>
             <a class="row" href="${ctx}/test/dashboard"><span class="grow"><b>День 9</b><span class="sub">Главная и каталог паков</span></span><span class="muted num">21 проверка</span></a>
+            <a class="row" href="${ctx}/test/packs"><span class="grow"><b>День 10</b><span class="sub">Паки, раунды, дубли и голоса в базе</span></span><span class="muted num">29 проверок</span></a>
         </div>
     </section>
 </div>

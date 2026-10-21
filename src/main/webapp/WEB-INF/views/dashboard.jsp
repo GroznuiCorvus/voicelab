@@ -5,7 +5,7 @@
 <c:set var="pageScripts" value="dashboard"/>
 <%@ include file="/WEB-INF/views/common/header.jsp" %>
 
-<%-- Вопрос экрана: «Во что сыграть сейчас?» — каталог паков и вход в игру (день 9) --%>
+<%-- Вопрос экрана: «Во что сыграть сейчас?» — каталог паков и вход в игру (день 9, с 10-го дня — из базы) --%>
 <div class="title-row">
     <div>
         <h1>Главная</h1>
@@ -67,7 +67,7 @@
                 <span class="pack-duration num">${p.durationText}</span>
             </span>
             <span class="pack-body">
-                <span class="pack-title"><c:out value="${p.title}"/><c:if test="${p.fresh}"> <span class="pill pill-positive">Новый</span></c:if></span>
+                <span class="pack-title"><c:out value="${p.title}"/><c:if test="${p.draft}"> <span class="pill">Черновик</span></c:if><c:if test="${p.fresh and not p.draft}"> <span class="pill pill-positive">Новый</span></c:if></span>
                 <span class="pack-meta"><c:out value="${p.film}"/> · ${p.characterCount} перс. · ${p.linesText}</span>
                 <span class="pack-foot">
                     <span class="faint">автор <c:out value="${p.author}"/></span>

@@ -1,8 +1,8 @@
 /*
- * VoiceLab — главная страница и страница пака (день 9).
+ * VoiceLab — главная страница и страница пака (день 9; с 10-го дня данные из базы, добавлен лайк).
  *  - каталог: поиск, фильтры и вкладки без перезагрузки (fetch /api/packs), адрес страницы обновляется;
  *  - вход по коду: проверка формата (6 символов без похожих 0/O и 1/I);
- *  - подписка на пак (POST /api/packs/{id}/subscribe).
+ *  - подписка на пак и лайк (POST /api/packs/{id}/subscribe и /like).
  * Без JavaScript всё работает обычными ссылками и формой.
  */
 (function () {
@@ -47,6 +47,21 @@
         });
     });
 
+    document.querySelectorAll('[data-like]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            btn.disabled = true;
+            fetch(ctx + '/api/packs/' + encodeURIComponent(btn.getAttribute('data-like')) + '/like',
+                { method: 'POST', credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+                .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+                .then(function (data) {
+                    btn.setAttribute('aria-pressed', String(data.liked));
+                    btn.querySelector('[data-like-count]').textContent = data.likes;
+                })
+                .catch(function () { btn.title = 'Не удалось, попробуйте ещё раз'; })
+                .then(function () { btn.disabled = false; });
+        });
+    });
+
     // ======================== Каталог без перезагрузки ========================
 
     var form = document.querySelector('[data-catalog-form]');
@@ -81,10 +96,10 @@
         node.querySelector('img').src = item.thumbnail;
         node.querySelector('.pack-duration').textContent = item.duration;
         node.querySelector('.pack-title .t').textContent = item.title; // textContent — без вставки HTML
-        if (item.fresh) {
+        if (item.draft || item.fresh) {
             var pill = document.createElement('span');
-            pill.className = 'pill pill-positive';
-            pill.textContent = 'Новый';
+            pill.className = item.draft ? 'pill' : 'pill pill-positive';
+            pill.textContent = item.draft ? 'Черновик' : 'Новый';
             node.querySelector('.pack-title').append(' ', pill);
         }
         node.querySelector('.pack-meta').textContent =

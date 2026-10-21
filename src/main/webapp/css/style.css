@@ -446,6 +446,9 @@ td .sub { display: block; margin-top: 2px; color: var(--faint); font-size: 13px;
 .pack-meta { color: var(--muted); font-size: 13px; }
 .pack-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font-size: 13px; }
 .likes { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
+/* Лайк на странице пака: поставленный лайк — закрашенное красное сердце (день 10) */
+.btn[data-like] { gap: 6px; }
+.btn[data-like][aria-pressed="true"] svg { fill: var(--negative); stroke: var(--negative); }
 .likes .icon { width: 14px; height: 14px; }
 .pack-grid + .empty { margin-top: 6px; }
 
