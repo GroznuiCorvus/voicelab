@@ -144,10 +144,10 @@ public class AuthController extends HttpServlet {
         String email = Validator.clean(req.getParameter("email")).toLowerCase();
         String password = req.getParameter("password");
         String confirm = req.getParameter("confirm");
-        String voiceTags = Validator.clean(req.getParameter("voiceTags"));
 
         // Выбора роли при регистрации нет: каждый может загружать своё видео, создавать паки и лобби и озвучивать.
         // Параметр role из запроса игнорируется — ADMIN и GUEST назначает только администратор.
+        // Голосовые теги при регистрации тоже не спрашиваем — их можно указать позже в профиле.
         User.Role role = User.Role.MAIN_USER;
 
         Map<String, String> errors = Validator.validateRegistration(username, email, password, confirm);
@@ -159,14 +159,14 @@ public class AuthController extends HttpServlet {
         }
 
         if (!errors.isEmpty()) {
-            showRegisterForm(req, resp, errors, username, email, voiceTags, role);
+            showRegisterForm(req, resp, errors, username, email);
             return;
         }
 
         // Данные верны — но пользователя ещё не создаём: сначала подтверждение email кодом из письма.
         // Пароль сразу хешируется (PBKDF2), открытый пароль в сессии не хранится.
         PendingRegistration pending = new PendingRegistration(username, email, PasswordUtil.hash(password),
-                role, voiceTags.isEmpty() ? null : voiceTags);
+                role, null);
         pending.newCode(generateCode());
         try {
             boolean delivered = MailService.sendVerificationCode(email, username, pending.getCodeForMail(),
@@ -176,7 +176,7 @@ public class AuthController extends HttpServlet {
         } catch (MessagingException e) {
             LOG.warning("[VoiceLab] Ошибка отправки письма на " + email + ": " + e);
             errors.put("email", "Не удалось отправить письмо с кодом на этот адрес. Проверьте email или попробуйте позже");
-            showRegisterForm(req, resp, errors, username, email, voiceTags, role);
+            showRegisterForm(req, resp, errors, username, email);
         }
     }
 
@@ -291,13 +291,11 @@ public class AuthController extends HttpServlet {
     }
 
     private void showRegisterForm(HttpServletRequest req, HttpServletResponse resp, Map<String, String> errors,
-                                  String username, String email, String voiceTags, User.Role role)
+                                  String username, String email)
             throws ServletException, IOException {
         req.setAttribute("errors", errors);
         req.setAttribute("username", username);
         req.setAttribute("email", email);
-        req.setAttribute("voiceTags", voiceTags);
-        req.setAttribute("role", role.name());
         req.getRequestDispatcher(REGISTER_JSP).forward(req, resp);
     }
 

@@ -45,12 +45,6 @@
                 <c:if test="${not empty errors.confirm}"><span class="field-error"><c:out value="${errors.confirm}"/></span></c:if>
             </div>
 
-            <div class="field">
-                <label for="voiceTags">Голосовые теги, необязательно</label>
-                <input id="voiceTags" type="text" name="voiceTags" value="<c:out value='${voiceTags}'/>"
-                       maxlength="255" placeholder="баритон, аниме">
-            </div>
-
             <button type="submit" class="btn btn-primary btn-block">Зарегистрироваться</button>
         </form>
 
