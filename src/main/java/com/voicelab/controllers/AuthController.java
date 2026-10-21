@@ -274,7 +274,7 @@ public class AuthController extends HttpServlet {
         session.setMaxInactiveInterval(SESSION_TIMEOUT_SEC);
     }
 
-    /** Сцена для фрагмента игры слева от форм входа и регистрации («Шрек», только как пример). */
+    /** Сцена для фрагмента игры слева от форм входа и регистрации («Пингвины Мадагаскара», только как пример). */
     private static void showcase(HttpServletRequest req) {
         req.setAttribute("showcase", DemoPacks.showcase());
     }
