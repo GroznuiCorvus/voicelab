@@ -12,7 +12,7 @@
         <div class="showcase-scene">
             <img src="${showcase.posterUrl}" alt="Кадр сцены «<c:out value='${showcase.title}'/>»" width="480" height="360" loading="lazy">
             <span class="showcase-caption"><b><c:out value="${showcase.title}"/></b> <span class="faint">· <c:out value="${showcase.film}"/> · ${showcase.durationText}</span></span>
-            <span class="showcase-credit faint">«Пингвины Мадагаскара» © DreamWorks Animation · клип с официального канала DreamWorks Madagascar на YouTube</span>
+            <span class="showcase-credit faint">«Пингвины Мадагаскара» © DreamWorks Animation · клип с официального канала Universal Kids на YouTube</span>
         </div>
         <ol class="prompter" data-prompter aria-label="Суфлёр">
             <c:forEach var="ln" items="${showcase.lines}" begin="0" end="3" varStatus="s">

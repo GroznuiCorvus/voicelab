@@ -84,6 +84,7 @@ public final class DemoPacks {
         private final LocalDate created;
         private final List<Character> characters;
         private final List<Line> lines;
+        private String poster;
 
         Pack(int id, String title, String film, String youtubeId, int startSec, int endSec,
              String author, int likes, LocalDate created, List<Line> lines) {
@@ -128,8 +129,11 @@ public final class DemoPacks {
         public String getCharactersText() { return Ru.plural(characters.size(), "персонаж", "персонажа", "персонажей"); }
         /** Начало сцены на YouTube для ссылки без JavaScript. */
         public String getWatchUrl() { return "https://www.youtube.com/watch?v=" + youtubeId + "&t=" + startSec + "s"; }
-        /** Крупное превью для плеера на странице пака. */
-        public String getPosterUrl() { return "https://i.ytimg.com/vi/" + youtubeId + "/hqdefault.jpg"; }
+        /** Крупное превью для плеера на странице пака; у сцены-примера — отдельно выбранный кадр. */
+        public String getPosterUrl() { return poster != null ? poster : "https://i.ytimg.com/vi/" + youtubeId + "/hqdefault.jpg"; }
+
+        /** Задать кадр-превью (например, автоматический кадр YouTube maxres1.jpg без логотипов канала). */
+        Pack withPoster(String url) { this.poster = url; return this; }
         public String getThumbnailUrl() { return "https://i.ytimg.com/vi/" + youtubeId + "/mqdefault.jpg"; }
         /** Плеер YouTube без cookie, только фрагмент сцены. */
         public String getEmbedUrl() {
@@ -196,14 +200,15 @@ public final class DemoPacks {
 
     /**
      * Сцена-пример для страниц входа и регистрации (не входит в каталог): «Пингвины Мадагаскара», © DreamWorks Animation.
-     * Клип — с официального YouTube-канала DreamWorks Madagascar, кадр и плеер грузятся с YouTube. Реплики — свои, короткие,
-     * написанные для примера разметки; из фильма только мем «улыбаемся и машем».
+     * Клип — официальный «First Four and a Half Minutes» с YouTube-канала Universal Kids, кадр и плеер грузятся с YouTube. Реплики — свои, короткие,
+     * написанные для примера разметки (не цитаты из фильма или дубляжа).
      */
-    private static final Pack SHOWCASE = new Pack(0, "План спасения", "Пингвины Мадагаскара", "zFDLpmGfxtU", 0, 60, "VoiceMaster", 0, today(), Arrays.asList(
-            l("Шкипер", BLUE, 1.5, 4.2, "Так, парни. Нам нужен план. Хороший план."),
-            l("Ковальски", TEAL, 5.0, 8.8, "Я всё посчитал: шансы ровно сорок процентов."),
-            l("Прапор", PINK, 9.5, 11.6, "А сорок — это много или мало?"),
-            l("Шкипер", BLUE, 12.4, 15.0, "Улыбаемся и машем. Остальное по ходу.")));
+    private static final Pack SHOWCASE = new Pack(0, "Детство в Антарктиде", "Пингвины Мадагаскара", "AWxy9C5svFU", 0, 60, "VoiceMaster", 0, today(), Arrays.asList(
+            l("Шкипер", BLUE, 1.5, 4.4, "Все идут за всеми. А мы — за приключениями."),
+            l("Ковальски", TEAL, 5.2, 8.6, "По моим расчётам, это очень плохая идея."),
+            l("Шкипер", BLUE, 9.4, 11.2, "Отлично. Значит, сработает."),
+            l("Ковальски", TEAL, 12.0, 15.4, "Шкипер, там яйцо! Оно катится к краю!")))
+            .withPoster("https://i.ytimg.com/vi/AWxy9C5svFU/maxres1.jpg");
 
     /** Сцена-пример для входа и регистрации. */
     public static Pack showcase() {
