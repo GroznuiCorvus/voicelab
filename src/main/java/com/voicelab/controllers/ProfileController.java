@@ -20,7 +20,7 @@ import javax.servlet.http.HttpServletResponse;
 /**
  * Профиль игрока (день 8).
  *   GET  /profile                     — страница профиля
- *   POST /profile (action=profile)    — аватар, цвет игрока, голосовые теги
+ *   POST /profile (action=profile)    — аватар, цвет игрока, описание «о себе»
  *   POST /profile (action=password)   — смена пароля с вводом текущего
  * Доступ: только после входа (AuthFilter).
  */
@@ -28,7 +28,7 @@ import javax.servlet.http.HttpServletResponse;
 public class ProfileController extends HttpServlet {
 
     private static final String PROFILE_JSP = "/WEB-INF/views/profile.jsp";
-    private static final int VOICE_TAGS_MAX = 255;
+    private static final int BIO_MAX = 300;
 
     private final UserDAO userDAO = new UserDAO();
 
@@ -40,7 +40,7 @@ public class ProfileController extends HttpServlet {
         } else if (req.getParameter("passwordChanged") != null) {
             req.setAttribute("message", "Пароль изменён");
         }
-        showPage(req, resp, user.getAvatar(), user.getPlayerColor(), user.getVoiceTags());
+        showPage(req, resp, user.getAvatar(), user.getPlayerColor(), user.getBio());
     }
 
     @Override
@@ -63,7 +63,7 @@ public class ProfileController extends HttpServlet {
             throws SQLException, ServletException, IOException {
         String avatar = Validator.clean(req.getParameter("avatar"));
         String color = Validator.clean(req.getParameter("playerColor")).toLowerCase();
-        String voiceTags = Validator.clean(req.getParameter("voiceTags"));
+        String bio = Validator.clean(req.getParameter("bio"));
 
         // Принимаются только значения из списков — их потом можно безопасно выводить в style="..."
         Map<String, String> errors = new LinkedHashMap<>();
@@ -73,22 +73,22 @@ public class ProfileController extends HttpServlet {
         if (!ProfileOptions.isColor(color)) {
             errors.put("playerColor", "Выберите цвет из списка");
         }
-        if (voiceTags.length() > VOICE_TAGS_MAX) {
-            errors.put("voiceTags", "Голосовые теги — не больше " + VOICE_TAGS_MAX + " символов");
+        if (bio.length() > BIO_MAX) {
+            errors.put("bio", "Описание — не больше " + BIO_MAX + " символов");
         }
         if (!errors.isEmpty()) {
             req.setAttribute("errors", errors);
-            showPage(req, resp, avatar, color, voiceTags);
+            showPage(req, resp, avatar, color, bio);
             return;
         }
 
-        String tags = voiceTags.isEmpty() ? null : voiceTags;
-        userDAO.updateProfile(user.getId(), avatar, color, tags);
+        String text = bio.isEmpty() ? null : bio;
+        userDAO.updateProfile(user.getId(), avatar, color, text);
 
         // Пользователь в сессии — копия из БД: обновляем её, чтобы шапка сразу показала новый аватар
         user.setAvatar(avatar);
         user.setPlayerColor(color);
-        user.setVoiceTags(tags);
+        user.setBio(text);
         req.getSession().setAttribute(AuthController.SESSION_USER, user);
         resp.sendRedirect(req.getContextPath() + "/profile?saved");
     }
@@ -117,7 +117,7 @@ public class ProfileController extends HttpServlet {
 
         if (!errors.isEmpty()) {
             req.setAttribute("passwordErrors", errors);
-            showPage(req, resp, user.getAvatar(), user.getPlayerColor(), user.getVoiceTags());
+            showPage(req, resp, user.getAvatar(), user.getPlayerColor(), user.getBio());
             return;
         }
         userDAO.updatePassword(user.getId(), fresh);
@@ -127,13 +127,13 @@ public class ProfileController extends HttpServlet {
     // ======================== Вспомогательные методы ========================
 
     private void showPage(HttpServletRequest req, HttpServletResponse resp,
-                          String avatar, String color, String voiceTags) throws ServletException, IOException {
+                          String avatar, String color, String bio) throws ServletException, IOException {
         req.setAttribute("avatars", ProfileOptions.AVATARS);
         req.setAttribute("colors", ProfileOptions.COLORS);
         // Неверный аватар или цвет из формы в страницу не попадает — показываются значения по умолчанию
         req.setAttribute("avatar", ProfileOptions.safeAvatar(avatar));
         req.setAttribute("playerColor", ProfileOptions.safeColor(color));
-        req.setAttribute("voiceTags", voiceTags == null ? "" : voiceTags);
+        req.setAttribute("bio", bio == null ? "" : bio);
         req.getRequestDispatcher(PROFILE_JSP).forward(req, resp);
     }
 }

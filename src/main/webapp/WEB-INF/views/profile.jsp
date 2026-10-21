@@ -60,12 +60,12 @@
                     <c:if test="${not empty errors.playerColor}"><span class="field-error"><c:out value="${errors.playerColor}"/></span></c:if>
                 </fieldset>
 
-                <div class="field ${not empty errors.voiceTags ? 'has-error' : ''}">
-                    <label for="voiceTags">Голосовые теги</label>
-                    <input id="voiceTags" type="text" name="voiceTags" value="<c:out value='${voiceTags}'/>"
-                           maxlength="255" placeholder="баритон, аниме, злодей">
-                    <span class="hint">По ним организаторы подбирают актёров на роли</span>
-                    <c:if test="${not empty errors.voiceTags}"><span class="field-error"><c:out value="${errors.voiceTags}"/></span></c:if>
+                <div class="field ${not empty errors.bio ? 'has-error' : ''}">
+                    <label for="bio">О себе</label>
+                    <textarea id="bio" name="bio" rows="3" maxlength="300"
+                              placeholder="Какие роли любите озвучивать, какой у вас голос"><c:out value='${bio}'/></textarea>
+                    <span class="hint">Расскажите другим игрокам о себе, до 300 символов</span>
+                    <c:if test="${not empty errors.bio}"><span class="field-error"><c:out value="${errors.bio}"/></span></c:if>
                 </div>
 
                 <div class="form-actions"><button type="submit" class="btn btn-primary">Сохранить профиль</button></div>

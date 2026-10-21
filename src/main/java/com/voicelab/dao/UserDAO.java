@@ -22,7 +22,7 @@ import java.util.Optional;
 public class UserDAO {
 
     private static final String COLUMNS =
-            "id, username, email, password_hash, role_type, voice_tags, created_at, avatar, player_color";
+            "id, username, email, password_hash, role_type, bio, created_at, avatar, player_color";
 
     // ======================== CREATE ========================
 
@@ -41,7 +41,7 @@ public class UserDAO {
      * @return ID новой записи
      */
     public int createHashed(User user) throws SQLException {
-        String sql = "INSERT INTO users (username, email, password_hash, role_type, voice_tags, avatar, player_color) "
+        String sql = "INSERT INTO users (username, email, password_hash, role_type, bio, avatar, player_color) "
                 + "VALUES (?, ?, ?, ?, ?, ?, ?)";
 
         try (Connection con = DBConnection.getConnection();
@@ -50,7 +50,7 @@ public class UserDAO {
             ps.setString(2, user.getEmail());
             ps.setString(3, user.getPasswordHash());
             ps.setString(4, user.getRoleType().name());
-            ps.setString(5, user.getVoiceTags());
+            ps.setString(5, user.getBio());
             ps.setString(6, user.getAvatar());
             ps.setString(7, user.getPlayerColor());
             ps.executeUpdate();
@@ -87,12 +87,6 @@ public class UserDAO {
     public List<User> findByRole(User.Role role) throws SQLException {
         return findMany("SELECT " + COLUMNS + " FROM users WHERE role_type = ? ORDER BY username",
                 role.name());
-    }
-
-    /** Поиск актёров по голосовому тегу (например «баритон») — для подбора на роль. */
-    public List<User> searchByVoiceTag(String tag) throws SQLException {
-        return findMany("SELECT " + COLUMNS + " FROM users WHERE voice_tags LIKE ? ORDER BY username",
-                "%" + tag + "%");
     }
 
     public boolean existsByUsername(String username) throws SQLException {
@@ -132,28 +126,28 @@ public class UserDAO {
 
     // ======================== UPDATE ========================
 
-    /** Изменяет профиль: логин, email, роль и голосовые теги (пароль меняется отдельно). */
+    /** Изменяет профиль: логин, email, роль и описание «о себе» (пароль меняется отдельно). */
     public boolean update(User user) throws SQLException {
-        String sql = "UPDATE users SET username = ?, email = ?, role_type = ?, voice_tags = ? WHERE id = ?";
+        String sql = "UPDATE users SET username = ?, email = ?, role_type = ?, bio = ? WHERE id = ?";
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, user.getUsername());
             ps.setString(2, user.getEmail());
             ps.setString(3, user.getRoleType().name());
-            ps.setString(4, user.getVoiceTags());
+            ps.setString(4, user.getBio());
             ps.setInt(5, user.getId());
             return ps.executeUpdate() == 1;
         }
     }
 
-    /** Профиль игрока (день 8): аватар, цвет и голосовые теги. */
-    public boolean updateProfile(int userId, String avatar, String playerColor, String voiceTags) throws SQLException {
-        String sql = "UPDATE users SET avatar = ?, player_color = ?, voice_tags = ? WHERE id = ?";
+    /** Профиль игрока (день 8): аватар, цвет и описание «о себе». */
+    public boolean updateProfile(int userId, String avatar, String playerColor, String bio) throws SQLException {
+        String sql = "UPDATE users SET avatar = ?, player_color = ?, bio = ? WHERE id = ?";
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, avatar);
             ps.setString(2, playerColor);
-            ps.setString(3, voiceTags);
+            ps.setString(3, bio);
             ps.setInt(4, userId);
             return ps.executeUpdate() == 1;
         }
@@ -221,7 +215,7 @@ public class UserDAO {
                 rs.getString("email"),
                 rs.getString("password_hash"),
                 User.Role.valueOf(rs.getString("role_type")),
-                rs.getString("voice_tags"),
+                rs.getString("bio"),
                 created != null ? created.toLocalDateTime() : null
         );
         user.setAvatar(rs.getString("avatar"));

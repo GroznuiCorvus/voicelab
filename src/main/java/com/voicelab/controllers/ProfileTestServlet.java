@@ -19,7 +19,7 @@ import javax.servlet.http.HttpServletResponse;
 
 /**
  * Проверочная страница дня 8: http://localhost:8080/VoiceLab/test/profile
- * Проверяет /api/check (занятость логина и email), профиль игрока (аватар, цвет, теги),
+ * Проверяет /api/check (занятость логина и email), профиль игрока (аватар, цвет, описание),
  * смену пароля и наличие скриптов и светлой темы.
  */
 @WebServlet("/test/profile")
@@ -82,20 +82,20 @@ public class ProfileTestServlet extends HttpServlet {
                     r.status == 200 && r.body.contains("Профиль игрока") && r.body.contains(name));
 
             r = TestHttp.post(base + "/profile", session, "action", "profile",
-                    "avatar", "headphones", "playerColor", "#5EE6A8", "voiceTags", "бас, злодей");
+                    "avatar", "headphones", "playerColor", "#5EE6A8", "bio", "Озвучиваю злодеев, низкий голос");
             Optional<User> saved = userDAO.findById(u.getId());
-            step(out, "Сохранение: аватар headphones, цвет #5ee6a8, теги «бас, злодей» → "
-                            + saved.map(x -> x.getAvatar() + ", " + x.getPlayerColor() + ", " + x.getVoiceTags()).orElse("-"),
+            step(out, "Сохранение: аватар headphones, цвет #5ee6a8, описание «Озвучиваю злодеев…» → "
+                            + saved.map(x -> x.getAvatar() + ", " + x.getPlayerColor() + ", " + x.getBio()).orElse("-"),
                     r.status == 302 && (ctx + "/profile?saved").equals(r.location) && saved.isPresent()
                             && "headphones".equals(saved.get().getAvatar()) && "#5ee6a8".equals(saved.get().getPlayerColor())
-                            && "бас, злодей".equals(saved.get().getVoiceTags()));
+                            && "Озвучиваю злодеев, низкий голос".equals(saved.get().getBio()));
 
             r = TestHttp.get(base + "/home", session);
             step(out, "Шапка сразу показывает новый аватар и цвет игрока",
                     r.status == 200 && r.body.contains("#av-headphones") && r.body.contains("--player:#5ee6a8"));
 
             r = TestHttp.post(base + "/profile", session, "action", "profile",
-                    "avatar", "hacker", "playerColor", "red;background:url(x)", "voiceTags", "");
+                    "avatar", "hacker", "playerColor", "red;background:url(x)", "bio", "");
             Optional<User> unchanged = userDAO.findById(u.getId());
             step(out, "Чужой аватар и цвет не из списка → ошибки на форме, данные в БД не изменились",
                     r.status == 200 && r.body.contains("Выберите аватар из списка") && r.body.contains("Выберите цвет из списка")

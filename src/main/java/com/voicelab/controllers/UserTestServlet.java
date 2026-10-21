@@ -53,15 +53,12 @@ public class UserTestServlet extends HttpServlet {
             step(out, "AUTH: вход с неверным паролем отклонён",
                     !userDAO.authenticate(name, "wrong").isPresent());
 
-            u.setVoiceTags("баритон, аниме");
+            u.setBio("Люблю аниме, баритон");
             u.setRoleType(User.Role.GUEST);
             boolean updated = userDAO.update(u);
             User after = userDAO.findById(id).orElse(null);
-            step(out, "UPDATE: теги и роль изменены → " + (after != null ? after.getVoiceTags() + ", " + after.getRoleType() : "-"),
+            step(out, "UPDATE: описание и роль изменены → " + (after != null ? after.getBio() + ", " + after.getRoleType() : "-"),
                     updated && after != null && after.isGuest());
-
-            step(out, "Поиск по голосовому тегу «баритон»: найдено " + userDAO.searchByVoiceTag("баритон").size(),
-                    userDAO.searchByVoiceTag("баритон").stream().anyMatch(x -> x.getId() == id));
 
             step(out, "Проверка уникальности логина (existsByUsername)", userDAO.existsByUsername(name));
 
@@ -69,12 +66,12 @@ public class UserTestServlet extends HttpServlet {
             step(out, "DELETE: временный пользователь удалён", deleted && !userDAO.findById(id).isPresent());
 
             out.println("</ol><h3>Пользователи в базе voicelab_db</h3><table><tr>"
-                    + "<th>ID</th><th>Логин</th><th>Email</th><th>Роль</th><th>Голосовые теги</th><th>Создан</th></tr>");
+                    + "<th>ID</th><th>Логин</th><th>Email</th><th>Роль</th><th>О себе</th><th>Создан</th></tr>");
             List<User> all = userDAO.findAll();
             for (User x : all) {
                 out.println("<tr><td>" + x.getId() + "</td><td>" + esc(x.getUsername()) + "</td><td>"
                         + esc(x.getEmail()) + "</td><td>" + x.getRoleType() + "</td><td>"
-                        + esc(x.getVoiceTags()) + "</td><td>" + x.getCreatedAt() + "</td></tr>");
+                        + esc(x.getBio()) + "</td><td>" + x.getCreatedAt() + "</td></tr>");
             }
             out.println("</table>");
         } catch (Exception e) {

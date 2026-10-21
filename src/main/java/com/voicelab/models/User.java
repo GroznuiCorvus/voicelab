@@ -26,7 +26,7 @@ public class User implements Serializable {
     private String email;              // Эл. почта
     private String passwordHash;       // Пароль (хэш)
     private Role roleType;             // Роль
-    private String voiceTags;          // Голосовые теги, например «баритон»
+    private String bio;                // Описание «о себе» (необязательно)
     private LocalDateTime createdAt;   // Дата создания учётной записи
     private String avatar = ProfileOptions.DEFAULT_AVATAR;      // Ключ аватара (день 8)
     private String playerColor = ProfileOptions.DEFAULT_COLOR;  // Цвет игрока #rrggbb (день 8)
@@ -35,21 +35,21 @@ public class User implements Serializable {
         this.roleType = Role.GUEST;
     }
 
-    public User(String username, String email, Role roleType, String voiceTags) {
+    public User(String username, String email, Role roleType, String bio) {
         this.username = username;
         this.email = email;
         this.roleType = roleType;
-        this.voiceTags = voiceTags;
+        this.bio = bio;
     }
 
     public User(int id, String username, String email, String passwordHash,
-                Role roleType, String voiceTags, LocalDateTime createdAt) {
+                Role roleType, String bio, LocalDateTime createdAt) {
         this.id = id;
         this.username = username;
         this.email = email;
         this.passwordHash = passwordHash;
         this.roleType = roleType;
-        this.voiceTags = voiceTags;
+        this.bio = bio;
         this.createdAt = createdAt;
     }
 
@@ -115,8 +115,8 @@ public class User implements Serializable {
     public Role getRoleType() { return roleType; }
     public void setRoleType(Role roleType) { this.roleType = roleType; }
 
-    public String getVoiceTags() { return voiceTags; }
-    public void setVoiceTags(String voiceTags) { this.voiceTags = voiceTags; }
+    public String getBio() { return bio; }
+    public void setBio(String bio) { this.bio = bio; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
@@ -131,6 +131,6 @@ public class User implements Serializable {
     public String toString() {
         // passwordHash специально не выводим
         return "User{id=" + id + ", username='" + username + "', email='" + email
-                + "', role=" + roleType + ", voiceTags='" + voiceTags + "', createdAt=" + createdAt + "}";
+                + "', role=" + roleType + ", bio='" + bio + "', createdAt=" + createdAt + "}";
     }
 }

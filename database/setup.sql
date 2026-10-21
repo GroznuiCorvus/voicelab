@@ -16,7 +16,7 @@ CREATE TABLE users (
     email         VARCHAR(100) NOT NULL UNIQUE,             -- Эл. почта
     password_hash VARCHAR(255) NOT NULL,                    -- Пароль (хэш PBKDF2)
     role_type     ENUM('ADMIN', 'MAIN_USER', 'GUEST') NOT NULL DEFAULT 'GUEST', -- Роль
-    voice_tags    VARCHAR(255) NULL,                        -- Голосовые теги (например, «баритон»)
+    bio           VARCHAR(300) NULL,                        -- Описание «о себе»
     created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, -- Дата создания
     avatar        VARCHAR(20)  NOT NULL DEFAULT 'mic',      -- Аватар: ключ иконки (день 8)
     player_color  CHAR(7)      NOT NULL DEFAULT '#5b9dff'   -- Цвет игрока в студии (день 8)
@@ -83,10 +83,10 @@ CREATE TABLE exports (
 -- Пароли захешированы PBKDF2 (формат pbkdf2$итерации$соль$хэш, как в PasswordUtil):
 --   Admin_Yuhnik / admin123, VoiceMaster / user123, Viewer_01 / guest123
 -- =====================================================
-INSERT INTO users (username, email, password_hash, role_type, voice_tags, avatar, player_color) VALUES
+INSERT INTO users (username, email, password_hash, role_type, bio, avatar, player_color) VALUES
 ('Admin_Yuhnik', 'admin@voicelab.by', 'pbkdf2$65536$2wCQ2kFF1ryj3FvF86m8/A==$hI9b+7IUetsnm6JFQvAgb59YTjuv5x+2JlIsCGbNOMs=', 'ADMIN',     NULL,                     'bolt',       '#4dd4e8'),
-('VoiceMaster',  'actor1@mail.com',   'pbkdf2$65536$6pFT90aQPvcN/mAXtNMcAw==$nRgEKgIOBnsvIN3VlHf2JchEWt9SVTGGyr5kBx1ogv0=', 'MAIN_USER', 'баритон, драматический', 'headphones', '#5b9dff'),
-('Viewer_01',    'guest@mail.com',    'pbkdf2$65536$rIy2chUcZK2ihJLtsqw11A==$u8mV7yJE0idPynWOLHPzQD0olCdbaPiwDHSP5H8no+c=', 'GUEST',     'сопрано',                'star',       '#5ee6a8');
+('VoiceMaster',  'actor1@mail.com',   'pbkdf2$65536$6pFT90aQPvcN/mAXtNMcAw==$nRgEKgIOBnsvIN3VlHf2JchEWt9SVTGGyr5kBx1ogv0=', 'MAIN_USER', 'Баритон. Люблю драматические сцены и злодеев', 'headphones', '#5b9dff'),
+('Viewer_01',    'guest@mail.com',    'pbkdf2$65536$rIy2chUcZK2ihJLtsqw11A==$u8mV7yJE0idPynWOLHPzQD0olCdbaPiwDHSP5H8no+c=', 'GUEST',     'Пока смотрю, скоро начну озвучивать', 'star',       '#5ee6a8');
 
 INSERT INTO rooms (title, description, privacy_type, owner_id, status) VALUES
 ('Озвучка Аниме (Серия 1)', 'Озвучка первой серии, 3 персонажа', 'PUBLIC',  2, 'ACTIVE'),

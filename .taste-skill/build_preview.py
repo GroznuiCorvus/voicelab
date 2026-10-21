@@ -16,7 +16,7 @@ for sub in ("css", "js", "img"):
     shutil.copytree(WEB / sub, OUT / sub)
 
 ME = {"name": "VoiceMaster", "role": "Организатор", "email": "actor1@mail.com", "color": "#5b9dff",
-      "avatar": "headphones", "tags": "баритон, драматический"}
+      "avatar": "headphones", "bio": "Баритон. Люблю драматические сцены и злодеев"}
 
 
 def head(title):
@@ -161,7 +161,7 @@ profile_body = f"""<div class="settings">
 <div class="panel">
 <fieldset class="field"><legend>Аватар</legend><div class="avatar-grid">{av_opts}</div></fieldset>
 <fieldset class="field"><legend>Цвет игрока</legend><div class="color-grid">{col_opts}</div></fieldset>
-<div class="field"><label for="voiceTags">Голосовые теги</label><input id="voiceTags" type="text" value="{ME['tags']}"><span class="hint">По ним организаторы подбирают актёров на роли</span></div>
+<div class="field"><label for="bio">О себе</label><textarea id="bio" rows="3">{ME['bio']}</textarea><span class="hint">Расскажите другим игрокам о себе, до 300 символов</span></div>
 <div class="form-actions"><button type="submit" class="btn btn-primary">Сохранить профиль</button></div>
 </div></section></form>
 <section class="settings-section" data-mic-check>
@@ -204,7 +204,7 @@ home_body = f"""<div class="title-row"><div><h1>Главная</h1><p class="sub
 <section class="panel span-5"><header><h2>Ваш профиль</h2><a class="card-link" href="profile.html">Изменить</a></header>
 <div class="person">{avatar(ME['avatar'], ME['color'], 'avatar avatar-lg')}<span><b>{ME['name']}</b><small>{ME['role']}</small></span></div>
 <div class="rows" style="margin-top:12px"><div class="row"><span class="grow muted">Email</span><span>{ME['email']}</span></div>
-<div class="row"><span class="grow muted">Голосовые теги</span><span>{ME['tags']}</span></div></div></section>
+<div class="row"><span class="grow muted">О себе</span><span>{ME['bio']}</span></div></div></section>
 </div>"""
 
 index_body = f"""<div class="landing"><section><h1>Переозвучка видео с друзьями</h1>

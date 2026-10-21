@@ -26,7 +26,7 @@ public class PendingRegistration implements Serializable {
     private final String email;
     private final String passwordHash;
     private final User.Role role;
-    private final String voiceTags;
+    private final String bio;
 
     private String code;
     private LocalDateTime sentAt;
@@ -34,12 +34,12 @@ public class PendingRegistration implements Serializable {
     private int attempts;
 
     public PendingRegistration(String username, String email, String passwordHash,
-                               User.Role role, String voiceTags) {
+                               User.Role role, String bio) {
         this.username = username;
         this.email = email;
         this.passwordHash = passwordHash;
         this.role = role;
-        this.voiceTags = voiceTags;
+        this.bio = bio;
     }
 
     /** Новый код: срок действия и счётчик попыток начинаются заново. */
@@ -95,7 +95,7 @@ public class PendingRegistration implements Serializable {
 
     /** Пользователь для сохранения в БД (пароль уже захеширован). */
     public User toUser() {
-        User user = new User(username, email, role, voiceTags);
+        User user = new User(username, email, role, bio);
         user.setPasswordHash(passwordHash);
         return user;
     }
@@ -103,5 +103,5 @@ public class PendingRegistration implements Serializable {
     public String getUsername() { return username; }
     public String getEmail() { return email; }
     public User.Role getRole() { return role; }
-    public String getVoiceTags() { return voiceTags; }
+    public String getBio() { return bio; }
 }

@@ -147,7 +147,7 @@ public class AuthController extends HttpServlet {
 
         // Выбора роли при регистрации нет: каждый может загружать своё видео, создавать паки и лобби и озвучивать.
         // Параметр role из запроса игнорируется — ADMIN и GUEST назначает только администратор.
-        // Голосовые теги при регистрации тоже не спрашиваем — их можно указать позже в профиле.
+        // Описание «о себе» при регистрации тоже не спрашиваем — его можно написать позже в профиле.
         User.Role role = User.Role.MAIN_USER;
 
         Map<String, String> errors = Validator.validateRegistration(username, email, password, confirm);

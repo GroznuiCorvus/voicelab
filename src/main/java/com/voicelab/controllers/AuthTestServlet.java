@@ -122,7 +122,7 @@ public class AuthTestServlet extends HttpServlet {
                     r.status == 302 && (ctx + "/register").equals(r.location));
 
             r = post(base + "/register", null, "username", name, "email", email,
-                    "password", PASSWORD, "confirm", PASSWORD, "role", "ADMIN", "voiceTags", "тенор, дубляж");
+                    "password", PASSWORD, "confirm", PASSWORD, "role", "ADMIN", "bio", "тенор, дубляж");
             String reg = r.cookie;
             step(out, "Верные данные → перенаправление на " + r.location + ", пользователь ещё НЕ создан",
                     r.status == 302 && r.location != null && r.location.startsWith(ctx + "/register/verify")
@@ -169,9 +169,9 @@ public class AuthTestServlet extends HttpServlet {
             // С 10-го дня выбора роли нет: все регистрируются игроками с правом создавать комнаты и паки
             step(out, "Попытка зарегистрироваться с ролью ADMIN → сохранена обычная роль игрока " + (u != null ? u.getRoleType() : "-"),
                     u != null && u.getRoleType() == User.Role.MAIN_USER);
-            // Голосовых тегов в форме регистрации нет — присланный параметр не сохраняется, теги задаются в профиле
-            step(out, "Голосовые теги при регистрации не сохраняются (заполняются в профиле): " + (u != null ? u.getVoiceTags() : "-"),
-                    u != null && u.getVoiceTags() == null);
+            // Описания в форме регистрации нет — присланный параметр не сохраняется, описание пишется в профиле
+            step(out, "Описание «о себе» при регистрации не сохраняется (пишется в профиле): " + (u != null ? u.getBio() : "-"),
+                    u != null && u.getBio() == null);
             step(out, "Email приведён к нижнему регистру: " + (u != null ? u.getEmail() : "-"),
                     u != null && (name + "@voicelab.test").equals(u.getEmail()));
             step(out, "Пароль хранится в виде хэша PBKDF2",
