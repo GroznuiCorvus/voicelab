@@ -34,6 +34,7 @@
             <a class="row" href="${ctx}/test/roomcontroller"><span class="grow"><b>День 6</b><span class="sub">Управление комнатами и права</span></span><span class="muted num">22 проверки</span></a>
             <a class="row" href="${ctx}/ui-kit"><span class="grow"><b>День 7</b><span class="sub">Элементы интерфейса</span></span><span class="muted">образец</span></a>
             <a class="row" href="${ctx}/test/profile"><span class="grow"><b>День 8</b><span class="sub">Профиль игрока и проверка форм</span></span><span class="muted num">19 проверок</span></a>
+            <a class="row" href="${ctx}/test/dashboard"><span class="grow"><b>День 9</b><span class="sub">Главная и каталог паков</span></span><span class="muted num">21 проверка</span></a>
         </div>
     </section>
 </div>

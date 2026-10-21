@@ -87,7 +87,7 @@ const sect = xml.lastIndexOf('<w:sectPr');
 let body = labeled('Тема', spec.topic, '<w:spacing w:line="360" w:lineRule="exact"/>')
     + labeled('Цель занятия', spec.goal, '<w:spacing w:line="276" w:lineRule="auto"/>') + empty;
 if (spec.files && spec.files.length) body += filesTable(spec.files) + empty;
-body += `<w:p><w:pPr><w:spacing w:before="120" w:after="60"/></w:pPr>${run('Ход работы', '<w:b/><w:bCs/>')}</w:p>`;
+body += `<w:p><w:pPr><w:keepNext/><w:spacing w:before="120" w:after="60"/></w:pPr>${run('Ход работы', '<w:b/><w:bCs/>')}</w:p>`;
 let fig = 0;
 for (const s of spec.steps) {
     body += step(s.text);
