@@ -22,12 +22,27 @@ foreach ($name in $variants) {
     New-Item -ItemType Directory -Force (Join-Path $dest 'memory') | Out-Null
     $sessions = Join-Path $src 'sessions'
     if (Test-Path $sessions) {
-        Get-ChildItem $sessions -Filter *.jsonl -File | ForEach-Object {
-            $target = Join-Path $dest $_.Name
+        # Журналы хранятся сжатыми частями (.jsonl.gz.part01, …); старые несжатые копии (.jsonl) тоже понимаем
+        $journals = Get-ChildItem $sessions -File | Where-Object { $_.Name -like '*.jsonl' -or $_.Name -like '*.jsonl.gz.part*' } |
+                Group-Object { $_.Name -replace '[.]gz[.]part[0-9]+$', '' }
+        foreach ($journal in $journals) {
+            $target = Join-Path $dest $journal.Name
+            $files = $journal.Group | Sort-Object Name
+            $time = ($files | Select-Object -First 1).LastWriteTime
             # Более новый журнал на этом компьютере не затираем
-            if (-not (Test-Path $target) -or (Get-Item $target).LastWriteTime -lt $_.LastWriteTime) {
-                Copy-Item $_.FullName $target -Force
+            if ((Test-Path $target) -and (Get-Item $target).LastWriteTime -ge $time) { continue }
+            if ($files[0].Name -like '*.jsonl') {
+                Copy-Item $files[0].FullName $target -Force
+                continue
             }
+            # Части склеиваются по порядку и распаковываются
+            $buffer = New-Object System.IO.MemoryStream
+            foreach ($f in $files) { $bytes = [System.IO.File]::ReadAllBytes($f.FullName); $buffer.Write($bytes, 0, $bytes.Length) }
+            $buffer.Position = 0
+            $zip = New-Object System.IO.Compression.GZipStream($buffer, [System.IO.Compression.CompressionMode]::Decompress)
+            $out = [System.IO.File]::Create($target)
+            try { $zip.CopyTo($out) } finally { $out.Dispose(); $zip.Dispose(); $buffer.Dispose() }
+            (Get-Item $target).LastWriteTime = $time
         }
     }
     $memory = Join-Path $src 'memory'
