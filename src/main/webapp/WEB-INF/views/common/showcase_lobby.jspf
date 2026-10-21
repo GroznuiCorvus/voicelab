@@ -1,6 +1,6 @@
 <%@ page pageEncoding="UTF-8" %>
 <%-- Фрагмент игры для страницы входа: лобби во время записи. Сцена — пример «Пингвины Мадагаскара» (DemoPacks.showcase), реплики свои,
-     игроки — тестовые пользователи. Суфлёр по очереди подсвечивает реплики (main.js, data-prompter). --%>
+     игроки — придуманные ники. Суфлёр по очереди подсвечивает реплики (main.js, data-prompter). --%>
 <c:if test="${not empty showcase}">
 <figure class="showcase" data-ui aria-label="Так выглядит раунд VoiceLab">
     <div class="showcase-bar">
@@ -24,9 +24,9 @@
         </ol>
     </div>
     <ul class="showcase-players" aria-label="Игроки в лобби">
-        <li><span class="avatar" style="--player:#5b9dff"><svg aria-hidden="true"><use href="${icons}#av-headphones"/></svg></span><span><b>VoiceMaster</b><small class="is-rec">Шкипер · записывает</small></span></li>
-        <li><span class="avatar" style="--player:#4dd4e8"><svg aria-hidden="true"><use href="${icons}#av-bolt"/></svg></span><span><b>Admin_Yuhnik</b><small>Ковальски · готов</small></span></li>
-        <li><span class="avatar" style="--player:#5ee6a8"><svg aria-hidden="true"><use href="${icons}#av-star"/></svg></span><span><b>Viewer_01</b><small>зритель</small></span></li>
+        <li><span class="avatar" style="--player:#5b9dff"><svg aria-hidden="true"><use href="${icons}#av-headphones"/></svg></span><span><b>Ледокол</b><small class="is-rec">Шкипер · записывает</small></span></li>
+        <li><span class="avatar" style="--player:#4dd4e8"><svg aria-hidden="true"><use href="${icons}#av-bolt"/></svg></span><span><b>Moonbeam</b><small>Ковальски · готов</small></span></li>
+        <li><span class="avatar" style="--player:#5ee6a8"><svg aria-hidden="true"><use href="${icons}#av-star"/></svg></span><span><b>Пингвин_Рико</b><small>зритель</small></span></li>
     </ul>
 </figure>
 </c:if>

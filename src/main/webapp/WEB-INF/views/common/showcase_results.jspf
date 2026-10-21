@@ -1,6 +1,6 @@
 <%@ page pageEncoding="UTF-8" %>
 <%-- Фрагмент игры для страницы регистрации: итоги раунда в параллельном режиме — все озвучили одну сцену,
-     версии посмотрели вместе и проголосовали. Сцена — пример «Пингвины Мадагаскара» (DemoPacks.showcase), игроки — тестовые. --%>
+     версии посмотрели вместе и проголосовали. Сцена — пример «Пингвины Мадагаскара» (DemoPacks.showcase), игроки — придуманные ники. --%>
 <c:if test="${not empty showcase}">
 <figure class="showcase" data-ui aria-label="Итоги раунда VoiceLab">
     <div class="showcase-bar">
@@ -18,23 +18,23 @@
             <li class="is-first">
                 <span class="podium-place num">1</span>
                 <span class="avatar" style="--player:#4dd4e8"><svg aria-hidden="true"><use href="${icons}#av-bolt"/></svg></span>
-                <span class="grow"><b>Admin_Yuhnik</b><small>эффект «Бурундук» у Ковальски</small></span>
+                <span class="grow"><b>Moonbeam</b><small>эффект «Бурундук» у Ковальски</small></span>
                 <span class="podium-votes num">2 голоса</span>
             </li>
             <li>
                 <span class="podium-place num">2</span>
                 <span class="avatar" style="--player:#5b9dff"><svg aria-hidden="true"><use href="${icons}#av-headphones"/></svg></span>
-                <span class="grow"><b>VoiceMaster</b><small>все 4 реплики с первого дубля</small></span>
+                <span class="grow"><b>Ледокол</b><small>все 4 реплики с первого дубля</small></span>
                 <span class="podium-votes num">1 голос</span>
             </li>
             <li>
                 <span class="podium-place num">3</span>
                 <span class="avatar" style="--player:#5ee6a8"><svg aria-hidden="true"><use href="${icons}#av-star"/></svg></span>
-                <span class="grow"><b>Viewer_01</b><small>озвучил 3 из 4 реплик</small></span>
+                <span class="grow"><b>Пингвин_Рико</b><small>озвучил 3 из 4 реплик</small></span>
                 <span class="podium-votes num">0 голосов</span>
             </li>
         </ol>
     </div>
-    <p class="showcase-foot faint">Очки за 2 раунда: Admin_Yuhnik 7, VoiceMaster 6, Viewer_01 2</p>
+    <p class="showcase-foot faint">Очки за 2 раунда: Moonbeam 7, Ледокол 6, Пингвин_Рико 2</p>
 </figure>
 </c:if>
