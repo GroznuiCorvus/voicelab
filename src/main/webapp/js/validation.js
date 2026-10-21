@@ -18,7 +18,7 @@
 
     var RULES = {
         username: {
-            test: function (v) { return /^[A-Za-zА-Яа-яЁё0-9_]{3,50}$/.test(v); },
+            test: function (v) { return /^[A-Za-z\p{Script=Cyrillic}0-9_]{3,50}$/u.test(v); }, // латиница, кириллица, цифры, _
             message: 'Логин: от 3 до 50 символов — буквы, цифры и знак _'
         },
         email: {

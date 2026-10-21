@@ -29,11 +29,12 @@ Remove-Item "$env:CATALINA_HOME\webapps\VoiceLab" -Recurse -Force -ErrorAction S
 Copy-Item "$PSScriptRoot\target\VoiceLab.war" "$env:CATALINA_HOME\webapps\VoiceLab.war" -Force
 
 if ((Get-Service MySQL84 -ErrorAction SilentlyContinue).Status -ne 'Running') { Start-Service MySQL84 }
-Start-Process -FilePath "$env:CATALINA_HOME\bin\catalina.bat" -ArgumentList 'run' -WindowStyle Hidden `
-    -RedirectStandardOutput "$env:CATALINA_HOME\logs\console.out" -RedirectStandardError "$env:CATALINA_HOME\logs\console.err"
+# Без перенаправления вывода: иначе Tomcat держит поток вызывающего терминала и команда «зависает».
+# Журналы Tomcat — в C:\dev\tomcat9\logs\catalina.<дата>.log
+Start-Process -FilePath "$env:CATALINA_HOME\bin\catalina.bat" -ArgumentList 'run' -WindowStyle Hidden
 
 foreach ($i in 1..60) {
     Start-Sleep 2
     try { if ((Invoke-WebRequest $app -UseBasicParsing -TimeoutSec 5).StatusCode -eq 200) { Write-Host "Готово: $app" -ForegroundColor Green; exit 0 } } catch {}
 }
-throw "Приложение не ответило; журнал: $env:CATALINA_HOME\logs\console.err"
+throw "Приложение не ответило; журналы: $env:CATALINA_HOME\logs"

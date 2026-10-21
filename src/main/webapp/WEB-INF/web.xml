@@ -39,6 +39,37 @@
         </jsp-property-group>
     </jsp-config>
 
+    <!-- Статические файлы (css, js, svg) лежат в UTF-8. По умолчанию Tomcat читает их в кодировке системы
+         (на Windows — cp1252) и, раз EncodingFilter ставит ответу UTF-8, перекодирует ещё раз — русский текст
+         в скриптах ломается. Здесь встроенному сервлету статики явно задана кодировка файлов. -->
+    <servlet>
+        <servlet-name>default</servlet-name>
+        <servlet-class>org.apache.catalina.servlets.DefaultServlet</servlet-class>
+        <init-param>
+            <param-name>fileEncoding</param-name>
+            <param-value>UTF-8</param-value>
+        </init-param>
+        <init-param>
+            <param-name>listings</param-name>
+            <param-value>false</param-value>
+        </init-param>
+        <load-on-startup>1</load-on-startup>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>default</servlet-name>
+        <url-pattern>/</url-pattern>
+    </servlet-mapping>
+
+    <!-- Скрипты и стили отдаются с кодировкой UTF-8: иначе браузер читает русские строки в них неверно -->
+    <mime-mapping>
+        <extension>js</extension>
+        <mime-type>text/javascript;charset=UTF-8</mime-type>
+    </mime-mapping>
+    <mime-mapping>
+        <extension>css</extension>
+        <mime-type>text/css;charset=UTF-8</mime-type>
+    </mime-mapping>
+
     <!-- Сессия: 30 минут, cookie недоступна из JavaScript, ID сессии не попадает в адрес страницы -->
     <session-config>
         <session-timeout>30</session-timeout>

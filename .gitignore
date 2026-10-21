@@ -10,3 +10,7 @@ target/
 ~$*.docx
 Thumbs.db
 desktop.ini
+
+# Скриншоты и черновики отчётов (пересоздаются tools/report/dayNN.mjs)
+.shots/
+.playwright-cli/
