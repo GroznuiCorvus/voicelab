@@ -17,10 +17,12 @@ const tree = `VOICELAB
   src/main/java/com/voicelab
     controllers
       AuthController.java *
+      AuthTestServlet.java *
       CheckController.java +
       ProfileController.java +
       ProfileTestServlet.java +
       RoomController.java *
+      UserTestServlet.java *
     dao
       UserDAO.java *
     filters
@@ -58,9 +60,11 @@ S.check = await code(page, 'd08_check', C, lineOf(C, '@WebServlet'), lineOf(C, '
 const J = 'src/main/webapp/js/validation.js';
 S.vjs = await code(page, 'd08_validation_js', J, lineOf(J, 'function scheduleCheck'), lineOf(J, 'CHECK_DELAY_MS);', lineOf(J, 'function scheduleCheck')));
 S.strengthJs = await code(page, 'd08_strength_js', J, lineOf(J, 'function strength'), lineOf(J, 'STRENGTH_TEXT ='));
+const AC = 'src/main/java/com/voicelab/controllers/AuthController.java';
+S.role = await code(page, 'd08_role', AC, lineOf(AC, 'private void register('), lineOf(AC, 'User.Role role = User.Role.MAIN_USER;') + 1);
 const PO = 'src/main/java/com/voicelab/util/ProfileOptions.java';
 S.options = await code(page, 'd08_options', PO, lineOf(PO, 'public final class'), lineOf(PO, 'COLORS = Collections'));
-S.migration = await code(page, 'd08_migration', 'database/migrations/day08_profile.sql', 1, 15);
+S.migration = await code(page, 'd08_migration', 'database/migrations/day08_profile.sql', 1, 19);
 const UD = 'src/main/java/com/voicelab/dao/UserDAO.java';
 S.updateProfile = await code(page, 'd08_userdao', UD, lineOf(UD, 'Профиль игрока (день 8)'), lineOf(UD, 'Профиль игрока (день 8)') + 11);
 const PC = 'src/main/java/com/voicelab/controllers/ProfileController.java';
@@ -142,17 +146,19 @@ const spec = {
     pr: 15,
     out: 'отчеты/Отчет_ПР_15.docx',
     topic: 'Автоматизированные системы.',
-    goal: 'сделать вход и регистрацию удобными (ошибки видны сразу при вводе), добавить профиль игрока — аватар, цвет, проверку микрофона и смену пароля — и светлую тему; переделать интерфейс приложения в едином стиле.',
+    goal: 'сделать вход и регистрацию удобными (ошибки видны сразу при вводе), упростить регистрацию (без выбора роли — каждый игрок может загружать своё видео и озвучивать), добавить профиль игрока — аватар, цвет, описание «о себе», проверку микрофона и смену пароля — и светлую тему; переделать интерфейс приложения в едином стиле.',
     files: [
         ['CheckController.java (новый)', 'src/main/java/com/voicelab/controllers', 'Проверка занятости логина и email: GET /api/check, ответ в JSON'],
-        ['ProfileController.java (новый)', 'src/main/java/com/voicelab/controllers', 'Профиль игрока /profile: аватар, цвет, голосовые теги, смена пароля'],
+        ['ProfileController.java (новый)', 'src/main/java/com/voicelab/controllers', 'Профиль игрока /profile: аватар, цвет, описание «о себе», смена пароля'],
         ['ProfileTestServlet.java (новый)', 'src/main/java/com/voicelab/controllers', 'Проверочная страница /test/profile'],
         ['ProfileOptions.java, JsonUtil.java (новые)', 'src/main/java/com/voicelab/util', '12 аватаров и 8 цветов игрока; запись JSON'],
         ['validation.js, mic-check.js, profile.js, theme.js (новые)', 'src/main/webapp/js', 'Проверка форм при вводе, проверка микрофона, предпросмотр профиля, переключение темы'],
         ['profile.jsp (новый)', 'src/main/webapp/WEB-INF/views', 'Страница профиля игрока'],
         ['icons.svg (новый)', 'src/main/webapp/img', 'Значки меню и 12 аватаров'],
-        ['day08_profile.sql (новый)', 'database/migrations', 'Новые столбцы avatar и player_color в users'],
-        ['User.java, UserDAO.java, Validator.java (изменены)', 'models, dao, util', 'Аватар и цвет игрока, общие тексты ошибок'],
+        ['day08_profile.sql (новый)', 'database/migrations', 'Новые столбцы avatar и player_color в users; голосовые теги заменены описанием bio'],
+        ['User.java, UserDAO.java, Validator.java (изменены)', 'models, dao, util', 'Аватар, цвет и описание игрока, общие тексты ошибок'],
+        ['AuthController.java, register.jsp (изменены)', 'controllers, views', 'Регистрация без выбора роли и голосовых тегов: все новые пользователи — игроки'],
+        ['AuthTestServlet.java, UserTestServlet.java (изменены)', 'src/main/java/com/voicelab/controllers', 'Проверки обновлены под регистрацию без роли и описание вместо тегов'],
         ['style.css, header.jsp, все страницы (изменены)', 'src/main/webapp', 'Новый интерфейс: боковая панель, фиолетовая палитра'],
         ['web.xml, setup.sql (изменены)', 'WEB-INF, database', 'Кодировка JS и CSS; новые столбцы и тестовые данные']
     ],
@@ -165,12 +171,13 @@ const spec = {
         { text: 'Добавил индикатор надёжности пароля: длина, заглавные и строчные буквы, цифры и знаки дают оценку «слабый», «средний» или «надёжный».', where: 'VS Code, файл validation.js, функция strength.', image: S.strengthJs, caption: 'Оценка надёжности пароля' },
         { text: 'Проверил форму регистрации: ошибки появляются под полями сразу при вводе, без отправки формы.', where: 'браузер Microsoft Edge, адрес http://localhost:8080/VoiceLab/register.', image: S.regErrors, caption: 'Ошибки под полями при вводе' },
         { text: 'Ввёл занятый логин, свободный email и надёжный пароль: под логином — «Такой логин уже занят», под email — «Email свободен», индикатор показывает «Надёжный пароль».', where: 'браузер Microsoft Edge, адрес http://localhost:8080/VoiceLab/register.', image: S.regLive, caption: 'Проверка занятости и надёжность пароля' },
+        { text: 'Убрал из регистрации выбор роли и голосовые теги. Как в Dub Together, любой игрок может загружать своё видео, собирать из него пак, создавать лобби и озвучивать, поэтому каждый новый пользователь получает роль MAIN_USER. Параметр role из запроса сервер не читает: даже подделанный запрос с role=ADMIN создаёт обычного игрока. Роли «Гость» и «Администратор» назначает только администратор.', where: 'VS Code, файл src/main/java/com/voicelab/controllers/AuthController.java, метод register.', image: S.role, caption: 'Регистрация без выбора роли' },
         { text: 'Создал класс ProfileOptions.java с 12 аватарами и 8 цветами игрока. Сервер принимает только значения из этих списков, поэтому их можно безопасно выводить на страницу.', where: 'VS Code, файл src/main/java/com/voicelab/util/ProfileOptions.java.', image: S.options, caption: 'ProfileOptions.java — аватары и цвета игрока' },
-        { text: 'Добавил в таблицу users столбцы avatar и player_color: в setup.sql для новой базы и скриптом миграции для уже развёрнутой (данные сохраняются).', where: 'VS Code, файл database/migrations/day08_profile.sql.', image: S.migration, caption: 'Скрипт миграции day08_profile.sql' },
-        { text: 'Добавил в UserDAO метод updateProfile для сохранения аватара, цвета и голосовых тегов.', where: 'VS Code, файл src/main/java/com/voicelab/dao/UserDAO.java.', image: S.updateProfile, caption: 'UserDAO.updateProfile' },
-        { text: 'Создал ProfileController.java: сохранение профиля проверяет аватар, цвет и длину тегов и сразу обновляет пользователя в сессии, чтобы шапка показала новый аватар.', where: 'VS Code, файл src/main/java/com/voicelab/controllers/ProfileController.java, метод saveProfile.', image: S.saveProfile, caption: 'ProfileController.java — сохранение профиля' },
+        { text: 'Добавил в таблицу users столбцы avatar и player_color, а голосовые теги заменил описанием «о себе» (столбец bio, до 300 символов): так игрок может рассказать о себе своими словами. Изменения внесены в setup.sql для новой базы и в скрипт миграции для уже развёрнутой (данные сохраняются, старые теги становятся текстом описания).', where: 'VS Code, файл database/migrations/day08_profile.sql.', image: S.migration, caption: 'Скрипт миграции day08_profile.sql' },
+        { text: 'Добавил в UserDAO метод updateProfile для сохранения аватара, цвета и описания «о себе».', where: 'VS Code, файл src/main/java/com/voicelab/dao/UserDAO.java.', image: S.updateProfile, caption: 'UserDAO.updateProfile' },
+        { text: 'Создал ProfileController.java: сохранение профиля проверяет аватар, цвет и длину описания (не больше 300 символов) и сразу обновляет пользователя в сессии, чтобы шапка показала новый аватар.', where: 'VS Code, файл src/main/java/com/voicelab/controllers/ProfileController.java, метод saveProfile.', image: S.saveProfile, caption: 'ProfileController.java — сохранение профиля' },
         { text: 'Реализовал смену пароля: нужен текущий пароль (его хэш берётся из базы), новый пароль проверяется по правилам и не должен совпадать с текущим.', where: 'VS Code, файл ProfileController.java, метод changePassword.', image: S.changePassword, caption: 'ProfileController.java — смена пароля' },
-        { text: 'Открыл профиль игрока: слева показано, как игрок выглядит в списке лобби, справа — выбор аватара, цвета и голосовые теги.', where: 'браузер Microsoft Edge, адрес http://localhost:8080/VoiceLab/profile (пользователь VoiceMaster).', image: S.profile, caption: 'Страница профиля игрока' },
+        { text: 'Открыл профиль игрока: слева показано, как игрок выглядит в списке лобби, справа — выбор аватара, цвета и поле «О себе».', where: 'браузер Microsoft Edge, адрес http://localhost:8080/VoiceLab/profile (пользователь VoiceMaster).', image: S.profile, caption: 'Страница профиля игрока' },
         { text: 'Написал скрипт mic-check.js: он запрашивает доступ к микрофону, выводит список устройств и рисует уровень громкости по данным AnalyserNode; можно записать 3 секунды и прослушать.', where: 'VS Code, файл src/main/webapp/js/mic-check.js, функция meter.', image: S.micJs, caption: 'mic-check.js — индикатор уровня микрофона' },
         { text: 'Проверил микрофон в браузере: полоса уровня движется, выводится «Микрофон работает».', where: 'браузер Microsoft Edge, адрес http://localhost:8080/VoiceLab/profile, раздел «Микрофон».', image: S.mic, caption: 'Проверка микрофона' },
         { text: 'Выбрал другой аватар и цвет — строка «Как вас видят в лобби» меняется сразу, ещё до сохранения.', where: 'браузер Microsoft Edge, адрес http://localhost:8080/VoiceLab/profile.', image: S.picked, caption: 'Предпросмотр аватара и цвета' },
@@ -182,9 +189,9 @@ const spec = {
         { text: 'Переключил тему кнопкой в шапке — страница перешла в светлую тему.', where: 'браузер Microsoft Edge, адрес http://localhost:8080/VoiceLab/rooms.', image: S.light, caption: 'Светлая тема' },
         { text: 'Проверил вид на телефоне: боковая панель прячется за кнопку меню, таблица комнат становится списком.', where: 'браузер Microsoft Edge, ширина окна 390 пикселей.', image: S.mobile, caption: 'Список комнат на телефоне' },
         { text: 'При первом запуске на сервере нашёл ошибку: Tomcat отдавал скрипты без кодировки, и русские буквы в регулярном выражении validation.js читались неверно. Указал в web.xml кодировку UTF-8 для JS и CSS.', where: 'VS Code, файл src/main/webapp/WEB-INF/web.xml.', image: S.webxml, caption: 'Кодировка UTF-8 для скриптов и стилей' },
-        { text: 'Собрал проект командой mvn clean package и развернул VoiceLab.war в Tomcat. Проверил день 8 на проверочной странице: все 19 проверок выполнены успешно; проверки дней 3–6 (77) также проходят.', where: 'браузер Microsoft Edge, адрес http://localhost:8080/VoiceLab/test/profile.', image: S.test, caption: 'Проверка профиля и проверки форм' }
+        { text: 'Собрал проект командой mvn clean package и развернул VoiceLab.war в Tomcat. Проверил день 8 на проверочной странице: все 19 проверок выполнены успешно; проверки дней 3–6 (76) также проходят. Проверки регистрации обновлены: попытка зарегистрироваться с ролью ADMIN создаёт обычного игрока, а голосовые теги при регистрации не сохраняются.', where: 'браузер Microsoft Edge, адрес http://localhost:8080/VoiceLab/test/profile.', image: S.test, caption: 'Проверка профиля и проверки форм' }
     ],
-    conclusion: 'В ходе работы я сделал проверку форм при вводе: скрипт validation.js проверяет поля по тем же правилам, что и сервер, а сервлет CheckController сообщает, занят ли логин или email. Добавил профиль игрока с аватаром, цветом, голосовыми тегами, проверкой микрофона и сменой пароля; значения аватара и цвета проверяются на сервере. Добавил светлую тему и переделал интерфейс приложения в едином стиле с боковой панелью и фиолетовыми фонами. При первом запуске на сервере нашёл и исправил ошибку кодировки скриптов. Все 19 проверок дня 8 и проверки предыдущих дней выполнены успешно.'
+    conclusion: 'В ходе работы я сделал проверку форм при вводе: скрипт validation.js проверяет поля по тем же правилам, что и сервер, а сервлет CheckController сообщает, занят ли логин или email. Убрал из регистрации выбор роли и голосовые теги: каждый новый пользователь — игрок, который может загружать своё видео и озвучивать. Добавил профиль игрока с аватаром, цветом, описанием «о себе», проверкой микрофона и сменой пароля; значения аватара и цвета проверяются на сервере. Добавил светлую тему и переделал интерфейс приложения в едином стиле с боковой панелью и фиолетовыми фонами. При первом запуске на сервере нашёл и исправил ошибку кодировки скриптов. Все 19 проверок дня 8 и проверки предыдущих дней выполнены успешно.'
 };
 fs.writeFileSync(path.join(ROOT, '.shots', 'day08.json'), JSON.stringify(spec, null, 2));
 execFileSync('node', [path.join(ROOT, 'tools', 'report', 'make_report.mjs'), '.shots/day08.json'], { stdio: 'inherit' });

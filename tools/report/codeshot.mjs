@@ -29,12 +29,20 @@ function highlight(line) {
         return esc(line);
     }
     if (ext === 'jsp' || ext === 'jspf' || ext === 'xml' || ext === 'html') {
-        return esc(line)
-            .replace(/(&lt;%--.*?--%&gt;|&lt;!--.*?--&gt;)/g, '<span class="c">$1</span>')
-            .replace(/(&lt;\/?)([\w:.-]+)/g, '$1<span class="t">$2</span>')
-            .replace(/([\w:-]+)=(&quot;|")/g, '<span class="a">$1</span>=$2')
-            .replace(/("[^"]*")/g, '<span class="s">$1</span>')
-            .replace(/(\$\{[^}]*\})/g, '<span class="e">$1</span>');
+        // Один проход по строке: каждый кусок экранируется отдельно, чтобы вставленные <span> не попадали под следующие правила
+        const mre = /(<%--.*?--%>|<!--.*?-->|<%--.*$|^.*--%>)|(<\/?)([\w:.-]+)|([\w:-]+)(?==["'])|("[^"]*"|'[^']*')|(\$\{[^}]*\})|([\s\S])/g;
+        let html = '';
+        let m;
+        while ((m = mre.exec(line)) !== null) {
+            const [all, com, open, tag, attr, str, el] = m;
+            if (com) html += `<span class="c">${esc(com)}</span>`;
+            else if (tag) html += `${esc(open)}<span class="t">${esc(tag)}</span>`;
+            else if (attr) html += `<span class="a">${esc(attr)}</span>`;
+            else if (str) html += `<span class="s">${esc(str).replace(/(\$\{[^}]*\})/g, '<span class="e">$1</span>')}</span>`;
+            else if (el) html += `<span class="e">${esc(el)}</span>`;
+            else html += esc(all);
+        }
+        return html;
     }
     const kw = new Set((KEYWORDS[ext] || KEYWORDS.java).split(' ').filter(Boolean));
     const re = /(\/\/.*$|\/\*.*?\*\/|^\s*\*.*$|^\s*\/\*.*$|--.*$)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(@\w+)|(\b\d[\d_.]*\b)|(\b[A-Za-z_]\w*\b)|([^\w"'@\/-]+|.)/g;
