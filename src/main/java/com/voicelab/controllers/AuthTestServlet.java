@@ -166,8 +166,9 @@ public class AuthTestServlet extends HttpServlet {
             out.println("</ol><h3>Данные нового пользователя</h3><ol>");
             Optional<User> created = userDAO.findByUsername(name);
             User u = created.orElse(null);
-            step(out, "Попытка зарегистрироваться с ролью ADMIN → сохранена роль " + (u != null ? u.getRoleType() : "-"),
-                    u != null && u.getRoleType() == User.Role.GUEST);
+            // С 10-го дня выбора роли нет: все регистрируются игроками с правом создавать комнаты и паки
+            step(out, "Попытка зарегистрироваться с ролью ADMIN → сохранена обычная роль игрока " + (u != null ? u.getRoleType() : "-"),
+                    u != null && u.getRoleType() == User.Role.MAIN_USER);
             step(out, "Русские буквы сохранились без искажений: «" + (u != null ? u.getVoiceTags() : "-") + "»",
                     u != null && "тенор, дубляж".equals(u.getVoiceTags()));
             step(out, "Email приведён к нижнему регистру: " + (u != null ? u.getEmail() : "-"),

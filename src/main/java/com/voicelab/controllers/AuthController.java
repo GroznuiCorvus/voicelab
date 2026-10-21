@@ -146,9 +146,9 @@ public class AuthController extends HttpServlet {
         String confirm = req.getParameter("confirm");
         String voiceTags = Validator.clean(req.getParameter("voiceTags"));
 
-        // Роль выбирается при регистрации: организатор комнат или гость.
-        // ADMIN через форму получить нельзя — его назначает только администратор.
-        User.Role role = "MAIN_USER".equals(req.getParameter("role")) ? User.Role.MAIN_USER : User.Role.GUEST;
+        // Выбора роли при регистрации нет: каждый может загружать своё видео, создавать паки и лобби и озвучивать.
+        // Параметр role из запроса игнорируется — ADMIN и GUEST назначает только администратор.
+        User.Role role = User.Role.MAIN_USER;
 
         Map<String, String> errors = Validator.validateRegistration(username, email, password, confirm);
         if (!errors.containsKey("username") && userDAO.existsByUsername(username)) {

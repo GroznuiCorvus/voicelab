@@ -6,7 +6,7 @@
 <div class="auth">
     <section class="auth-intro">
         <h1>Аккаунт для игры и озвучек</h1>
-        <p>Организатор создаёт лобби и паки и озвучивает сцены. Гость смотрит, слушает и голосует. На почту придёт 6-значный код, им мы проверим email.</p>
+        <p>С аккаунтом можно создавать лобби, загружать своё видео, собирать из него пак и озвучивать сцены с друзьями. На почту придёт 6-значный код, им мы проверим email.</p>
         <%@ include file="/WEB-INF/views/common/showcase_results.jspf" %>
     </section>
 
@@ -43,14 +43,6 @@
                 <input id="confirm" type="password" name="confirm" autocomplete="new-password"
                        required data-required-message="Повторите пароль" data-match="password">
                 <c:if test="${not empty errors.confirm}"><span class="field-error"><c:out value="${errors.confirm}"/></span></c:if>
-            </div>
-
-            <div class="field">
-                <label for="role">Кем вы будете</label>
-                <select id="role" name="role">
-                    <option value="MAIN_USER" ${role != 'GUEST' ? 'selected' : ''}>Организатор: создаю комнаты и озвучиваю</option>
-                    <option value="GUEST" ${role == 'GUEST' ? 'selected' : ''}>Гость: смотрю и слушаю</option>
-                </select>
             </div>
 
             <div class="field">
