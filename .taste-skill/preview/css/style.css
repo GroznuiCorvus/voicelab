@@ -1,7 +1,7 @@
 /* =====================================================
    VoiceLab — стиль интерфейса (редизайн дня 8, taste-skill «True-black flat»)
-   Ночной режим на чистом чёрном: боковая панель, верхняя строка и страница на одном фоне,
-   высота слоя — только шаг светлоты (#000 → #111 → #2a2a2a), без рамок и теней у карточек.
+   Ночной фиолетовый режим (по просьбе автора проекта): боковая панель, верхняя строка и страница на одном фоне,
+   высота слоя — только шаг светлоты (#150d29 → #21163a → #352654), без рамок, теней и градиентов.
    Цвет — только на данных: зелёный индикатора уровня микрофона. Главная кнопка — белая «таблетка».
    Цвета игроков — бледные оттенки их собственного цвета (--player), только для людей.
    Сетка: боковая панель 220px + холст; отступ холста 29px, один зазор 14px по горизонтали и вертикали.
@@ -9,17 +9,17 @@
 
 /* ---------- Токены: тёмная тема (основная) ---------- */
 :root {
-    --ground: #000000;
-    --surface: #111111;
-    --raised: #2a2a2a;
-    --active: #1c1c1c;
-    --border: #1a1a1a;
-    --rule: #1f1f1f;
-    --control: #444444;
+    --ground: #150d29;
+    --surface: #21163a;
+    --raised: #352654;
+    --active: #2a1d47;
+    --border: #2c1f4a;
+    --rule: #2e214d;
+    --control: #55437e;
     --text: #ffffff;
-    --muted: #b4b4b4;
-    --faint: #949494;
-    --nav: #bbbbbb;
+    --muted: #c0b7da;
+    --faint: #a094c0;
+    --nav: #c6bde0;
     --accent: #c6f24e;          /* уровень микрофона: единственный цвет данных */
     --accent-ink: #0b0f00;
     --primary: #ffffff;
@@ -30,7 +30,7 @@
     --pill-positive-bg: #222a10; --pill-positive-ink: #c6f24e;
     --pill-negative-bg: #2c1a20; --pill-negative-ink: #e5566f;
     --pill-warning-bg: #2b2414;  --pill-warning-ink: #e5a93b;
-    --pill-neutral-bg: #222222;  --pill-neutral-ink: #ffffff;
+    --pill-neutral-bg: #352654;  --pill-neutral-ink: #ffffff;
     --player-tint: 24%;         /* доля цвета игрока в его аватаре */
 
     --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
@@ -56,17 +56,17 @@
 
 /* ---------- Светлая тема (переключатель в шапке, день 8) ---------- */
 :root[data-theme="light"] {
-    --ground: #f9fafb;
+    --ground: #f6f2fd;
     --surface: #ffffff;
-    --raised: #f2f3f4;
-    --active: #eeeeee;
-    --border: #e8e8e8;
-    --rule: #f0f1f2;
-    --control: #d1d5db;
-    --text: #111111;
-    --muted: #5f6368;
-    --faint: #6b6b6b;
-    --nav: #5f6368;
+    --raised: #eee7fb;
+    --active: #e9e0fa;
+    --border: #e6dcf7;
+    --rule: #efe8fb;
+    --control: #cbbde8;
+    --text: #1a1230;
+    --muted: #5c5278;
+    --faint: #6a5f88;
+    --nav: #5c5278;
     --accent: #4d7c0f;
     --accent-ink: #ffffff;
     --primary: #1d1f20;
@@ -77,7 +77,7 @@
     --pill-positive-bg: #ecf7d4; --pill-positive-ink: #2d4a06;
     --pill-negative-bg: #ffedea; --pill-negative-ink: #831c1e;
     --pill-warning-bg: #fffbeb;  --pill-warning-ink: #92400e;
-    --pill-neutral-bg: #eeeeee;  --pill-neutral-ink: #3d3d3d;
+    --pill-neutral-bg: #ece4fa;  --pill-neutral-ink: #3a2f55;
     --player-tint: 18%;
     color-scheme: light;
 }
