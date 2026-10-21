@@ -14,6 +14,7 @@ Java 17 (сервлеты + JSP + JSTL, пакет `javax.*`), Maven (war → `t
 - `src/main/webapp/` — `WEB-INF/views/*.jsp` (общие `common/header.jsp`, `footer.jsp`), `css/style.css`, `js/`, `img/icons.svg`.
 - Проверочные страницы `/test/users`, `/test/rooms`, `/test/auth`, `/test/roomcontroller`, `/test/profile` — по одной на день, ссылки на стартовой.
 - `.claude/skills/` — навыки проекта: `design-taste-frontend` (taste-skill), `web-design-guidelines`, `playwright-cli`.
+- `.mcp.json` — MCP-сервер Context7 (свежая документация библиотек; ключ API необязателен).
 - `.claude-sync/` — копия памяти и журнала чата Claude Code для переноса на другой компьютер (см. «Другой компьютер»).
 
 ## Состояние (на 21.10.2026)
