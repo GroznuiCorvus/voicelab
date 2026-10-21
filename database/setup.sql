@@ -106,6 +106,8 @@ CREATE TABLE packs (
     credit         VARCHAR(200) NULL,                       -- Правообладатель и лицензия видео
     status         ENUM('DRAFT', 'PUBLISHED', 'HIDDEN') NOT NULL DEFAULT 'DRAFT', -- Черновик / в каталоге / скрыт
     created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, -- Дата создания
+    rights_confirmed BOOLEAN NOT NULL DEFAULT FALSE,        -- Автор подтвердил права на видео (день 12)
+    published_at   DATETIME NULL,                           -- Дата публикации в каталоге (день 12)
     FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE CASCADE,
     CHECK (clip_end > clip_start),
     CHECK (clip_end - clip_start <= 120)                    -- Фрагмент не длиннее 2 минут
@@ -318,6 +320,9 @@ INSERT INTO pack_lines (pack_id, character_id, start_time, end_time, text, line_
 (7, 17, 14.5, 18.0, 'Продавец. Галстуков. И вселенных.', 4),
 (8, 18,  2.0,  5.0, 'Только не это. Кофе закончился.', 1),
 (8, 19,  6.0,  9.5, 'Беги в кофейню. У тебя ровно три минуты.', 2);
+
+-- Тестовые паки опубликованы: клипы под свободной лицензией CC BY
+UPDATE packs SET rights_confirmed = TRUE, published_at = created_at WHERE status = 'PUBLISHED';
 
 -- Лайки (1 — Admin_Yuhnik, 2 — VoiceMaster, 3 — Viewer_01); подписок пока нет
 INSERT INTO pack_likes (user_id, pack_id) VALUES

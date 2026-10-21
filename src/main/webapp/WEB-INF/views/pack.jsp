@@ -27,12 +27,16 @@
 </div>
 <c:if test="${not pack.draft}"><p class="join-message" id="play-hint">Игра с паком начнётся из лобби — они появятся на 13-й день.</p></c:if>
 
+<c:if test="${param.published != null}">
+    <div class="notice notice-success">Пак опубликован и появился в каталоге</div>
+</c:if>
 <c:if test="${param.created != null}">
-    <div class="notice notice-success">Черновик пака создан</div>
+    <div class="notice notice-success">Черновик пака создан. Теперь разметьте реплики в редакторе.</div>
 </c:if>
 <c:if test="${pack.draft and pack.canBeEditedBy(me)}">
     <div class="notice notice-warning draft-bar">
         <span class="grow">Это черновик: его видите только вы. В каталоге пак появится после разметки реплик и публикации.</span>
+        <a class="btn btn-sm" href="${ctx}/packs/edit?id=${pack.id}">Разметить реплики</a>
         <form class="inline" method="post" action="${ctx}/packs/delete">
             <input type="hidden" name="id" value="${pack.id}">
             <button type="submit" class="btn btn-danger btn-sm" data-confirm="Удалить черновик «${fn:escapeXml(pack.title)}» вместе с загруженными файлами?">Удалить черновик</button>

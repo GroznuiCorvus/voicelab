@@ -44,7 +44,7 @@ public class PackDAO {
     // Первые два параметра запроса — ID текущего игрока (для subscribed и liked)
     private static final String SELECT =
             "SELECT p.id, p.author_id, p.title, p.film, p.source_type, p.video_url, p.background_url, "
-                    + "p.clip_start, p.clip_end, p.poster_url, p.credit, p.status, p.created_at, "
+                    + "p.clip_start, p.clip_end, p.poster_url, p.credit, p.status, p.created_at, p.rights_confirmed, p.published_at, "
                     + "u.username AS author_username, "
                     + "(SELECT COUNT(*) FROM pack_likes l WHERE l.pack_id = p.id) AS likes, "
                     + "(SELECT COUNT(*) FROM pack_characters c WHERE c.pack_id = p.id) AS character_count, "
@@ -143,8 +143,8 @@ public class PackDAO {
             params.add(Math.min(characters, 3));
         }
         sql.append(sort == Sort.NEW
-                ? " ORDER BY p.created_at DESC, p.id DESC"
-                : " ORDER BY likes DESC, p.created_at DESC, p.id");
+                ? " ORDER BY COALESCE(p.published_at, p.created_at) DESC, p.id DESC"
+                : " ORDER BY likes DESC, COALESCE(p.published_at, p.created_at) DESC, p.id");
         return findMany(sql.toString(), params.toArray());
     }
 
@@ -202,6 +202,59 @@ public class PackDAO {
     }
 
     // ======================== UPDATE ========================
+
+    /**
+     * Заменяет разметку пака (персонажей и реплики) в одной транзакции — так работает автосохранение редактора.
+     * Как в createWithContent, у реплик в characterId — номер персонажа в списке characters (с 0).
+     * Менять разметку можно только у черновика: у опубликованного пака могут быть раунды с дублями этих реплик.
+     * @return false — пака нет или он уже не черновик
+     */
+    public boolean replaceMarkup(int packId, List<PackCharacter> characters, List<PackLine> lines) throws SQLException {
+        try (Connection con = DBConnection.getConnection()) {
+            con.setAutoCommit(false);
+            try {
+                try (PreparedStatement ps = con.prepareStatement(
+                        "SELECT status FROM packs WHERE id = ? FOR UPDATE")) {   // блокировка: два сохранения не смешаются
+                    ps.setInt(1, packId);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next() || !Pack.Status.DRAFT.name().equals(rs.getString(1))) {
+                            con.rollback();
+                            return false;
+                        }
+                    }
+                }
+                try (PreparedStatement ps = con.prepareStatement("DELETE FROM pack_characters WHERE pack_id = ?")) {
+                    ps.setInt(1, packId);
+                    ps.executeUpdate();   // реплики удалятся каскадно
+                }
+                List<Integer> ids = new ArrayList<>();
+                int order = 1;
+                for (PackCharacter ch : characters) {
+                    ch.setPackId(packId);
+                    ch.setSortOrder(order++);
+                    ids.add(insertCharacter(con, ch));
+                }
+                order = 1;
+                for (PackLine line : lines) {
+                    line.setPackId(packId);
+                    line.setCharacterId(ids.get(line.getCharacterId()));
+                    line.setLineOrder(order++);
+                    insertLine(con, line);
+                }
+                con.commit();
+                return true;
+            } catch (SQLException | RuntimeException e) {
+                con.rollback();
+                throw e;
+            }
+        }
+    }
+
+    /** Публикация черновика: автор подтвердил права на видео, пак появляется в каталоге. */
+    public boolean publish(int packId) throws SQLException {
+        return update("UPDATE packs SET status = 'PUBLISHED', rights_confirmed = TRUE, published_at = NOW() "
+                + "WHERE id = ? AND status = 'DRAFT'", packId) == 1;
+    }
 
     /** Публикация, возврат в черновик или скрытие администратором. */
     public boolean updateStatus(int packId, Pack.Status status) throws SQLException {
@@ -371,6 +424,9 @@ public class PackDAO {
         p.setStatus(Pack.Status.valueOf(rs.getString("status")));
         Timestamp created = rs.getTimestamp("created_at");
         p.setCreatedAt(created != null ? created.toLocalDateTime() : null);
+        p.setRightsConfirmed(rs.getBoolean("rights_confirmed"));
+        Timestamp published = rs.getTimestamp("published_at");
+        p.setPublishedAt(published != null ? published.toLocalDateTime() : null);
         p.setAuthorUsername(rs.getString("author_username"));
         p.setLikes(rs.getInt("likes"));
         p.setCharacterCount(rs.getInt("character_count"));

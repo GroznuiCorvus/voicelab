@@ -43,6 +43,8 @@ public class Pack {
     private String credit;
     private Status status = Status.DRAFT;
     private LocalDateTime createdAt;
+    private boolean rightsConfirmed;      // автор подтвердил права на видео (день 12)
+    private LocalDateTime publishedAt;    // когда пак попал в каталог
 
     // Не хранится в packs — подставляется запросом PackDAO (JOIN и подзапросы)
     private String authorUsername;
@@ -79,10 +81,14 @@ public class Pack {
         return user != null && !user.isGuest() && (user.isAdmin() || user.getId() == authorId);
     }
 
-    /** «Новый» — добавлен за последние 7 дней. */
+    /** «Новый» — опубликован (или создан, если ещё не опубликован) за последние 7 дней. */
     public boolean isFresh() {
-        return createdAt != null && createdAt.isAfter(LocalDateTime.now().minusDays(7));
+        LocalDateTime when = publishedAt != null ? publishedAt : createdAt;
+        return when != null && when.isAfter(LocalDateTime.now().minusDays(7));
     }
+
+    /** Длина фрагмента в секундах — предел для тайм-кодов реплик (они отсчитываются от начала фрагмента). */
+    public double getClipLength() { return Math.round((clipEnd - clipStart) * 1000) / 1000.0; }
 
     // ---------- Для страниц ----------
 
@@ -158,6 +164,12 @@ public class Pack {
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+
+    public boolean isRightsConfirmed() { return rightsConfirmed; }
+    public void setRightsConfirmed(boolean rightsConfirmed) { this.rightsConfirmed = rightsConfirmed; }
+
+    public LocalDateTime getPublishedAt() { return publishedAt; }
+    public void setPublishedAt(LocalDateTime publishedAt) { this.publishedAt = publishedAt; }
 
     public String getAuthorUsername() { return authorUsername; }
     public void setAuthorUsername(String authorUsername) { this.authorUsername = authorUsername; }
