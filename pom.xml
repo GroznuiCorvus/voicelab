@@ -30,6 +30,14 @@
             <scope>provided</scope>
         </dependency>
 
+        <!-- WebSocket (JSR 356) для лобби (день 13): реализация встроена в Tomcat 9, в war не попадает -->
+        <dependency>
+            <groupId>javax.websocket</groupId>
+            <artifactId>javax.websocket-api</artifactId>
+            <version>1.1</version>
+            <scope>provided</scope>
+        </dependency>
+
         <!-- JSTL: теги c:if, c:forEach, c:out на страницах JSP -->
         <dependency>
             <groupId>javax.servlet</groupId>

@@ -20,13 +20,12 @@
             code.value = code.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
         });
         join.addEventListener('submit', function (e) {
-            e.preventDefault();
             var ok = /^[A-HJ-NP-Z2-9]{6}$/.test(code.value);
-            joinMessage.classList.toggle('is-error', !ok);
-            joinMessage.textContent = ok
-                ? 'Код ' + code.value + ' записан. Вход в лобби заработает на 13-й день практики.'
-                : 'Код лобби — 6 символов: латинские буквы и цифры, без 0, O, 1 и I.';
-            if (!ok) code.focus();
+            if (ok) return;            // верный код — форма уходит на /lobby?code=…, сервер откроет лобби
+            e.preventDefault();
+            joinMessage.classList.add('is-error');
+            joinMessage.textContent = 'Код лобби — 6 символов: латинские буквы и цифры, без 0, O, 1 и I.';
+            code.focus();
         });
     }
 

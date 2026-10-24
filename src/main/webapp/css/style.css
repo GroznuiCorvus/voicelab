@@ -631,3 +631,34 @@ div.editor-video iframe { width: 100%; height: 100%; border: 0; border-radius: v
 .checklist .is-ok::before { background: var(--positive); }
 .check { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
 .check input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
+
+/* ---------- Лобби (день 13) ---------- */
+.eyebrow { color: var(--faint); font-size: var(--fs-small); text-transform: uppercase; letter-spacing: .08em; }
+.lobby-code { display: flex; align-items: center; gap: 14px; margin: 2px 0 6px; }
+.code-value { font-size: 40px; line-height: 46px; font-weight: 600; letter-spacing: .14em; }
+.lobby-players { display: grid; gap: 8px; margin: 0 0 18px; padding: 0; list-style: none; }
+.lobby-players li { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 10px 12px; border-radius: var(--radius-inner); background: var(--raised); }
+.lobby-players li.is-away { opacity: .6; }
+.lobby-players .avatar { width: 40px; height: 40px; }
+.lobby-players .grow { flex: 1; display: grid; min-width: 0; }
+.lobby-players .pill:not(.pill-positive) { background: var(--surface); }
+.lobby-players b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lobby-players small { color: var(--muted); font-size: var(--fs-small); }
+.lobby-players .badges { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
+.lobby-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.lobby-actions .btn[aria-pressed="true"] { border-color: var(--positive); }
+.lobby-settings .segmented { margin-bottom: 8px; }
+.lobby-settings .hint { margin: 0 0 16px; }
+.field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
+.lobby-chat { display: grid; gap: 6px; max-height: 260px; overflow-y: auto; margin: 0 0 14px; padding: 0; list-style: none; }
+.lobby-chat li { overflow-wrap: anywhere; }
+.lobby-chat time { margin-right: 8px; color: var(--faint); font-size: var(--fs-small); font-variant-numeric: tabular-nums; }
+.lobby-chat b { color: color-mix(in srgb, var(--player) 70%, var(--text)); }
+.lobby-chat .is-system { color: var(--muted); font-size: var(--fs-small); }
+.chat-form { display: flex; gap: 10px; }
+.chat-form input { flex: 1; min-width: 0; height: var(--input-height); padding: 0 14px; border: 1px solid var(--control); border-radius: var(--radius-inner); background: var(--ground); color: var(--text); }
+@media (max-width: 860px) {
+    .code-value { font-size: 30px; line-height: 36px; }
+    .lobby-players li { flex-wrap: wrap; }
+    .lobby-players .badges { width: 100%; justify-content: flex-start; padding-left: 52px; }
+}

@@ -13,17 +13,28 @@
         <p class="sub">Выберите сцену и соберите друзей в лобби. Паков в каталоге: <span class="num">${catalogSize}</span></p>
     </div>
     <div class="actions">
-        <%-- Лобби появятся на 13-й день: форма уже проверяет код, кнопка объясняет, почему недоступна --%>
-        <form class="join-form" action="${ctx}/home" method="get" data-join novalidate>
+        <%-- Вход по коду (день 13): скрипт проверяет формат, сервер приводит код к заглавным буквам --%>
+        <form class="join-form" action="${ctx}/lobby" method="get" data-join novalidate>
             <label class="visually-hidden" for="join-code">Код лобби</label>
             <input id="join-code" name="code" type="text" inputmode="text" autocomplete="off" maxlength="6"
                    placeholder="Код лобби" pattern="[A-HJ-NP-Z2-9]{6}" required>
             <button type="submit" class="btn">Войти по коду</button>
         </form>
-        <button type="button" class="btn btn-primary" disabled aria-describedby="lobby-hint">Создать лобби</button>
+        <c:choose>
+            <c:when test="${me.canManageRooms()}">
+                <form method="post" action="${ctx}/lobby/new" class="inline"><button type="submit" class="btn btn-primary">Создать лобби</button></form>
+            </c:when>
+            <c:otherwise><button type="button" class="btn btn-primary" disabled aria-describedby="lobby-hint">Создать лобби</button></c:otherwise>
+        </c:choose>
     </div>
 </div>
-<p class="join-message" id="lobby-hint" data-join-message role="status">Лобби по коду заработают на 13-й день: сейчас можно выбрать пак и посмотреть его сцену.</p>
+<p class="join-message ${param.lobby == 'bad' ? 'is-error' : ''}" id="lobby-hint" data-join-message role="status">
+    <c:choose>
+        <c:when test="${param.lobby == 'bad'}">Код лобби — 6 символов: латинские буквы и цифры, без 0, O, 1 и I.</c:when>
+        <c:when test="${not me.canManageRooms()}">Гость входит в лобби по коду зрителем: смотрит и голосует.</c:when>
+        <c:otherwise>Создайте лобби и пригласите друзей кодом или войдите в чужое лобби по коду.</c:otherwise>
+    </c:choose>
+</p>
 
 <c:if test="${param.deleted != null}">
     <div class="notice notice-success">Черновик пака удалён вместе с файлами</div>

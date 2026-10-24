@@ -21,11 +21,15 @@
         <button type="button" class="btn" data-subscribe="${pack.id}" aria-pressed="${pack.subscribed}">
             ${pack.subscribed ? 'Вы подписаны' : 'Подписаться'}
         </button>
-        <button type="button" class="btn btn-primary" disabled aria-describedby="play-hint">Играть с этим паком</button>
+        <c:if test="${me.canManageRooms()}">
+            <form method="post" action="${ctx}/lobby/new" class="inline">
+                <input type="hidden" name="packId" value="${pack.id}">
+                <button type="submit" class="btn btn-primary">Играть с этим паком</button>
+            </form>
+        </c:if>
     </div>
     </c:if>
 </div>
-<c:if test="${not pack.draft}"><p class="join-message" id="play-hint">Игра с паком начнётся из лобби — они появятся на 13-й день.</p></c:if>
 
 <c:if test="${param.published != null}">
     <div class="notice notice-success">Пак опубликован и появился в каталоге</div>

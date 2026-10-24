@@ -1,0 +1,164 @@
+package com.voicelab.controllers;
+
+import com.voicelab.lobby.LobbyException;
+import com.voicelab.lobby.LobbyManager;
+import com.voicelab.lobby.LobbyState;
+import com.voicelab.models.User;
+import com.voicelab.util.JsonUtil;
+import com.voicelab.util.LobbyCodeUtil;
+
+import java.sql.SQLException;
+import java.util.Map;
+import java.util.Optional;
+import java.util.logging.Logger;
+import javax.servlet.http.HttpSession;
+import javax.websocket.CloseReason;
+import javax.websocket.EndpointConfig;
+import javax.websocket.HandshakeResponse;
+import javax.websocket.OnClose;
+import javax.websocket.OnError;
+import javax.websocket.OnMessage;
+import javax.websocket.OnOpen;
+import javax.websocket.Session;
+import javax.websocket.server.HandshakeRequest;
+import javax.websocket.server.PathParam;
+import javax.websocket.server.ServerEndpoint;
+import javax.websocket.server.ServerEndpointConfig;
+
+/**
+ * WebSocket лобби (день 13): ws://…/VoiceLab/ws/lobby/{код}. Реализация WebSocket встроена в Tomcat 9.
+ * Пользователь берётся из HttpSession при подключении — без входа подключиться нельзя.
+ * Сообщения от страницы — JSON: {"type":"ready","ready":true}, {"type":"settings",...}, {"type":"kick","id":5},
+ * {"type":"chat","text":"..."}, {"type":"leave"}, {"type":"start"}. Вход (join) происходит при подключении.
+ * После каждого изменения всем рассылается состояние лобби ({"type":"state",...}); ошибка — только автору ({"type":"error"}).
+ * Коды закрытия: 4401 — нет входа, 4404 — лобби не найдено, 4409 — нельзя войти (заполнено, исключён), 4403 — исключён ведущим.
+ */
+@ServerEndpoint(value = "/ws/lobby/{code}", configurator = LobbyWebSocket.SessionConfigurator.class)
+public class LobbyWebSocket {
+
+    private static final Logger LOG = Logger.getLogger(LobbyWebSocket.class.getName());
+    private static final int MAX_MESSAGE = 4096;
+
+    /** Передаёт пользователя из HttpSession в свойства WebSocket-сессии во время рукопожатия (handshake). */
+    public static class SessionConfigurator extends ServerEndpointConfig.Configurator {
+        @Override
+        public void modifyHandshake(ServerEndpointConfig config, HandshakeRequest request, HandshakeResponse response) {
+            HttpSession http = (HttpSession) request.getHttpSession();
+            Object user = http == null ? null : http.getAttribute(AuthController.SESSION_USER);
+            if (user != null) config.getUserProperties().put("handshakeUser", user);
+        }
+    }
+
+    private LobbyState state;
+    private User user;
+
+    @OnOpen
+    public void open(Session session, EndpointConfig config, @PathParam("code") String code) {
+        // Tomcat даёт каждому подключению свою копию свойств, заполненных при рукопожатии
+        user = (User) config.getUserProperties().remove("handshakeUser");
+        session.setMaxTextMessageBufferSize(MAX_MESSAGE);
+        if (user == null) {
+            LobbyManager.close(session, 4401, "Нужен вход");
+            return;
+        }
+        try {
+            String normalized = LobbyCodeUtil.normalize(code);
+            Optional<LobbyState> found = LobbyCodeUtil.isValid(normalized) ? LobbyManager.get().lobby(normalized) : Optional.empty();
+            if (!found.isPresent()) {
+                LobbyManager.close(session, 4404, "Лобби не найдено");
+                return;
+            }
+            state = found.get();
+            state.join(user);
+            session.getUserProperties().put("userId", user.getId());
+            LobbyManager.get().register(state.getCode(), session);
+            LobbyManager.get().broadcast(state);
+        } catch (LobbyException e) {
+            LobbyManager.send(session, error(e.getMessage()));
+            LobbyManager.close(session, 4409, e.getMessage());
+            state = null;
+        } catch (SQLException e) {
+            LOG.warning("[VoiceLab] Лобби " + code + ": " + e);
+            LobbyManager.close(session, 1011, "Ошибка базы данных");
+        }
+    }
+
+    @OnMessage
+    @SuppressWarnings("unchecked")
+    public void message(Session session, String text) {
+        if (state == null || user == null) return;
+        try {
+            Object parsed = JsonUtil.parse(text);
+            if (!(parsed instanceof Map)) throw new LobbyException("Неверное сообщение");
+            Map<String, Object> m = (Map<String, Object>) parsed;
+            int me = user.getId();
+            switch (String.valueOf(m.get("type"))) {
+                case "ready":
+                    state.setReady(me, Boolean.TRUE.equals(m.get("ready")));
+                    break;
+                case "settings":
+                    LobbyManager.get().applySettings(state, me, (String) m.get("mode"), number(m.get("packId")),
+                            intOf(m.get("roundSeconds")), intOf(m.get("roundCount")), Boolean.TRUE.equals(m.get("streamerMode")));
+                    break;
+                case "kick": {
+                    int target = intOf(m.get("id"));
+                    state.kick(me, target);
+                    for (Session s : LobbyManager.get().sessionsOf(state.getCode(), target)) {
+                        LobbyManager.send(s, "{\"type\":\"kicked\"}");
+                        LobbyManager.close(s, 4403, "Вас исключили из лобби");
+                    }
+                    break;
+                }
+                case "chat":
+                    state.chat(me, m.get("text") instanceof String ? (String) m.get("text") : "", System.currentTimeMillis());
+                    break;
+                case "leave":
+                    state.leave(me);
+                    for (Session s : LobbyManager.get().sessionsOf(state.getCode(), me)) {
+                        LobbyManager.get().unregister(state.getCode(), s);
+                        LobbyManager.close(s, 1000, "Вы вышли из лобби");
+                    }
+                    break;
+                case "start":
+                    state.start(me);
+                    break;
+                default:
+                    throw new LobbyException("Неизвестное действие");
+            }
+            LobbyManager.get().broadcast(state);
+        } catch (LobbyException | IllegalArgumentException | ClassCastException e) {
+            LobbyManager.send(session, error(e instanceof LobbyException ? e.getMessage() : "Неверное сообщение"));
+        } catch (SQLException e) {
+            LOG.warning("[VoiceLab] Лобби " + state.getCode() + ": " + e);
+            LobbyManager.send(session, error("Ошибка базы данных, попробуйте ещё раз"));
+        }
+    }
+
+    @OnClose
+    public void close(Session session, CloseReason reason) {
+        if (state == null || user == null) return;
+        LobbyManager.get().unregister(state.getCode(), session);
+        state.disconnected(user.getId(), System.currentTimeMillis());
+        LobbyManager.get().broadcast(state);
+    }
+
+    @OnError
+    public void error(Session session, Throwable error) {
+        // обрыв сети приходит сюда и затем в @OnClose — отдельно обрабатывать не нужно
+        LOG.fine("[VoiceLab] WebSocket лобби: " + error);
+    }
+
+    private static String error(String message) {
+        return "{\"type\":\"error\",\"message\":" + JsonUtil.quote(message) + "}";
+    }
+
+    private static Integer number(Object o) {
+        return o instanceof Double ? (int) Math.round((Double) o) : null;
+    }
+
+    private static int intOf(Object o) {
+        Integer n = number(o);
+        if (n == null) throw new LobbyException("Не указано число");
+        return n;
+    }
+}

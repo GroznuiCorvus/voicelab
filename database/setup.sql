@@ -38,9 +38,11 @@ CREATE TABLE rooms (
     max_players   TINYINT  NOT NULL DEFAULT 8,              -- Игроков в лобби
     pack_id       INT NULL,                                 -- Выбранный пак (внешний ключ — после таблицы packs)
     streamer_mode BOOLEAN  NOT NULL DEFAULT FALSE,          -- Режим стримера: код лобби скрыт
+    round_count   TINYINT  NOT NULL DEFAULT 3,              -- Число раундов игры (день 13)
     FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE,
     CHECK (round_seconds BETWEEN 60 AND 600),
-    CHECK (max_players BETWEEN 2 AND 8)
+    CHECK (max_players BETWEEN 2 AND 8),
+    CHECK (round_count BETWEEN 1 AND 10)
 );
 
 -- 4. Таблица 1.3 «Медиаконтент» (media_content)

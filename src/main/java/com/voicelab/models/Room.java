@@ -37,12 +37,15 @@ public class Room {
     private int maxPlayers = MAX_PLAYERS;                      // Игроков в лобби
     private Integer packId;                                    // Выбранный пак (null — ещё не выбран)
     private boolean streamerMode;                              // Режим стримера: код лобби скрыт
+    private int roundCount = DEFAULT_ROUNDS;                   // Число раундов игры (день 13)
 
     public static final int DEFAULT_ROUND_SECONDS = 180;
     public static final int MIN_ROUND_SECONDS = 60;
     public static final int MAX_ROUND_SECONDS = 600;
     public static final int MIN_PLAYERS = 2;
     public static final int MAX_PLAYERS = 8;
+    public static final int DEFAULT_ROUNDS = 3;
+    public static final int MAX_ROUNDS = 10;
 
     // Не хранится в rooms — подставляется через JOIN с users (для карточек на дашборде)
     private String ownerUsername;
@@ -139,6 +142,9 @@ public class Room {
 
     public boolean isStreamerMode() { return streamerMode; }
     public void setStreamerMode(boolean streamerMode) { this.streamerMode = streamerMode; }
+
+    public int getRoundCount() { return roundCount; }
+    public void setRoundCount(int roundCount) { this.roundCount = roundCount; }
 
     public String getOwnerUsername() { return ownerUsername; }
     public void setOwnerUsername(String ownerUsername) { this.ownerUsername = ownerUsername; }

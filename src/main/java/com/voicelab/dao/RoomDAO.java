@@ -25,7 +25,7 @@ public class RoomDAO {
 
     private static final String SELECT =
             "SELECT r.id, r.title, r.description, r.privacy_type, r.owner_id, r.status, r.created_at, "
-                    + "r.join_code, r.game_mode, r.round_seconds, r.max_players, r.pack_id, r.streamer_mode, "
+                    + "r.join_code, r.game_mode, r.round_seconds, r.max_players, r.pack_id, r.streamer_mode, r.round_count, "
                     + "u.username AS owner_username "
                     + "FROM rooms r JOIN users u ON u.id = r.owner_id ";
 
@@ -161,6 +161,21 @@ public class RoomDAO {
         }
     }
 
+    /** Настройки лобби, которые меняет ведущий (день 13): режим, таймер раунда, число раундов, пак, режим стримера. */
+    public boolean updateLobby(Room room) throws SQLException {
+        String sql = "UPDATE rooms SET game_mode = ?, round_seconds = ?, round_count = ?, pack_id = ?, streamer_mode = ? WHERE id = ?";
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, room.getGameMode().name());
+            ps.setInt(2, room.getRoundSeconds());
+            ps.setInt(3, room.getRoundCount());
+            ps.setObject(4, room.getPackId());
+            ps.setBoolean(5, room.isStreamerMode());
+            ps.setInt(6, room.getId());
+            return ps.executeUpdate() == 1;
+        }
+    }
+
     /** Смена статуса: завершить озвучку, восстановить комнату и т.п. */
     public boolean updateStatus(int roomId, Room.Status status) throws SQLException {
         try (Connection con = DBConnection.getConnection();
@@ -214,7 +229,7 @@ public class RoomDAO {
 
     private int insertWithCode(Connection con, Room room) throws SQLException {
         String sql = "INSERT INTO rooms (title, description, privacy_type, owner_id, status, join_code, "
-                + "game_mode, round_seconds, max_players, pack_id, streamer_mode) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                + "game_mode, round_seconds, max_players, pack_id, streamer_mode, round_count) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try (PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, room.getTitle());
             ps.setString(2, room.getDescription());
@@ -227,6 +242,7 @@ public class RoomDAO {
             ps.setInt(9, room.getMaxPlayers());
             ps.setObject(10, room.getPackId());
             ps.setBoolean(11, room.isStreamerMode());
+            ps.setInt(12, room.getRoundCount());
             ps.executeUpdate();
 
             try (ResultSet keys = ps.getGeneratedKeys()) {
@@ -273,6 +289,7 @@ public class RoomDAO {
         room.setMaxPlayers(rs.getInt("max_players"));
         room.setPackId((Integer) rs.getObject("pack_id"));
         room.setStreamerMode(rs.getBoolean("streamer_mode"));
+        room.setRoundCount(rs.getInt("round_count"));
         return room;
     }
 }
