@@ -62,27 +62,23 @@ public final class LobbyManager {
 
     /**
      * Проверяет и применяет настройки ведущего и сохраняет их в rooms.
-     * Пак — только опубликованный; таймер — от 1 до 10 минут; раундов — от 1 до 10.
+     * Пак — только опубликованный. Таймера и числа раундов нет: раунд идёт, пока все не озвучат свои реплики.
      */
     public void applySettings(LobbyState state, int userId, String mode, Integer packId,
-                              int roundSeconds, int roundCount, boolean streamerMode) throws SQLException {
+                              boolean streamerMode) throws SQLException {
         Round.GameMode m;
         try {
             m = Round.GameMode.valueOf(mode);
         } catch (IllegalArgumentException | NullPointerException e) {
             throw new LobbyException("Неизвестный режим игры");
         }
-        if (roundSeconds < Room.MIN_ROUND_SECONDS || roundSeconds > Room.MAX_ROUND_SECONDS) {
-            throw new LobbyException("Таймер раунда — от 1 до 10 минут");
-        }
-        if (roundCount < 1 || roundCount > Room.MAX_ROUNDS) throw new LobbyException("Раундов — от 1 до " + Room.MAX_ROUNDS);
         String packTitle = null;
         if (packId != null) {
             Pack pack = packDAO.findById(packId, 0).filter(Pack::isPublished)
                     .orElseThrow(() -> new LobbyException("Такого пака нет в каталоге"));
             packTitle = pack.getTitle();
         }
-        state.applySettings(userId, m, packId, packTitle, roundSeconds, roundCount, streamerMode);
+        state.applySettings(userId, m, packId, packTitle, streamerMode);
         Optional<Room> room = roomDAO.findById(state.getRoomId());
         if (room.isPresent()) roomDAO.updateLobby(state.settingsInto(room.get()));
     }

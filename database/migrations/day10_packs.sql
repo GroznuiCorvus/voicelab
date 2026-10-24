@@ -5,15 +5,13 @@
 -- =====================================================
 USE voicelab_db;
 
--- Комната — игровое лобби: код входа, режим, таймер, число игроков, пак, режим стримера
+-- Комната — игровое лобби: код входа, режим, число игроков, пак, режим стримера
 ALTER TABLE rooms
     ADD COLUMN join_code     CHAR(6)  NULL UNIQUE,
     ADD COLUMN game_mode     ENUM('PARALLEL', 'CHARACTER') NOT NULL DEFAULT 'PARALLEL',
-    ADD COLUMN round_seconds SMALLINT NOT NULL DEFAULT 180,
     ADD COLUMN max_players   TINYINT  NOT NULL DEFAULT 8,
     ADD COLUMN pack_id       INT NULL,
     ADD COLUMN streamer_mode BOOLEAN  NOT NULL DEFAULT FALSE,
-    ADD CHECK (round_seconds BETWEEN 60 AND 600),
     ADD CHECK (max_players BETWEEN 2 AND 8);
 
 -- Коды для уже созданных комнат: 6 случайных символов из алфавита LobbyCodeUtil (без 0, O, 1, I)

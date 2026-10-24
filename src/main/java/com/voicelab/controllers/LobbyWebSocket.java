@@ -98,7 +98,7 @@ public class LobbyWebSocket {
                     break;
                 case "settings":
                     LobbyManager.get().applySettings(state, me, (String) m.get("mode"), number(m.get("packId")),
-                            intOf(m.get("roundSeconds")), intOf(m.get("roundCount")), Boolean.TRUE.equals(m.get("streamerMode")));
+                            Boolean.TRUE.equals(m.get("streamerMode")));
                     break;
                 case "kick": {
                     int target = intOf(m.get("id"));

@@ -109,25 +109,28 @@ public class LobbyTestServlet extends HttpServlet {
             step(out, "Подключился Admin_Yuhnik — у VoiceMaster он появился сразу, без перезагрузки", s != null
                     && "Admin_Yuhnik".equals(players(s).get(1).get("name")));
 
-            b.send("{\"type\":\"settings\",\"mode\":\"CHARACTER\",\"packId\":1,\"roundSeconds\":300,\"roundCount\":2,\"streamerMode\":true}");
+            b.send("{\"type\":\"settings\",\"mode\":\"CHARACTER\",\"packId\":1,\"streamerMode\":true}");
             String err = b.error();
             step(out, "Не ведущий меняет настройки → «" + err + "», в базе ничего не изменилось",
                     "Менять настройки может только ведущий".equals(err) && Integer.valueOf(6).equals(roomDAO.findById(room.getId()).get().getPackId()));
 
-            a.send("{\"type\":\"settings\",\"mode\":\"CHARACTER\",\"packId\":6,\"roundSeconds\":240,\"roundCount\":5,\"streamerMode\":true}");
+            a.send("{\"type\":\"settings\",\"mode\":\"CHARACTER\",\"packId\":3,\"streamerMode\":true}");
             s = b.state(x -> "CHARACTER".equals(settings(x).get("mode")));
             Room saved = roomDAO.findById(room.getId()).get();
-            step(out, "Ведущий сменил режим «По ролям», таймер 4 мин, 5 раундов, режим стримера — второй игрок увидел сразу, настройки сохранены в rooms",
-                    s != null && id(settings(s).get("roundSeconds")) == 240 && id(settings(s).get("roundCount")) == 5
+            step(out, "Ведущий сменил режим «По ролям», пак и режим стримера — второй игрок увидел сразу, настройки сохранены в rooms",
+                    s != null && "Операция «Цирюльня»".equals(settings(s).get("packTitle"))
                             && Boolean.TRUE.equals(settings(s).get("streamerMode"))
-                            && saved.getRoundSeconds() == 240 && saved.getRoundCount() == 5 && saved.isStreamerMode());
+                            && Integer.valueOf(3).equals(saved.getPackId()) && saved.isStreamerMode()
+                            && saved.getGameMode() == com.voicelab.models.Round.GameMode.CHARACTER);
 
-            a.send("{\"type\":\"settings\",\"mode\":\"PARALLEL\",\"packId\":6,\"roundSeconds\":700,\"roundCount\":3,\"streamerMode\":false}");
+            a.send("{\"type\":\"settings\",\"mode\":\"SOLO\",\"packId\":6,\"streamerMode\":false}");
             String e1 = a.error();
-            a.send("{\"type\":\"settings\",\"mode\":\"PARALLEL\",\"packId\":999999,\"roundSeconds\":180,\"roundCount\":3,\"streamerMode\":false}");
+            a.send("{\"type\":\"settings\",\"mode\":\"PARALLEL\",\"packId\":999999,\"streamerMode\":false}");
             String e2 = a.error();
-            step(out, "Сервер проверяет значения: таймер 700 с → «" + e1 + "», несуществующий пак → «" + e2 + "»",
-                    e1 != null && e1.contains("от 1 до 10 минут") && e2 != null && e2.contains("нет в каталоге"));
+            step(out, "Сервер проверяет значения: неизвестный режим → «" + e1 + "», несуществующий пак → «" + e2 + "»",
+                    "Неизвестный режим игры".equals(e1) && e2 != null && e2.contains("нет в каталоге"));
+            a.send("{\"type\":\"settings\",\"mode\":\"CHARACTER\",\"packId\":6,\"streamerMode\":true}");
+            a.state(x -> Integer.valueOf(6).equals(id(settings(x).get("packId"))));
 
             // ---------- Готовность, зритель, чат ----------
             out.println("</ol><h3>Готовность, зритель, чат</h3><ol>");
@@ -214,7 +217,7 @@ public class LobbyTestServlet extends HttpServlet {
             out.println("</ol>");
         } catch (Exception e) {
             out.println("</ol><p class='fail'><b>Ошибка:</b> " + TestHttp.esc(e.toString()) + "</p>"
-                    + "<p>Проверь: выполнен ли database/migrations/day13_lobby.sql (столбец round_count).</p>");
+                    + "<p>Проверь: выполнены ли setup.sql или миграции дней 10–13.</p>");
         } finally {
             clients.forEach(Client::close);
             if (code != null) {

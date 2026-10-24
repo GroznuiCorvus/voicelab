@@ -70,8 +70,6 @@ public class LobbyState {
     private Round.GameMode mode;
     private Integer packId;
     private String packTitle;
-    private int roundSeconds;
-    private int roundCount;
     private boolean streamerMode;
     private final int maxPlayers;
 
@@ -89,8 +87,6 @@ public class LobbyState {
         this.mode = room.getGameMode();
         this.packId = room.getPackId();
         this.packTitle = packTitle;
-        this.roundSeconds = room.getRoundSeconds();
-        this.roundCount = room.getRoundCount();
         this.streamerMode = room.isStreamerMode();
         this.maxPlayers = room.getMaxPlayers();
     }
@@ -175,15 +171,13 @@ public class LobbyState {
 
     /** Новые настройки ведущего; значения уже проверены LobbyManager. Отметки «Готов» сбрасываются, если сменились пак или режим. */
     public synchronized void applySettings(int userId, Round.GameMode mode, Integer packId, String packTitle,
-                                           int roundSeconds, int roundCount, boolean streamerMode) {
+                                           boolean streamerMode) {
         requireHost(userId, "Менять настройки может только ведущий");
         if (started) throw new LobbyException("Игра уже началась");
         boolean reset = mode != this.mode || !java.util.Objects.equals(packId, this.packId);
         this.mode = mode;
         this.packId = packId;
         this.packTitle = packTitle;
-        this.roundSeconds = roundSeconds;
-        this.roundCount = roundCount;
         this.streamerMode = streamerMode;
         if (reset) players.values().forEach(p -> p.ready = false);
     }
@@ -245,7 +239,7 @@ public class LobbyState {
         String problem = startProblem();
         return "{\"type\":\"state\",\"code\":\"" + code + "\",\"hostId\":" + hostId
                 + ",\"settings\":{\"mode\":\"" + mode + "\",\"packId\":" + packId + ",\"packTitle\":" + JsonUtil.quote(packTitle)
-                + ",\"roundSeconds\":" + roundSeconds + ",\"roundCount\":" + roundCount + ",\"streamerMode\":" + streamerMode
+                + ",\"streamerMode\":" + streamerMode
                 + ",\"maxPlayers\":" + maxPlayers + "}"
                 + ",\"players\":[" + list + "],\"chat\":[" + String.join(",", chat) + "]"
                 + ",\"started\":" + started + ",\"canStart\":" + (problem == null)
@@ -290,8 +284,6 @@ public class LobbyState {
     public synchronized Room settingsInto(Room room) {
         room.setGameMode(mode);
         room.setPackId(packId);
-        room.setRoundSeconds(roundSeconds);
-        room.setRoundCount(roundCount);
         room.setStreamerMode(streamerMode);
         return room;
     }

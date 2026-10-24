@@ -6,7 +6,7 @@ import fs from 'node:fs';
 // [имя, x, y, столбцы]; «*» — первичный ключ, «→таблица» — внешний ключ, «(день 10)» — новые столбцы rooms
 const T = [
     ['users', 30, 330, ['* id', 'username', 'email', 'role_type', 'avatar, player_color', 'bio']],
-    ['rooms', 30, 40, ['* id', 'owner_id →users', 'pack_id →packs', 'join_code UNIQUE', 'game_mode', 'round_seconds', 'max_players', 'streamer_mode']],
+    ['rooms', 30, 40, ['* id', 'owner_id →users', 'pack_id →packs', 'join_code UNIQUE', 'game_mode', 'max_players', 'streamer_mode']],
     ['packs', 400, 40, ['* id', 'author_id →users', 'title, film', 'source_type, video_url', 'background_url', 'clip_start, clip_end', 'poster_url, credit', 'status']],
     ['pack_characters', 770, 40, ['* id', 'pack_id →packs', 'name, color', 'sort_order']],
     ['pack_lines', 1140, 40, ['* id', 'pack_id →packs', 'character_id →pack_characters', 'start_time, end_time', 'text, line_order']],

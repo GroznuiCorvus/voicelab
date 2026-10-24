@@ -5,7 +5,8 @@ import java.time.LocalDateTime;
 /**
  * Модель комнаты (виртуальной студии озвучки).
  * Соответствует таблице rooms (таблица 1.2 «Комнаты»).
- * С 10-го дня комната — игровое лобби: код входа, режим игры, таймер раунда, число игроков, пак.
+ * С 10-го дня комната — игровое лобби: код входа, режим игры, число игроков, пак.
+ * Таймера и числа раундов нет: раунд заканчивается, когда все игроки озвучили свои реплики.
  */
 public class Room {
 
@@ -33,19 +34,12 @@ public class Room {
     // Настройки лобби (день 10)
     private String joinCode;                                   // Код входа, 6 символов (выдаёт RoomDAO)
     private Round.GameMode gameMode = Round.GameMode.PARALLEL; // Режим игры
-    private int roundSeconds = DEFAULT_ROUND_SECONDS;          // Таймер раунда, сек
     private int maxPlayers = MAX_PLAYERS;                      // Игроков в лобби
     private Integer packId;                                    // Выбранный пак (null — ещё не выбран)
     private boolean streamerMode;                              // Режим стримера: код лобби скрыт
-    private int roundCount = DEFAULT_ROUNDS;                   // Число раундов игры (день 13)
 
-    public static final int DEFAULT_ROUND_SECONDS = 180;
-    public static final int MIN_ROUND_SECONDS = 60;
-    public static final int MAX_ROUND_SECONDS = 600;
     public static final int MIN_PLAYERS = 2;
     public static final int MAX_PLAYERS = 8;
-    public static final int DEFAULT_ROUNDS = 3;
-    public static final int MAX_ROUNDS = 10;
 
     // Не хранится в rooms — подставляется через JOIN с users (для карточек на дашборде)
     private String ownerUsername;
@@ -131,9 +125,6 @@ public class Room {
     public Round.GameMode getGameMode() { return gameMode; }
     public void setGameMode(Round.GameMode gameMode) { this.gameMode = gameMode; }
 
-    public int getRoundSeconds() { return roundSeconds; }
-    public void setRoundSeconds(int roundSeconds) { this.roundSeconds = roundSeconds; }
-
     public int getMaxPlayers() { return maxPlayers; }
     public void setMaxPlayers(int maxPlayers) { this.maxPlayers = maxPlayers; }
 
@@ -142,9 +133,6 @@ public class Room {
 
     public boolean isStreamerMode() { return streamerMode; }
     public void setStreamerMode(boolean streamerMode) { this.streamerMode = streamerMode; }
-
-    public int getRoundCount() { return roundCount; }
-    public void setRoundCount(int roundCount) { this.roundCount = roundCount; }
 
     public String getOwnerUsername() { return ownerUsername; }
     public void setOwnerUsername(String ownerUsername) { this.ownerUsername = ownerUsername; }

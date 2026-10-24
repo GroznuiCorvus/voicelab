@@ -95,10 +95,10 @@ public class PackTestServlet extends HttpServlet {
             step(out, "Новая комната получила код " + room.getJoinCode() + " и находится по нему даже строчными буквами",
                     roomId > 0 && LobbyCodeUtil.isValid(room.getJoinCode()) && byCode.isPresent() && byCode.get().getId() == roomId);
             Room saved = byCode.orElse(room);
-            step(out, "Настройки лобби по умолчанию: режим " + saved.getGameMode() + ", раунд " + saved.getRoundSeconds()
-                            + " с, до " + saved.getMaxPlayers() + " игроков, режим стримера выключен",
-                    saved.getGameMode() == Round.GameMode.PARALLEL && saved.getRoundSeconds() == 180
-                            && saved.getMaxPlayers() == 8 && !saved.isStreamerMode());
+            step(out, "Настройки лобби по умолчанию: режим " + saved.getGameMode() + ", до " + saved.getMaxPlayers()
+                            + " игроков, пак не выбран, режим стримера выключен",
+                    saved.getGameMode() == Round.GameMode.PARALLEL && saved.getMaxPlayers() == 8
+                            && saved.getPackId() == null && !saved.isStreamerMode());
 
             // ---------- Пак с персонажами и репликами ----------
             out.println("</ol><h3>Пак с персонажами и репликами (PackDAO)</h3><ol>");

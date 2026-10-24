@@ -113,8 +113,6 @@
         form.querySelectorAll('input, select').forEach(function (el) { el.disabled = !host || state.started; });
         form.querySelector('[name=mode][value=' + s.mode + ']').checked = true;
         form.querySelector('[name=packId]').value = s.packId == null ? '' : String(s.packId);
-        form.querySelector('[name=roundSeconds]').value = String(s.roundSeconds);
-        form.querySelector('[name=roundCount]').value = String(s.roundCount);
         form.querySelector('[name=streamerMode]').checked = s.streamerMode;
         applying = false;
         $('[data-mode-hint]').textContent = MODE_HINT[s.mode];
@@ -179,8 +177,6 @@
             type: 'settings',
             mode: f.querySelector('[name=mode]:checked').value,
             packId: f.querySelector('[name=packId]').value ? +f.querySelector('[name=packId]').value : null,
-            roundSeconds: +f.querySelector('[name=roundSeconds]').value,
-            roundCount: +f.querySelector('[name=roundCount]').value,
             streamerMode: f.querySelector('[name=streamerMode]').checked
         });
     });

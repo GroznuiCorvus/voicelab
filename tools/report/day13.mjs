@@ -70,7 +70,7 @@ const WC = 'src/main/webapp/js/ws-client.js';
 S.reconnect = await code(A, 'd13_reconnect', WC, lineOf(WC, 'ws.onclose = function (e)'), lineOf(WC, 'timer = setTimeout(connect, delay);') + 1);
 const LJ = 'src/main/webapp/js/lobby.js';
 S.chatJs = await code(A, 'd13_chat_js', LJ, lineOf(LJ, '// Чат'), lineOf(LJ, 'chat.append(li);') + 1);
-S.migration = await code(A, 'd13_migration', 'database/migrations/day13_lobby.sql', 1, 11);
+S.migration = await code(A, 'd13_migration', 'database/migrations/day13_lobby.sql', 1, 8);
 
 // ---------- Ведущий создаёт лобби со страницы пака ----------
 await login(A, 'VoiceMaster', 'user123');
@@ -96,10 +96,8 @@ S.twoA = await shot(A, 'd13_two_a', { selector: 'section[aria-labelledby=players
 // ---------- Настройки ведущего видны всем ----------
 await A.check('[name=mode][value=CHARACTER]', { force: true });
 await A.waitForTimeout(300);
-await A.selectOption('[name=roundSeconds]', '240');
-await A.waitForTimeout(300);
-await A.selectOption('[name=roundCount]', '5');
-await B.waitForFunction(() => document.querySelector('[name=roundCount]').value === '5');
+await A.selectOption('[name=packId]', '3');
+await B.waitForFunction(() => document.querySelector('[name=packId]').value === '3');
 await B.waitForTimeout(300);
 S.settingsB = await shot(B, 'd13_settings_b', { selector: 'section[aria-labelledby=settings-title]' });
 
@@ -173,14 +171,14 @@ const spec = {
         ['LobbyManager, LobbyState, LobbyException (новые)', 'src/main/java/com/voicelab/lobby', 'Лобби в памяти сервера: игроки, ведущий, настройки, чат, рассылка, переподключение'],
         ['LobbyTestServlet.java (новый)', 'src/main/java/com/voicelab/controllers', 'Проверочная страница /test/lobby с WebSocket-клиентами'],
         ['lobby.jsp, lobby.js, ws-client.js (новые)', 'src/main/webapp', 'Страница лобби; клиент WebSocket с переподключением через 1, 2 и 4 с'],
-        ['Room.java, RoomDAO.java (изменены)', 'models, dao', 'Число раундов, сохранение настроек лобби'],
+        ['Room.java, RoomDAO.java (изменены)', 'models, dao', 'Сохранение настроек лобби; без таймера и числа раундов'],
         ['dashboard.jsp, pack.jsp, dashboard.js, AuthFilter (изменены)', 'webapp, filters', '«Создать лобби», вход по коду, «Играть с этим паком»; /lobby только после входа'],
-        ['pom.xml, setup.sql, day13_lobby.sql', 'корень, database', 'WebSocket API; столбец round_count']
+        ['pom.xml, setup.sql, day13_lobby.sql', 'корень, database', 'WebSocket API; удаление таймера раунда из rooms']
     ],
     steps: [
         { text: 'Создал новые файлы дня 13: контроллер лобби, WebSocket-обработчик, пакет lobby с состоянием лобби в памяти сервера, страницу lobby.jsp и скрипты lobby.js и ws-client.js.', where: 'VS Code, панель «Проводник». Новые файлы выделены зелёным, изменённые — жёлтым.', image: S.tree, caption: 'Структура проекта после дня 13' },
         { text: 'Подключил WebSocket API (JSR 356) с областью provided: реализация WebSocket встроена в Tomcat 9 и в war-архив не попадает.', where: 'VS Code, файл pom.xml.', image: S.pom, caption: 'Зависимость javax.websocket-api' },
-        { text: 'В плане ведущий выбирает и число раундов — для него добавил в таблицу rooms столбец round_count (от 1 до 10).', where: 'VS Code, файл database/migrations/day13_lobby.sql.', image: S.migration, caption: 'Скрипт миграции day13_lobby.sql' },
+        { text: 'По плану ведущий выбирал таймер раунда и число раундов. Решили сделать проще: раунд заканчивается, когда все игроки озвучили свои реплики, а следующую сцену ведущий начинает из лобби. Поэтому таймер убран из таблицы rooms; скрипт миграции удаляет столбцы вместе с их проверками CHECK — MySQL не даёт удалить столбец, на который ссылается CHECK.', where: 'VS Code, файл database/migrations/day13_lobby.sql.', image: S.migration, caption: 'Скрипт миграции day13_lobby.sql' },
         { text: 'Создал LobbyController: POST /lobby/new создаёт комнату с кодом (комната из дня 6 стала лобби) и сразу выбранным паком, создатель становится ведущим. Гость лобби не создаёт.', where: 'VS Code, файл src/main/java/com/voicelab/controllers/LobbyController.java.', image: S.controller, caption: 'LobbyController.java — создание лобби' },
         { text: 'На странице пака кнопка «Играть с этим паком» теперь создаёт лобби с этим паком.', where: 'браузер Microsoft Edge, адрес http://localhost:8080/VoiceLab/packs/6 (пользователь VoiceMaster).', image: S.packPlay, caption: 'Кнопка «Играть с этим паком»' },
         { text: 'Открылось лобби ' + lobbyCode + ': крупный код, кнопка «Скопировать приглашение», ведущий VoiceMaster, выбранный пак и мини-чат с отметкой о входе.', where: 'браузер Microsoft Edge, адрес http://localhost:8080/VoiceLab/lobby/' + lobbyCode + '.', image: S.created, caption: 'Новое лобби' },
@@ -190,8 +188,8 @@ const spec = {
         { text: 'В первом браузере новый игрок появился сразу, без перезагрузки страницы.', where: 'первый браузер, лобби ' + lobbyCode + '.', image: S.twoA, caption: 'Второй игрок появился у ведущего' },
         { text: 'Сообщения от страницы — JSON: ready, settings, kick, chat, leave, start. После каждого изменения сервер рассылает всем текущее состояние лобби, ошибка уходит только автору.', where: 'VS Code, файл LobbyWebSocket.java, метод message.', image: S.dispatch, caption: 'Обработка сообщений лобби' },
         { text: 'LobbyState хранит лобби в памяти сервера. Вход: не больше 8 игроков («Лобби заполнено»), исключённый не возвращается, гость входит зрителем, вернувшийся игрок занимает своё место. Ведущий — создатель или первый вошедший игрок.', where: 'VS Code, файл src/main/java/com/voicelab/lobby/LobbyState.java, метод join.', image: S.join, caption: 'LobbyState.join' },
-        { text: 'Настройки меняет только ведущий — это проверяет сервер. LobbyManager проверяет значения (таймер от 1 до 10 минут, раундов от 1 до 10, пак — только опубликованный) и сохраняет их в таблице rooms.', where: 'VS Code, файл src/main/java/com/voicelab/lobby/LobbyManager.java, метод applySettings.', image: S.settings, caption: 'Проверка и сохранение настроек ведущего' },
-        { text: 'Ведущий выбрал режим «По ролям», таймер 4 минуты и 5 раундов — во втором браузере настройки изменились сразу; у не ведущего поля недоступны.', where: 'второй браузер, раздел «Настройки».', image: S.settingsB, caption: 'Настройки ведущего у второго игрока' },
+        { text: 'Настройки меняет только ведущий — это проверяет сервер. LobbyManager проверяет значения (режим — параллельный или по ролям, пак — только опубликованный) и сохраняет их в таблице rooms.', where: 'VS Code, файл src/main/java/com/voicelab/lobby/LobbyManager.java, метод applySettings.', image: S.settings, caption: 'Проверка и сохранение настроек ведущего' },
+        { text: 'Ведущий выбрал режим «По ролям» и другой пак — во втором браузере настройки изменились сразу; у не ведущего поля недоступны.', where: 'второй браузер, раздел «Настройки».', image: S.settingsB, caption: 'Настройки ведущего у второго игрока' },
         { text: 'Рассылка: одно и то же состояние в JSON уходит всем подключённым. Отправка в один сокет синхронизирована — сообщения от разных игроков обрабатываются в разных потоках.', where: 'VS Code, файл LobbyManager.java, методы broadcast и send.', image: S.broadcast, caption: 'Рассылка состояния лобби' },
         { text: 'Мини-чат: сообщения выводятся через textContent, поэтому HTML из сообщения не выполняется.', where: 'VS Code, файл src/main/webapp/js/lobby.js.', image: S.chatJs, caption: 'lobby.js — чат без HTML' },
         { text: 'Второй игрок отправил в чат «<img src=x onerror=alert(1)> Привет!» — сообщение показано как текст, скрипт не выполнился. Admin_Yuhnik отмечен «Готов».', where: 'первый браузер, раздел «Чат лобби».', image: S.chat, caption: 'Чат лобби — защита от XSS' },

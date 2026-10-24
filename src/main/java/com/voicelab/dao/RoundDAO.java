@@ -18,7 +18,8 @@ import java.util.Optional;
 
 /**
  * DAO для раундов (день 10): таблицы rounds и round_players.
- * Сам ход раунда (смена фаз по таймеру) будет на 15-й день, здесь — хранение.
+ * Сам ход раунда будет на 15-й день, здесь — хранение. Таймера нет: запись заканчивается,
+ * когда все игроки озвучили свои реплики.
  */
 public class RoundDAO {
 
@@ -93,7 +94,7 @@ public class RoundDAO {
 
     // ======================== UPDATE ========================
 
-    /** Переход к следующей фазе; endsAt — когда она закончится по таймеру (null — без таймера). */
+    /** Переход к следующей фазе; endsAt — необязательное время окончания фазы (null — фаза идёт, пока все не закончат). */
     public boolean setPhase(int roundId, Round.Phase phase, LocalDateTime endsAt) throws SQLException {
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement("UPDATE rounds SET phase = ?, phase_ends_at = ? WHERE id = ?")) {

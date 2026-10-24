@@ -34,15 +34,11 @@ CREATE TABLE rooms (
     -- Комната — игровое лобби (день 10)
     join_code     CHAR(6)  NOT NULL UNIQUE,                 -- Код входа: 6 символов без 0, O, 1, I
     game_mode     ENUM('PARALLEL', 'CHARACTER') NOT NULL DEFAULT 'PARALLEL', -- Режим: параллельный / по ролям
-    round_seconds SMALLINT NOT NULL DEFAULT 180,            -- Таймер раунда, сек
     max_players   TINYINT  NOT NULL DEFAULT 8,              -- Игроков в лобби
     pack_id       INT NULL,                                 -- Выбранный пак (внешний ключ — после таблицы packs)
     streamer_mode BOOLEAN  NOT NULL DEFAULT FALSE,          -- Режим стримера: код лобби скрыт
-    round_count   TINYINT  NOT NULL DEFAULT 3,              -- Число раундов игры (день 13)
     FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE,
-    CHECK (round_seconds BETWEEN 60 AND 600),
-    CHECK (max_players BETWEEN 2 AND 8),
-    CHECK (round_count BETWEEN 1 AND 10)
+    CHECK (max_players BETWEEN 2 AND 8)
 );
 
 -- 4. Таблица 1.3 «Медиаконтент» (media_content)

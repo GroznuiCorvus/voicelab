@@ -57,20 +57,7 @@
                         </c:forEach>
                     </select>
                 </div>
-                <div class="field-row">
-                    <div class="field">
-                        <label for="lobby-timer">Таймер раунда</label>
-                        <select id="lobby-timer" name="roundSeconds">
-                            <c:forEach var="m" begin="1" end="10"><option value="${m * 60}">${m} мин</option></c:forEach>
-                        </select>
-                    </div>
-                    <div class="field">
-                        <label for="lobby-rounds">Раундов</label>
-                        <select id="lobby-rounds" name="roundCount">
-                            <c:forEach var="n" begin="1" end="10"><option value="${n}">${n}</option></c:forEach>
-                        </select>
-                    </div>
-                </div>
+                <p class="hint">Таймера нет: раунд закончится, когда все игроки озвучат свои реплики. Следующую сцену ведущий начнёт отсюда же.</p>
                 <label class="check"><input type="checkbox" name="streamerMode">Режим стримера: код лобби скрыт точками</label>
             </form>
         </section>
