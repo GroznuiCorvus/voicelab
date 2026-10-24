@@ -8,9 +8,12 @@ import java.time.LocalDateTime;
  */
 public class Take {
 
-    /** Эффект голоса, который применяется при воспроизведении (день 16). */
+    /**
+     * Эффект голоса (день 16). Дубль хранится без обработки — эффект применяется при воспроизведении
+     * (effects.js), поэтому его можно сменить без перезаписи. GIANT на странице называется «Монстр».
+     */
     public enum Effect {
-        NONE, CHIPMUNK, GIANT, ROBOT, ECHO, RADIO
+        NONE, CHIPMUNK, GIANT, ROBOT, ECHO, PHONE, RADIO
     }
 
     private int id;

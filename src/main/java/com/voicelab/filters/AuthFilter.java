@@ -20,7 +20,7 @@ import javax.servlet.http.HttpServletResponse;
  * Без входа — перенаправление на /login (после входа пользователь вернётся обратно).
  * Раздел /admin — только для роли ADMIN, остальным ошибка 403.
  */
-@WebFilter(urlPatterns = {"/home", "/profile", "/rooms/*", "/packs/*", "/api/packs", "/api/packs/*", "/upload", "/media/*", "/lobby", "/lobby/*", "/api/takes", "/api/rounds/*", "/api/latency", "/studio/*", "/admin/*"})
+@WebFilter(urlPatterns = {"/home", "/profile", "/rooms/*", "/packs/*", "/api/packs", "/api/packs/*", "/upload", "/media/*", "/lobby", "/lobby/*", "/api/takes", "/api/takes/*", "/api/rounds/*", "/api/latency", "/studio/*", "/admin/*"})
 public class AuthFilter implements Filter {
 
     @Override

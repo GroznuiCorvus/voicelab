@@ -38,11 +38,12 @@ import javax.servlet.http.Part;
  *   POST /api/takes          — дубль одной реплики: roundId, lineId, durationMs, offsetMs, file (WebM/Opus из MediaRecorder)
  *   GET  /api/rounds/{id}    — ход записи: фаза раунда и кто сколько записал (студия опрашивает раз в 3 с)
  *   POST /api/latency        — задержка микрофона по калибровке хлопком (ms), сохраняется в профиле
+ *   POST /api/takes/effect   — сменить эффект своего дубля без перезаписи: takeId, effect (день 16)
  * Проверки дубля: раунд в фазе записи, реплика досталась этому игроку, файл — WebM не больше 5 МБ, длительность
  * соответствует реплике. Повторная запись заменяет прежний дубль (одна запись на реплику), старый файл удаляется.
  * Таймера нет: когда все игроки записали все свои реплики, раунд переходит к просмотру версий, и запись закрывается.
  */
-@WebServlet(urlPatterns = {"/api/takes", "/api/rounds/*", "/api/latency"})
+@WebServlet(urlPatterns = {"/api/takes", "/api/takes/effect", "/api/rounds/*", "/api/latency"})
 @MultipartConfig(fileSizeThreshold = 256 * 1024, maxFileSize = 5L * 1024 * 1024, maxRequestSize = 6L * 1024 * 1024)
 public class TakeController extends HttpServlet {
 
@@ -98,6 +99,8 @@ public class TakeController extends HttpServlet {
         try {
             if ("/api/latency".equals(req.getServletPath())) {
                 saveLatency(req, resp, user);
+            } else if ("/api/takes/effect".equals(req.getServletPath())) {
+                changeEffect(req, resp, user);
             } else if ("/api/takes".equals(req.getServletPath())) {
                 saveTake(req, resp, user);
             } else {
@@ -122,6 +125,11 @@ public class TakeController extends HttpServlet {
         Integer lineId = id(req.getParameter("lineId"));
         Integer duration = id(req.getParameter("durationMs"));
         Integer offset = id(req.getParameter("offsetMs"));
+        Take.Effect effect = effect(req.getParameter("effect"));
+        if (effect == null) {
+            error(resp, HttpServletResponse.SC_BAD_REQUEST, "Неизвестный эффект голоса");
+            return;
+        }
         if (roundId == null || lineId == null || duration == null || part == null || part.getSize() == 0) {
             error(resp, HttpServletResponse.SC_BAD_REQUEST, "Нет дубля: нужны раунд, реплика, длительность и файл");
             return;
@@ -192,6 +200,7 @@ public class TakeController extends HttpServlet {
         }
         Take take = new Take(roundId, user.getId(), lineId, url, duration);
         take.setOffsetMs(off);
+        take.setEffect(effect);
         int takeId = takeDAO.save(take);
         if (previous.isPresent() && !url.equals(previous.get().getFileUrl())) {
             try {
@@ -207,9 +216,46 @@ public class TakeController extends HttpServlet {
         if (allDone) roundDAO.setPhase(roundId, Round.Phase.REVIEW, null);
         RoundProgress.PlayerProgress mine = progress.of(user.getId());
         resp.setStatus(HttpServletResponse.SC_CREATED);
-        json(resp, "{\"takeId\":" + takeId + ",\"url\":" + JsonUtil.quote(req.getContextPath() + url)
+        json(resp, "{\"takeId\":" + takeId + ",\"effect\":\"" + effect + "\",\"url\":" + JsonUtil.quote(req.getContextPath() + url)
                 + ",\"replaced\":" + previous.isPresent() + ",\"recorded\":" + mine.getRecordedCount() + ",\"total\":" + mine.getTotal()
                 + ",\"allDone\":" + allDone + ",\"phase\":\"" + (allDone ? Round.Phase.REVIEW : round.getPhase()) + "\"}");
+    }
+
+    /** Смена эффекта своего дубля, пока идёт запись: файл не меняется, в takes — только название эффекта. */
+    private void changeEffect(HttpServletRequest req, HttpServletResponse resp, User user) throws IOException, SQLException {
+        Integer takeId = id(req.getParameter("takeId"));
+        Take.Effect effect = effect(req.getParameter("effect"));
+        Optional<Take> take = takeId == null ? Optional.empty() : takeDAO.findById(takeId);
+        if (!take.isPresent()) {
+            error(resp, HttpServletResponse.SC_NOT_FOUND, "Дубль не найден");
+            return;
+        }
+        if (take.get().getUserId() != user.getId()) {
+            error(resp, HttpServletResponse.SC_FORBIDDEN, "Это чужой дубль");
+            return;
+        }
+        if (effect == null || req.getParameter("effect") == null) {
+            error(resp, HttpServletResponse.SC_BAD_REQUEST, "Неизвестный эффект голоса");
+            return;
+        }
+        Optional<Round> round = roundDAO.findById(take.get().getRoundId());
+        if (!round.isPresent() || round.get().getPhase() != Round.Phase.RECORDING) {
+            error(resp, HttpServletResponse.SC_CONFLICT, "Запись закончилась — эффект больше не изменить");
+            return;
+        }
+        takeDAO.updateEffect(takeId, effect);
+        json(resp, "{\"takeId\":" + takeId + ",\"effect\":\"" + effect + "\"}");
+    }
+
+    /** Эффект из запроса: пусто — без эффекта; неизвестное название — null. */
+    private static Take.Effect effect(String value) {
+        String v = Validator.clean(value);
+        if (v.isEmpty()) return Take.Effect.NONE;
+        try {
+            return Take.Effect.valueOf(v);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     /** Калибровка: задержка микрофона, мс (0–1000), — в профиль игрока и в сессию. */

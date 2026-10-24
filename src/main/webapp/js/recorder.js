@@ -64,6 +64,8 @@
                 });
             },
             isOpen: function () { return !!stream; },
+            /** Звук микрофона после noise gate — для самопрослушивания с эффектом (день 16). */
+            output: function () { return gate ? gate.output : null; },
             context: function () { return ctx; },
             stream: function () { return stream; },
             setGate: function (on) { if (gate) gate.setEnabled(on); },

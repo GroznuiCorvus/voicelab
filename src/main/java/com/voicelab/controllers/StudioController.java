@@ -50,6 +50,14 @@ public class StudioController extends HttpServlet {
     private final TakeDAO takeDAO = new TakeDAO();
     private final UserDAO userDAO = new UserDAO();
 
+    /** Свои дубли раунда: после перезагрузки страницы их можно прослушать и сменить эффект (день 16). */
+    private static String myTakes(List<Take> takes, int userId, String ctx) {
+        return takes.stream().filter(t -> t.getUserId() == userId)
+                .map(t -> "{\"id\":" + t.getId() + ",\"lineId\":" + t.getLineId() + ",\"url\":" + JsonUtil.quote(ctx + t.getFileUrl())
+                        + ",\"offsetMs\":" + t.getOffsetMs() + ",\"effect\":\"" + t.getEffect() + "\"}")
+                .collect(Collectors.joining(",", "[", "]"));
+    }
+
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         User me = AuthController.currentUser(req);
@@ -103,7 +111,7 @@ public class StudioController extends HttpServlet {
                     + ",\"packId\":" + pack.getId() + ",\"lobbyCode\":\"" + room.getJoinCode() + "\",\"me\":" + me.getId()
                     + ",\"role\":\"" + (player ? "PLAYER" : "SPECTATOR") + "\",\"myColor\":" + JsonUtil.quote(me.getColor())
                     + ",\"players\":[" + list + "],\"mine\":" + mine + ",\"recorded\":" + new ArrayList<>(myRecorded)
-                    + ",\"latencyMs\":" + latency + "}";
+                    + ",\"latencyMs\":" + latency + ",\"takes\":" + myTakes(takes, me.getId(), req.getContextPath()) + "}";
             req.setAttribute("round", round);
             req.setAttribute("room", room);
             req.setAttribute("pack", pack);

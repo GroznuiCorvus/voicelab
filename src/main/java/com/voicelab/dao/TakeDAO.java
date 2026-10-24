@@ -79,6 +79,21 @@ public class TakeDAO {
         return files;
     }
 
+    /** Сменить эффект дубля без перезаписи (день 16). */
+    public boolean updateEffect(int takeId, Take.Effect effect) throws SQLException {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement("UPDATE takes SET effect = ? WHERE id = ?")) {
+            ps.setString(1, effect.name());
+            ps.setInt(2, takeId);
+            return ps.executeUpdate() == 1;
+        }
+    }
+
+    public Optional<Take> findById(int takeId) throws SQLException {
+        List<Take> list = findMany(SELECT + "WHERE id = ?", takeId);
+        return list.isEmpty() ? Optional.empty() : Optional.of(list.get(0));
+    }
+
     public boolean delete(int takeId) throws SQLException {
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement("DELETE FROM takes WHERE id = ?")) {

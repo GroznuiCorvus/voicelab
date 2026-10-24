@@ -1,6 +1,7 @@
 /*
  * VoiceLab — студия записи: плеер (player.js), суфлёр (prompter.js), таймлайн (timeline.js) — день 14;
- * запись реплик (recorder.js, noise-gate.js, latency.js) — день 15.
+ * запись реплик (recorder.js, noise-gate.js, latency.js) — день 15; голосовые эффекты (effects.js) — день 16:
+ * эффект выбирается для каждой реплики, применяется при прослушивании и меняется без перезаписи.
  * Сценарий пака загружается одним запросом /api/packs/{id}/script. На своих репликах оригинал плавно приглушается.
  * Запись реплики: видео ставится за 1,5 с до неё, идёт отсчёт, запись — от 0,3 с до начала реплики до 0,3 с после конца;
  * дубль отправляется на /api/takes, сразу проигрывается поверх видео, его можно перезаписать.
@@ -35,7 +36,10 @@
         var phase = data.phase;
         var task = null;        // запись или прослушивание, которое сейчас идёт
         var selected = null;    // реплика, которую запишет кнопка «Записать»
-        var lastTake = {};      // ID реплики → { url, offsetMs } последнего дубля этой сессии
+        var lastTake = {};      // ID реплики → { id, url, offsetMs, effect } — свой дубль (с сервера и записанные сейчас)
+        var pendingEffect = {}; // ID реплики → эффект, выбранный до записи
+        (data.takes || []).forEach(function (t) { lastTake[t.lineId] = t; });
+        var fxCtx = null, buffers = {};
 
         var player = VLPlayer({
             video: $('[data-video]'),
@@ -84,9 +88,15 @@
             $('[data-timeline-meta]').textContent = myLines.length ? done + ' из ' + myLines.length + ' записано' : 'у зрителя реплик нет';
         }
 
+        function effectOf(line) {
+            return line ? (lastTake[line.id] ? lastTake[line.id].effect : pendingEffect[line.id] || 'NONE') : 'NONE';
+        }
+
         function select(line) {
             selected = line;
             renderLines();
+            $('[data-effect]').value = effectOf(line);
+            $('[data-effect]').disabled = !line || phase !== 'RECORDING';
             var i = myLines.indexOf(line);
             $('[data-record-status]').textContent = line ? 'Реплика ' + (i + 1) + ' из ' + myLines.length + ': «' + line.text + '»' : '';
             $('[data-record-status]').classList.remove('is-error');
@@ -141,7 +151,70 @@
             var rec = $('[data-record]');
             rec.disabled = closed || data.role !== 'PLAYER' || !!task;
             $('[data-rerecord]').disabled = closed;
+            $('[data-effect]').disabled = closed || !selected;
         }
+
+        // ===== Эффект реплики: до записи — запоминается, после — сохраняется на сервере без перезаписи =====
+        var effectSel = $('[data-effect]');
+        VLEffects.list.forEach(function (e) { effectSel.add(new Option(e.name, e.id)); });
+        var effectName = function (id) { return VLEffects.list.filter(function (e) { return e.id === id; })[0].name; };
+        effectSel.addEventListener('change', function () {
+            var line = selected, effect = effectSel.value, status = $('[data-effect-status]');
+            if (!line) return;
+            if (monitor) startMonitor();
+            var take = lastTake[line.id];
+            if (!take) {
+                pendingEffect[line.id] = effect;
+                status.textContent = 'Эффект «' + effectName(effect) + '» будет у дубля этой реплики';
+                return;
+            }
+            fetch(ctx + '/api/takes/effect', { method: 'POST', credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: 'takeId=' + take.id + '&effect=' + encodeURIComponent(effect) })
+                .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); })
+                .then(function (res) {
+                    if (!res.ok) throw new Error(res.body.error);
+                    take.effect = effect;
+                    status.textContent = 'Эффект «' + effectName(effect) + '» сохранён — дубль не перезаписан';
+                    status.classList.remove('is-error');
+                })
+                .catch(function (err) { status.textContent = 'Эффект не сохранён: ' + err.message; status.classList.add('is-error'); effectSel.value = take.effect; });
+        });
+
+        /** Дубль как AudioBuffer (загружается один раз). */
+        function bufferOf(url) {
+            if (!fxCtx) fxCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (!buffers[url]) {
+                buffers[url] = Promise.all([VLEffects.ready(fxCtx), fetch(url, { credentials: 'same-origin' })
+                    .then(function (r) { return r.arrayBuffer(); })
+                    .then(function (b) { return fxCtx.decodeAudioData(b); })]).then(function (x) { return x[1]; });
+            }
+            return buffers[url];
+        }
+
+        // ===== Самопрослушивание с эффектом (в наушниках) =====
+        var monitor = null;
+        function startMonitor() {
+            stopMonitor();
+            var rctx = recorder.context();
+            if (!rctx) return;
+            VLEffects.ready(rctx).then(function () {
+                var tap = rctx.createGain();
+                recorder.output().connect(tap);
+                var fx = VLEffects.chain(rctx, effectSel.value, tap, rctx.destination);
+                monitor = { tap: tap, fx: fx };
+            });
+        }
+        function stopMonitor() {
+            if (!monitor) return;
+            try { recorder.output().disconnect(monitor.tap); } catch (e) { /* уже отключено */ }
+            monitor.fx.stop();
+            monitor = null;
+        }
+        $('[data-monitor]').addEventListener('change', function (e) {
+            if (!e.target.checked) { stopMonitor(); monitor = null; return; }
+            (recorder.isOpen() ? Promise.resolve() : openMic()).then(startMonitor);
+        });
 
         // ===== Микрофон =====
         var level = $('[data-mic-level]'), micHint = $('[data-mic-hint]');
@@ -232,12 +305,15 @@
                 form.append('lineId', line.id);
                 form.append('durationMs', take.durationMs);
                 form.append('offsetMs', offsetMs);
+                form.append('effect', effectOf(line));
                 form.append('file', take.blob, 'take.webm');
                 return fetch(ctx + '/api/takes', { method: 'POST', credentials: 'same-origin', body: form })
                     .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); })
                     .then(function (res) {
                         if (!res.ok) throw new Error(res.body.error || 'сервер не принял дубль');
-                        lastTake[line.id] = { url: res.body.url, offsetMs: offsetMs };
+                        lastTake[line.id] = { id: res.body.takeId, url: res.body.url, offsetMs: offsetMs, effect: res.body.effect };
+                        delete pendingEffect[line.id];
+                        $('[data-effect-status]').textContent = 'Дубль с эффектом «' + effectName(res.body.effect) + '» — эффект можно сменить без перезаписи';
                         timeline.markRecorded(line.id);
                         renderLines();
                         var hint = VLRecorder.hint(take.peak);
@@ -262,22 +338,35 @@
             });
         }
 
-        /** Прослушать дубль: видео с 0,5 с до реплики, дубль звучит поверх приглушённого оригинала. */
+        /**
+         * Прослушать дубль: видео с 0,5 с до реплики, дубль звучит с выбранным эффектом поверх приглушённого оригинала.
+         * Эффект — тот же код effects.js, что в просмотре версий и при экспорте; сдвиг высоты не задерживает голос.
+         */
         function listen(line) {
             var take = lastTake[line.id];
             if (!take || task) return;
             task = { kind: 'listen', line: line };
             setPhase(phase);
-            var audio = new Audio(take.url);
-            var from = Math.max(0, line.start - 0.5);
-            player.seek(from);
-            player.play();
-            var begin = line.start - take.offsetMs / 1000;   // где в видео начинается дубль
-            waitTime(begin).then(function () {
-                audio.currentTime = Math.max(0, player.time() - begin);
-                return audio.play().catch(function () {});
-            }).then(function () { return waitTime(Math.min(length, line.end + 0.5)); })
-                .then(function () { audio.pause(); player.pause(); task = null; setPhase(phase); });
+            var playing = null;
+            bufferOf(take.url).then(function (buffer) {
+                if (fxCtx.state === 'suspended') fxCtx.resume();
+                player.seek(Math.max(0, line.start - 0.5));
+                player.play();
+                var begin = line.start - take.offsetMs / 1000;   // где в видео начинается дубль
+                return waitTime(begin).then(function () {
+                    playing = VLEffects.play(fxCtx, buffer, take.effect, fxCtx.currentTime, null, Math.max(0, player.time() - begin));
+                    root.setAttribute('data-listening', take.effect);
+                    return waitTime(Math.min(length, line.end + 0.5));
+                });
+            }).catch(function (err) {
+                $('[data-record-status]').textContent = 'Не удалось проиграть дубль: ' + err.message;
+            }).then(function () {
+                if (playing) playing.stop();
+                root.removeAttribute('data-listening');
+                player.pause();
+                task = null;
+                setPhase(phase);
+            });
         }
 
         $('[data-record]').addEventListener('click', function () { record(selected || nextUnrecorded()); });

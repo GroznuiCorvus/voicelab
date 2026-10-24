@@ -173,7 +173,7 @@ CREATE TABLE takes (
     user_id     INT NOT NULL,                               -- Игрок
     line_id     INT NOT NULL,                               -- Реплика
     file_url    VARCHAR(500) NOT NULL,                      -- Файл записи
-    effect      ENUM('NONE', 'CHIPMUNK', 'GIANT', 'ROBOT', 'ECHO', 'RADIO') NOT NULL DEFAULT 'NONE', -- Эффект голоса
+    effect      ENUM('NONE', 'CHIPMUNK', 'GIANT', 'ROBOT', 'ECHO', 'PHONE', 'RADIO') NOT NULL DEFAULT 'NONE', -- Эффект голоса (применяется при воспроизведении)
     duration_ms INT UNSIGNED NOT NULL,                      -- Длительность записи, мс
     offset_ms   SMALLINT UNSIGNED NOT NULL DEFAULT 0,       -- Сколько мс записи идёт до начала реплики (день 15)
     created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, -- Время записи

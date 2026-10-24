@@ -2,7 +2,7 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <c:set var="pageTitle" value="Студия записи"/>
 <c:set var="nav" value="home"/>
-<c:set var="pageScripts" value="player,prompter,timeline,noise-gate,recorder,latency,studio"/>
+<c:set var="pageScripts" value="player,prompter,timeline,noise-gate,recorder,latency,effects,studio"/>
 <%@ include file="/WEB-INF/views/common/header.jsp" %>
 
 <%-- Вопрос экрана: «Когда и что мне говорить?» — студия записи (день 14).
@@ -48,7 +48,11 @@
                 <button type="button" class="btn" data-prev>← Моя реплика</button>
                 <button type="button" class="btn" data-next>Моя реплика →</button>
                 <button type="button" class="btn btn-record" data-record><span class="rec-dot" aria-hidden="true"></span><span>Записать реплику</span></button>
+                <label class="effect-pick">Эффект
+                    <select data-effect aria-describedby="effect-hint"></select>
+                </label>
             </div>
+            <p class="hint" id="effect-hint" data-effect-status>Эффект выбирается для каждой реплики; дубль хранится без обработки, поэтому эффект можно сменить без перезаписи.</p>
             <p class="record-status" data-record-status role="status"></p>
             <div class="review-row" data-review hidden>
                 <button type="button" class="btn" data-listen>Прослушать дубль</button>
@@ -74,6 +78,8 @@
             <div class="mic-meter" aria-hidden="true"><span data-mic-level></span></div>
             <p class="hint" data-mic-hint>Микрофон включится при первой записи</p>
             <label class="check"><input type="checkbox" data-gate checked>Шумоподавление между фразами</label>
+            <label class="check"><input type="checkbox" data-monitor>Слышать себя с эффектом</label>
+            <p class="hint">Только в наушниках: из колонок микрофон услышит сам себя, и появится свист.</p>
             <div class="form-actions">
                 <button type="button" class="btn btn-sm" data-calibrate>Калибровка задержки</button>
             </div>

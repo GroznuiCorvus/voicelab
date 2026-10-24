@@ -36,7 +36,11 @@ export async function login(page, user, pass) {
 /** Снимок всей страницы (или её видимой части) в .shots/<name>.png */
 export async function shot(page, name, opts = {}) {
     const file = path.join(SHOTS, name + '.png');
-    if (opts.selector) await page.locator(opts.selector).first().screenshot({ path: file });
+    if (opts.selector) {
+        // закреплённая верхняя строка иначе ложится поверх высокого блока, к которому прокручивает Playwright
+        await page.addStyleTag({ content: '.topbar { position: static !important; }' }).catch(() => {});
+        await page.locator(opts.selector).first().screenshot({ path: file });
+    }
     else await page.screenshot({ path: file, fullPage: !!opts.full });
     console.log('  снимок', name);
     return path.relative(ROOT, file).replace(/\\/g, '/');
