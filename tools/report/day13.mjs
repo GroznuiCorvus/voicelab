@@ -1,6 +1,8 @@
 // VoiceLab — день 13 (ПР № 20): скриншоты и отчёт «отчеты/Отчет_ПР_20.docx».
 //   node tools/report/day13.mjs   (нужны запущенные Tomcat и tools/report/serve.mjs)
 // Три «браузера» (контексты Playwright): ведущий VoiceMaster, игрок Admin_Yuhnik и гость Viewer_01.
+//   Снимки сделаны в день 13. С дня 14 «Начать» сразу переводит всех в студию (/studio/{раунд}), поэтому шаг «Игра началась»
+//   в этом сценарии больше не повторить — отчёт ПР 20 отражает состояние на день 13.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';

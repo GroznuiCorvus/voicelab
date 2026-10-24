@@ -73,7 +73,7 @@
             </form>
         </section>
     </div>
-    <div class="notice notice-success" data-started hidden>Игра началась! Студия записи появится на 14-й день практики.</div>
+    <div class="notice notice-success" data-started hidden>Игра началась — <a class="card-link" href="#">вернуться в студию записи</a></div>
 </div>
 
 <%@ include file="/WEB-INF/views/common/footer.jsp" %>

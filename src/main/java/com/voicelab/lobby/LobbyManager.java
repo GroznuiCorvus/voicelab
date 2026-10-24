@@ -2,13 +2,16 @@ package com.voicelab.lobby;
 
 import com.voicelab.dao.PackDAO;
 import com.voicelab.dao.RoomDAO;
+import com.voicelab.dao.RoundDAO;
 import com.voicelab.models.Pack;
+import com.voicelab.models.PackCharacter;
 import com.voicelab.models.Room;
 import com.voicelab.models.Round;
 
 import java.io.IOException;
 import java.sql.SQLException;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -37,6 +40,7 @@ public final class LobbyManager {
     private final Map<String, Set<Session>> sessions = new ConcurrentHashMap<>();
     private final RoomDAO roomDAO = new RoomDAO();
     private final PackDAO packDAO = new PackDAO();
+    private final RoundDAO roundDAO = new RoundDAO();
     private volatile ScheduledExecutorService sweeper;
 
     private LobbyManager() {
@@ -54,10 +58,9 @@ public final class LobbyManager {
         if (state != null) return Optional.of(state);
         Optional<Room> room = roomDAO.findByJoinCode(code).filter(Room::isActive);
         if (!room.isPresent()) return Optional.empty();
-        String packTitle = room.get().getPackId() == null ? null
-                : packDAO.findById(room.get().getPackId(), 0).map(Pack::getTitle).orElse(null);
+        Pack pack = room.get().getPackId() == null ? null : packDAO.findById(room.get().getPackId(), 0).orElse(null);
         startSweeper();
-        return Optional.of(lobbies.computeIfAbsent(code, c -> new LobbyState(room.get(), packTitle)));
+        return Optional.of(lobbies.computeIfAbsent(code, c -> new LobbyState(room.get(), pack)));
     }
 
     /**
@@ -72,15 +75,38 @@ public final class LobbyManager {
         } catch (IllegalArgumentException | NullPointerException e) {
             throw new LobbyException("Неизвестный режим игры");
         }
-        String packTitle = null;
+        Pack pack = null;
         if (packId != null) {
-            Pack pack = packDAO.findById(packId, 0).filter(Pack::isPublished)
+            pack = packDAO.findById(packId, 0).filter(Pack::isPublished)
                     .orElseThrow(() -> new LobbyException("Такого пака нет в каталоге"));
-            packTitle = pack.getTitle();
         }
-        state.applySettings(userId, m, packId, packTitle, streamerMode);
+        state.applySettings(userId, m, pack, streamerMode);
         Optional<Room> room = roomDAO.findById(state.getRoomId());
         if (room.isPresent()) roomDAO.updateLobby(state.settingsInto(room.get()));
+    }
+
+    /**
+     * Начало игры (день 14): в таблице rounds создаётся раунд в фазе «запись», в round_players — игроки лобби.
+     * В режиме «По ролям» персонажи распределяются по очереди (Round.assignRoles), первый персонаж игрока
+     * записывается в round_players.character_id. Синхронизация на лобби: двойное нажатие не создаст два раунда.
+     * @return ID раунда — страницы переходят в студию /studio/{id}
+     */
+    public int start(LobbyState state, int userId) throws SQLException {
+        synchronized (state) {
+            state.checkStart(userId);
+            List<Integer> players = state.recordingPlayers();
+            List<PackCharacter> characters = packDAO.findCharacters(state.getPackId());
+            Map<Integer, Integer> roles = Round.assignRoles(players, characters, state.getMode());
+            Round round = new Round(state.getRoomId(), state.getPackId(), state.getMode());
+            int roundId = roundDAO.create(round);
+            for (int player : players) {
+                Integer first = characters.stream().map(PackCharacter::getId)
+                        .filter(id -> Integer.valueOf(player).equals(roles.get(id))).findFirst().orElse(null);
+                roundDAO.addPlayer(roundId, player, state.getMode() == Round.GameMode.CHARACTER ? first : null);
+            }
+            state.markStarted(roundId);
+            return roundId;
+        }
     }
 
     /** Убрать лобби из памяти (например, после проверки на /test/lobby). */

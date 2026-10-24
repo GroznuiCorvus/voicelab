@@ -1,5 +1,6 @@
 package com.voicelab.lobby;
 
+import com.voicelab.models.Pack;
 import com.voicelab.models.Room;
 import com.voicelab.models.Round;
 import com.voicelab.models.User;
@@ -70,6 +71,7 @@ public class LobbyState {
     private Round.GameMode mode;
     private Integer packId;
     private String packTitle;
+    private int packCharacters;           // персонажей в паке: в режиме «По ролям» игроков не больше
     private boolean streamerMode;
     private final int maxPlayers;
 
@@ -79,14 +81,16 @@ public class LobbyState {
     private final Set<Integer> kicked = new HashSet<>();
     private final Map<Integer, Long> lastChat = new HashMap<>();
     private boolean started;
+    private int roundId;                  // раунд в таблице rounds, созданный при начале игры (день 14)
 
-    public LobbyState(Room room, String packTitle) {
+    public LobbyState(Room room, Pack pack) {
         this.code = room.getJoinCode();
         this.roomId = room.getId();
         this.ownerId = room.getOwnerId();
         this.mode = room.getGameMode();
         this.packId = room.getPackId();
-        this.packTitle = packTitle;
+        this.packTitle = pack == null ? null : pack.getTitle();
+        this.packCharacters = pack == null ? 0 : pack.getCharacterCount();
         this.streamerMode = room.isStreamerMode();
         this.maxPlayers = room.getMaxPlayers();
     }
@@ -170,14 +174,15 @@ public class LobbyState {
     }
 
     /** Новые настройки ведущего; значения уже проверены LobbyManager. Отметки «Готов» сбрасываются, если сменились пак или режим. */
-    public synchronized void applySettings(int userId, Round.GameMode mode, Integer packId, String packTitle,
-                                           boolean streamerMode) {
+    public synchronized void applySettings(int userId, Round.GameMode mode, Pack pack, boolean streamerMode) {
+        Integer packId = pack == null ? null : pack.getId();
         requireHost(userId, "Менять настройки может только ведущий");
         if (started) throw new LobbyException("Игра уже началась");
         boolean reset = mode != this.mode || !java.util.Objects.equals(packId, this.packId);
         this.mode = mode;
         this.packId = packId;
-        this.packTitle = packTitle;
+        this.packTitle = pack == null ? null : pack.getTitle();
+        this.packCharacters = pack == null ? 0 : pack.getCharacterCount();
         this.streamerMode = streamerMode;
         if (reset) players.values().forEach(p -> p.ready = false);
     }
@@ -206,12 +211,23 @@ public class LobbyState {
                 + ",\"text\":" + JsonUtil.quote(clean) + ",\"time\":\"" + LocalTime.now().format(TIME) + "\"}");
     }
 
-    public synchronized void start(int userId) {
+    /** Можно ли этому игроку начать игру сейчас; иначе LobbyException с причиной. */
+    public synchronized void checkStart(int userId) {
         requireHost(userId, "Начать игру может только ведущий");
         String problem = startProblem();
         if (problem != null) throw new LobbyException(problem);
-        started = true;
-        system("Игра началась: " + packTitle);
+    }
+
+    /** Игра началась: раунд создан в базе (LobbyManager.start), все переходят в студию записи. */
+    public synchronized void markStarted(int roundId) {
+        this.started = true;
+        this.roundId = roundId;
+        system("Игра началась: " + packTitle + ". Переходим в студию записи");
+    }
+
+    /** Игроки (не зрители) в порядке входа — они участвуют в раунде. */
+    public synchronized List<Integer> recordingPlayers() {
+        return players.values().stream().filter(p -> p.role == Role.PLAYER).map(p -> p.userId).collect(Collectors.toList());
     }
 
     /** Почему нельзя начать (null — можно): нужен пак, не меньше двух игроков, все на связи и готовы. */
@@ -220,6 +236,10 @@ public class LobbyState {
         if (packId == null) return "Ведущий ещё не выбрал пак";
         List<Player> list = players.values().stream().filter(p -> p.role == Role.PLAYER).collect(Collectors.toList());
         if (list.size() < 2) return "Нужно хотя бы два игрока";
+        if (mode == Round.GameMode.CHARACTER && list.size() > packCharacters) {
+            return "В паке " + com.voicelab.util.Ru.plural(packCharacters, "персонаж", "персонажа", "персонажей")
+                    + " — в режиме «По ролям» игроков должно быть не больше";
+        }
         for (Player p : list) {
             if (!p.isConnected()) return p.username + " переподключается";
             if (!p.ready) return "Ждём, когда все будут готовы";
@@ -242,7 +262,8 @@ public class LobbyState {
                 + ",\"streamerMode\":" + streamerMode
                 + ",\"maxPlayers\":" + maxPlayers + "}"
                 + ",\"players\":[" + list + "],\"chat\":[" + String.join(",", chat) + "]"
-                + ",\"started\":" + started + ",\"canStart\":" + (problem == null)
+                + ",\"started\":" + started + ",\"roundId\":" + (roundId == 0 ? "null" : String.valueOf(roundId))
+                + ",\"canStart\":" + (problem == null)
                 + ",\"startProblem\":" + JsonUtil.quote(problem) + "}";
     }
 
@@ -276,6 +297,9 @@ public class LobbyState {
     public int getRoomId() { return roomId; }
     public synchronized int getHostId() { return hostId; }
     public synchronized boolean isStarted() { return started; }
+    public synchronized int getRoundId() { return roundId; }
+    public synchronized Integer getPackId() { return packId; }
+    public synchronized Round.GameMode getMode() { return mode; }
     public synchronized boolean isEmpty() { return players.isEmpty(); }
     public synchronized Player player(int userId) { return players.get(userId); }
     public synchronized List<Integer> playerIds() { return new ArrayList<>(players.keySet()); }

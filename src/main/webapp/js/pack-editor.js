@@ -1,6 +1,6 @@
 /*
  * VoiceLab — редактор разметки пака (день 12).
- *  - плеер: свой файл (video) или ролик YouTube (IFrame API) — время считается от начала фрагмента;
+ *  - плеер: общий модуль player.js — свой файл или ролик YouTube, время считается от начала фрагмента;
  *  - таймлайн: звуковая волна (waveform.js), реплики — блоки: перетаскивание, растягивание краёв, разделение,
  *    объединение, удаление; автопоиск реплик по громкости с порогом;
  *  - таблица реплик (текст, персонаж, тайм-коды с точностью 0,1 с) и персонажи (до 8, имя и цвет);
@@ -18,7 +18,7 @@
     var packId = root.getAttribute('data-pack-id');
     var clipStart = parseFloat(root.getAttribute('data-clip-start'));
     var clipLen = Math.round((parseFloat(root.getAttribute('data-clip-end')) - clipStart) * 10) / 10;
-    var MIN_LINE = 0.3, MAX_CHARACTERS = 8, NEW_LINE_SEC = 2, DUCK = 0.15;
+    var MIN_LINE = 0.3, MAX_CHARACTERS = 8, NEW_LINE_SEC = 2;
 
     var markup = JSON.parse(document.getElementById('markup-data').textContent);
     var palette = JSON.parse(document.getElementById('colors-data').textContent);
@@ -41,47 +41,16 @@
     }
     function isTyping(el) { return el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.type !== 'range' && el.type !== 'checkbox'; }
 
-    // ======================== Плеер: свой файл или YouTube ========================
+    // ======================== Плеер: общий модуль player.js (свой файл или YouTube) ========================
 
-    var player = (function () {
-        var video = $('[data-video]');
-        var bg = root.getAttribute('data-background') ? new Audio(root.getAttribute('data-background')) : null;
-        if (video) {
-            return {
-                time: function () { return video.currentTime - clipStart; },
-                seek: function (t) { video.currentTime = clipStart + Math.max(0, Math.min(clipLen, t)); if (bg) bg.currentTime = video.currentTime; },
-                play: function () { video.play(); if (bg && preview) { bg.currentTime = video.currentTime; bg.play(); } },
-                pause: function () { video.pause(); if (bg) bg.pause(); },
-                paused: function () { return video.paused; },
-                // Приглушение: есть фоновая дорожка — оригинал выключается совсем, а дорожка играет; нет — оригинал тише
-                duck: function (on) {
-                    if (bg && preview) { video.muted = true; bg.volume = 1; } else { video.muted = false; video.volume = on ? DUCK : 1; }
-                },
-                element: video
-            };
-        }
-        // Ролик YouTube: плеер IFrame API, время и громкость — через его методы
-        var yt = null, ready = false;
-        window.onYouTubeIframeAPIReady = function () {
-            yt = new YT.Player('youtube-player', {
-                videoId: root.getAttribute('data-video-src'),
-                playerVars: { start: Math.floor(clipStart), rel: 0, playsinline: 1 },
-                events: { onReady: function () { ready = true; } }
-            });
-        };
-        var s = document.createElement('script');
-        s.src = 'https://www.youtube.com/iframe_api';
-        document.head.appendChild(s);
-        return {
-            time: function () { return ready ? yt.getCurrentTime() - clipStart : 0; },
-            seek: function (t) { if (ready) yt.seekTo(clipStart + Math.max(0, Math.min(clipLen, t)), true); },
-            play: function () { if (ready) yt.playVideo(); },
-            pause: function () { if (ready) yt.pauseVideo(); },
-            paused: function () { return !ready || yt.getPlayerState() !== 1; },
-            duck: function (on) { if (ready) yt.setVolume(on ? DUCK * 100 : 100); },
-            element: null
-        };
-    })();
+    var player = VLPlayer({
+        video: $('[data-video]'),
+        youtube: $('[data-video]') ? null : { element: 'youtube-player', videoId: root.getAttribute('data-video-src') },
+        clipStart: clipStart,
+        clipEnd: clipStart + clipLen,
+        background: root.getAttribute('data-background') || null,
+        onEnd: function () { player.seek(0); if (preview) stopPreview(); }
+    });
 
     function togglePlay() {
         if (player.paused()) {
@@ -450,7 +419,6 @@
         var t = Math.max(0, player.time());
         head.style.left = Math.min(100, t / clipLen * 100) + '%';
         $('[data-clock]').textContent = fmt(Math.min(t, clipLen)) + ' / ' + fmt(clipLen);
-        if (!player.paused() && t >= clipLen) { player.pause(); player.seek(0); if (preview) stopPreview(); }
 
         var now = lines.filter(function (l) { return t >= l.start && t < l.end; })[0];
         var next = lines.filter(function (l) { return l.start > t; })[0];

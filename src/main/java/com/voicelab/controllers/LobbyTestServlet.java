@@ -207,13 +207,17 @@ public class LobbyTestServlet extends HttpServlet {
 
             // ---------- Начало игры ----------
             out.println("</ol><h3>Начало игры</h3><ol>");
+            // 5 игроков, а в паке 6 три персонажа: «По ролям» не начать — ведущий выбирает параллельный режим
+            b2.send("{\"type\":\"settings\",\"mode\":\"PARALLEL\",\"packId\":6,\"streamerMode\":true}");
+            b2.state(x -> "PARALLEL".equals(settings(x).get("mode")));
             b2.send("{\"type\":\"ready\",\"ready\":true}");
             for (int i = 2; i < 6; i++) extra.get(i).send("{\"type\":\"ready\",\"ready\":true}");
             s = b2.state(x -> Boolean.TRUE.equals(x.get("canStart")));
             step(out, "Все 5 игроков готовы — кнопка «Начать» доступна ведущему", s != null);
             b2.send("{\"type\":\"start\"}");
             s = extra.get(2).state(x -> Boolean.TRUE.equals(x.get("started")));
-            step(out, "Ведущий начал игру — все получили «started»", s != null);
+            step(out, "Ведущий начал игру — все получили «started» и номер раунда " + (s == null ? "-" : id(s.get("roundId"))),
+                    s != null && id(s.get("roundId")) > 0);
             out.println("</ol>");
         } catch (Exception e) {
             out.println("</ol><p class='fail'><b>Ошибка:</b> " + TestHttp.esc(e.toString()) + "</p>"

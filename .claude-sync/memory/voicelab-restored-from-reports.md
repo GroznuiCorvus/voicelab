@@ -14,9 +14,9 @@ On 2026-10-20 the user re-planned days 8–25 to make the project like the game 
 
 Design: taste-skill app-screen rules, Inter, colour only on data, but dark purple backgrounds at the user's request (2026-10-21). Login/register show the same lobby example on the left (Showcase, «Пингвины Мадагаскара», made-up nicknames — the user asked not to show test-user names there).
 
-Product decisions from the user (2026-10-21): no role choice at registration (everyone MAIN_USER, can upload video and dub); no voice tags — profile has a free-text «О себе» (`users.bio`, 300 chars) instead.
+Product decisions from the user (2026-10-21): no role choice at registration (everyone MAIN_USER, can upload video and dub); no voice tags — profile has a free-text «О себе» (`users.bio`, 300 chars) instead. 2026-10-24: no round timer and no round count — a round ends when every player has dubbed their lines (host can kick an idle player; 60 s without connection loses the place); apply this to plan days 14–15.
 
-Progress (2026-10-21): days 8, 9, 10 done; reports ПР 15–17 in `отчеты/`, ПР 15/16 later amended with the above changes. 145 checks pass. Next: day 11 (pack creator: upload/trim clip).
+Progress (2026-10-21): days 8–14 done; reports ПР 15–21 in `отчеты/`, ПР 15/16 later amended with the above changes. 238 checks pass. Chat sync now gzips the transcript into 40 MB parts. Next: day 15 (recording takes in the browser — without the round timer).
 
 **Why:** the teacher grades against the reports/plan, so file names, URLs and test pages (/test/*) should match the plan, and reports must reflect what the code actually does.
 

@@ -120,7 +120,7 @@ public class LobbyWebSocket {
                     }
                     break;
                 case "start":
-                    state.start(me);
+                    LobbyManager.get().start(state, me);   // раунд в базе; страницы перейдут в студию
                     break;
                 default:
                     throw new LobbyException("Неизвестное действие");

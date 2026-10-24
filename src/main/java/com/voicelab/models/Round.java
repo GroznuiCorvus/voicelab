@@ -1,6 +1,10 @@
 package com.voicelab.models;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Раунд игры (таблица rounds): лобби озвучивает выбранный пак в одном из режимов.
@@ -35,6 +39,23 @@ public class Round {
         this.roomId = roomId;
         this.packId = packId;
         this.gameMode = gameMode;
+    }
+
+    /**
+     * Роли раунда (день 14): ID персонажа → ID игрока, который его озвучивает.
+     * «По ролям» — персонажи раздаются по очереди игрокам, отсортированным по ID (если персонажей больше, у кого-то их несколько);
+     * в параллельном режиме роли не распределяются — каждый озвучивает всех (пустая карта).
+     * Одно и то же правило в лобби и в студии, поэтому распределение не нужно хранить отдельно.
+     */
+    public static Map<Integer, Integer> assignRoles(List<Integer> players, List<PackCharacter> characters, GameMode mode) {
+        Map<Integer, Integer> roles = new LinkedHashMap<>();
+        if (mode != GameMode.CHARACTER || players.isEmpty()) return roles;
+        List<Integer> sorted = new ArrayList<>(players);
+        sorted.sort(null);
+        for (int i = 0; i < characters.size(); i++) {
+            roles.put(characters.get(i).getId(), sorted.get(i % sorted.size()));
+        }
+        return roles;
     }
 
     /** Голосование есть только в параллельном режиме. */

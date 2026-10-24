@@ -23,7 +23,13 @@
 
     var socket = VLSocket(VLSocket.url(ctx + '/ws/lobby/' + encodeURIComponent(code)), {
         onMessage: function (msg) {
-            if (msg.type === 'state') { state = msg; render(); }
+            if (msg.type === 'state') {
+                // игра только что началась — все переходят в студию записи; кто вернулся в лобби позже, видит ссылку
+                var justStarted = state && !state.started && msg.started && msg.roundId;
+                state = msg;
+                render();
+                if (justStarted) location.href = ctx + '/studio/' + msg.roundId;
+            }
             else if (msg.type === 'error') showError(msg.message);
             else if (msg.type === 'kicked') showError('Ведущий исключил вас из лобби');
         },
@@ -143,6 +149,7 @@
         if (atBottom) chat.scrollTop = chat.scrollHeight;
 
         $('[data-started]').hidden = !state.started;
+        if (state.roundId) $('[data-started] a').href = ctx + '/studio/' + state.roundId;
     }
 
     function pill(text, cls) {

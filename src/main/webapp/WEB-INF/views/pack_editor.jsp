@@ -2,7 +2,7 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <c:set var="pageTitle" value="Разметка реплик"/>
 <c:set var="nav" value="newpack"/>
-<c:set var="pageScripts" value="waveform,pack-editor"/>
+<c:set var="pageScripts" value="player,waveform,pack-editor"/>
 <%@ include file="/WEB-INF/views/common/header.jsp" %>
 
 <%-- Вопрос экрана: «Кто, когда и что говорит в этой сцене?» — редактор разметки пака (день 12).

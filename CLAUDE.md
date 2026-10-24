@@ -12,7 +12,7 @@ Java 17 (сервлеты + JSP + JSTL, пакет `javax.*`), Maven (war → `t
 - `database/setup.sql` — пересоздаёт базу с тестовыми данными; `database/migrations/` — изменения схемы для уже развёрнутой базы.
 - `src/main/java/com/voicelab/` — `models`, `dao` (только PreparedStatement), `util`, `filters`, `controllers`.
 - `src/main/webapp/` — `WEB-INF/views/*.jsp` (общие `common/header.jsp`, `footer.jsp`), `css/style.css`, `js/`, `img/icons.svg`.
-- Проверочные страницы `/test/users`, `/test/rooms`, `/test/auth`, `/test/roomcontroller`, `/test/profile`, `/test/dashboard`, `/test/packs`, `/test/packcreator`, `/test/editor`, `/test/lobby` — по одной на день, ссылки на стартовой.
+- Проверочные страницы `/test/users`, `/test/rooms`, `/test/auth`, `/test/roomcontroller`, `/test/profile`, `/test/dashboard`, `/test/packs`, `/test/packcreator`, `/test/editor`, `/test/lobby`, `/test/studio` — по одной на день, ссылки на стартовой.
 - `tools/report/` — сценарии отчётов `dayNN.mjs` (скриншоты Playwright + docx по образцу ПР 13); перед запуском `node tools/report/serve.mjs`.
 - `.claude/skills/` — навыки проекта: `design-taste-frontend` (taste-skill), `web-design-guidelines`, `playwright-cli`.
 - `.mcp.json` — MCP-сервер Context7 (свежая документация библиотек; ключ API необязателен).
@@ -27,7 +27,8 @@ Java 17 (сервлеты + JSP + JSTL, пакет `javax.*`), Maven (war → `t
 - День 11 сделан (ПР 18): мастер /packs/new (файл MP4/WebM до 100 МБ или YouTube, обрезка до 2 мин, кадр-превью, фоновая дорожка), UploadServlet (сигнатуры), MediaServlet (Range), черновик и его удаление с файлами. Загрузки — в `C:dev	omcat9oicelab-uploads` (или `uploads.dir` в `conf/voicelab.properties` Tomcat). Пример видео для отчётов: `C:devsamplessintel_trailer-480p.mp4` (download.blender.org). Проверок всего 176.
 - День 12 сделан (ПР 19): редактор /packs/edit (волна decodeAudioData, автопоиск речи, блоки реплик, персонажи до 8, предпросмотр с суфлёром), автосохранение JSON /packs/markup, публикация с отметкой о правах (rights_confirmed, published_at; миграция day12_publish.sql). Проверок всего 195.
 - День 13 сделан (ПР 20): лобби /lobby/new, /lobby/{код} (комната = лобби), WebSocket /ws/lobby/{код} (LobbyWebSocket, пакет lobby: LobbyManager, LobbyState — в памяти; место 60 с, до 8 игроков, гость — зритель), ws-client.js с переподключением; таймера и числа раундов нет (миграция day13_lobby.sql удаляет round_seconds/round_count). Проверок всего 222.
-- Следующий шаг: день 14 (студия записи: плеер и суфлёр); на каждый день — отчёт в `отчеты/`.
+- День 14 сделан (ПР 21): «Начать» в лобби создаёт раунд (LobbyManager.start, роли — Round.assignRoles: персонажи по очереди игрокам по ID), студия /studio/{раунд} (StudioController; player.js — общий плеер видео/YouTube, им же пользуется редактор; prompter.js — отсчёт 3-2-1 и караоке; timeline.js), сценарий /api/packs/{id}/script. «По ролям»: игроков не больше персонажей. Проверок всего 238.
+- Следующий шаг: день 15 (запись реплик в браузере, без таймера раунда); на каждый день — отчёт в `отчеты/`.
 
 ## Решения по продукту
 - Выбора роли при регистрации нет (с 21.10.2026): каждый новый пользователь — MAIN_USER, может загружать своё видео, создавать паки и лобби. GUEST и ADMIN назначает только администратор; Viewer_01 — тестовый гость.

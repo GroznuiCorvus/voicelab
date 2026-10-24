@@ -25,6 +25,7 @@ import javax.servlet.http.HttpServletResponse;
 /**
  * Каталог паков для главной страницы (день 9), с 10-го дня — из базы данных через PackDAO.
  *   GET  /api/packs?tab=all|mine|subs|dubs&q=&characters=1|2|3&sort=popular|new — список и счётчики вкладок (JSON)
+ *   GET  /api/packs/{id}/script    — сценарий пака для студии записи: видео, персонажи и реплики одним запросом (день 14)
  *   POST /api/packs/{id}/subscribe — подписаться на пак или отписаться (таблица pack_subscriptions)
  *   POST /api/packs/{id}/like      — поставить или снять лайк (pack_likes)
  *   POST /api/packs/{id}/report    — пожаловаться на пак: reason=COPYRIGHT|OFFENSIVE|BROKEN|OTHER, comment (pack_reports)
@@ -34,6 +35,7 @@ import javax.servlet.http.HttpServletResponse;
 public class PackApiServlet extends HttpServlet {
 
     private static final Pattern ACTION = Pattern.compile("^/(\\d{1,9})/(subscribe|like|report)$");
+    private static final Pattern SCRIPT = Pattern.compile("^/(\\d{1,9})/script$");
     private static final int COMMENT_MAX = 500;
 
     private final PackDAO packDAO = new PackDAO();
@@ -89,7 +91,12 @@ public class PackApiServlet extends HttpServlet {
         User user = AuthController.currentUser(req);
         Query query = new Query(req);
         String ctx = req.getContextPath();
+        Matcher script = SCRIPT.matcher(req.getPathInfo() == null ? "" : req.getPathInfo());
         try {
+            if (script.matches()) {
+                script(resp, ctx, user, Integer.parseInt(script.group(1)));
+                return;
+            }
             List<Pack> packs = find(packDAO, query, query.tab, user);
             String items = packs.stream().map(p -> "{"
                     + "\"id\":" + p.getId()
@@ -116,6 +123,34 @@ public class PackApiServlet extends HttpServlet {
         } catch (SQLException e) {
             throw new ServletException("Ошибка базы данных при загрузке каталога", e);
         }
+    }
+
+    // ======================== GET /api/packs/{id}/script — сценарий для студии ========================
+
+    /**
+     * Всё, что нужно студии: источник видео и фрагмент, фоновая дорожка, персонажи с цветами и реплики с тайм-кодами
+     * (секунды от начала фрагмента). Реплика ссылается на персонажа по его ID.
+     */
+    private void script(HttpServletResponse resp, String ctx, User user, int id) throws SQLException, IOException {
+        Optional<Pack> found = visible(packDAO, id, user);
+        if (!found.isPresent()) {
+            error(resp, HttpServletResponse.SC_NOT_FOUND, "Пак не найден");
+            return;
+        }
+        Pack p = found.get();
+        String characters = p.getCharacters().stream().map(c -> "{\"id\":" + c.getId()
+                + ",\"name\":" + JsonUtil.quote(c.getName()) + ",\"color\":" + JsonUtil.quote(c.getColor()) + "}")
+                .collect(Collectors.joining(","));
+        String lines = p.getLines().stream().map(l -> "{\"id\":" + l.getId() + ",\"character\":" + l.getCharacterId()
+                + ",\"start\":" + l.getStartTime() + ",\"end\":" + l.getEndTime() + ",\"text\":" + JsonUtil.quote(l.getText()) + "}")
+                .collect(Collectors.joining(","));
+        json(resp, "{\"id\":" + p.getId() + ",\"title\":" + JsonUtil.quote(p.getTitle()) + ",\"film\":" + JsonUtil.quote(p.getFilm())
+                + ",\"source\":\"" + p.getSourceType() + "\""
+                + ",\"video\":" + JsonUtil.quote(p.isYoutube() ? p.getVideoUrl() : ctx + p.getVideoUrl())
+                + ",\"background\":" + JsonUtil.quote(p.getBackgroundUrl() == null ? null : ctx + p.getBackgroundUrl())
+                + ",\"poster\":" + JsonUtil.quote(media(ctx, p.getPosterUrl()))
+                + ",\"clipStart\":" + p.getClipStart() + ",\"clipEnd\":" + p.getClipEnd()
+                + ",\"characters\":[" + characters + "],\"lines\":[" + lines + "]}");
     }
 
     // ======================== POST — подписка, лайк, жалоба ========================
