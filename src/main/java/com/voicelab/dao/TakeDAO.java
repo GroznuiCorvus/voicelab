@@ -20,16 +20,16 @@ import java.util.Optional;
 public class TakeDAO {
 
     private static final String SELECT =
-            "SELECT id, round_id, user_id, line_id, file_url, effect, duration_ms, created_at FROM takes ";
+            "SELECT id, round_id, user_id, line_id, file_url, effect, duration_ms, offset_ms, created_at FROM takes ";
 
     /**
      * Сохраняет дубль. Если игрок уже записывал эту реплику в раунде — заменяет файл, эффект и длительность,
      * ID дубля остаётся прежним. @return ID дубля
      */
     public int save(Take take) throws SQLException {
-        String sql = "INSERT INTO takes (round_id, user_id, line_id, file_url, effect, duration_ms) "
-                + "VALUES (?, ?, ?, ?, ?, ?) AS new ON DUPLICATE KEY UPDATE "
-                + "file_url = new.file_url, effect = new.effect, duration_ms = new.duration_ms, "
+        String sql = "INSERT INTO takes (round_id, user_id, line_id, file_url, effect, duration_ms, offset_ms) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?) AS new ON DUPLICATE KEY UPDATE "
+                + "file_url = new.file_url, effect = new.effect, duration_ms = new.duration_ms, offset_ms = new.offset_ms, "
                 + "created_at = CURRENT_TIMESTAMP, id = LAST_INSERT_ID(takes.id)";
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
@@ -39,6 +39,7 @@ public class TakeDAO {
             ps.setString(4, take.getFileUrl());
             ps.setString(5, take.getEffect().name());
             ps.setInt(6, take.getDurationMs());
+            ps.setInt(7, take.getOffsetMs());
             ps.executeUpdate();
             try (ResultSet keys = ps.getGeneratedKeys()) {
                 if (keys.next()) {
@@ -64,6 +65,20 @@ public class TakeDAO {
         return findMany(SELECT + "WHERE round_id = ? AND user_id = ? ORDER BY line_id", roundId, userId);
     }
 
+    /** Файлы всех дублей пака (по всем раундам) — удалить с диска вместе с паком: каскад в базе файлы не трогает. */
+    public List<String> findFilesByPack(int packId) throws SQLException {
+        List<String> files = new ArrayList<>();
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(
+                     "SELECT t.file_url FROM takes t JOIN rounds r ON r.id = t.round_id WHERE r.pack_id = ?")) {
+            ps.setInt(1, packId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) files.add(rs.getString(1));
+            }
+        }
+        return files;
+    }
+
     public boolean delete(int takeId) throws SQLException {
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement("DELETE FROM takes WHERE id = ?")) {
@@ -85,6 +100,7 @@ public class TakeDAO {
                             rs.getString("file_url"), rs.getInt("duration_ms"));
                     t.setId(rs.getInt("id"));
                     t.setEffect(Take.Effect.valueOf(rs.getString("effect")));
+                    t.setOffsetMs(rs.getInt("offset_ms"));
                     Timestamp created = rs.getTimestamp("created_at");
                     t.setCreatedAt(created != null ? created.toLocalDateTime() : null);
                     result.add(t);

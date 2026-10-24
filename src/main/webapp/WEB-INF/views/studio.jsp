@@ -2,12 +2,12 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <c:set var="pageTitle" value="Студия записи"/>
 <c:set var="nav" value="home"/>
-<c:set var="pageScripts" value="player,prompter,timeline,studio"/>
+<c:set var="pageScripts" value="player,prompter,timeline,noise-gate,recorder,latency,studio"/>
 <%@ include file="/WEB-INF/views/common/header.jsp" %>
 
 <%-- Вопрос экрана: «Когда и что мне говорить?» — студия записи (день 14).
      Плеер играет только сцену пака, суфлёр показывает реплики вовремя, на своих репликах оригинал приглушается.
-     Сценарий пака studio.js загружает запросом /api/packs/{id}/script. Сама запись голоса — 15-й день. --%>
+     Сценарий пака studio.js загружает запросом /api/packs/{id}/script. Запись реплик (день 15): recorder.js, дубли — POST /api/takes. --%>
 <div class="studio" data-studio data-ctx="${ctx}">
     <div class="title-row">
         <div>
@@ -19,6 +19,8 @@
             <a class="btn btn-ghost" href="${ctx}/lobby/${room.joinCode}">В лобби</a>
         </div>
     </div>
+
+    <div class="notice notice-success" data-done-banner hidden>Все игроки записали свои реплики — запись закончена. Просмотр версий и голосование появятся на 17-й день.</div>
 
     <div class="grid">
         <section class="panel span-8" aria-labelledby="stage-title">
@@ -45,15 +47,39 @@
                 <button type="button" class="btn btn-primary" data-play><svg class="icon" aria-hidden="true"><use href="${icons}#i-play"/></svg><span>Играть сцену</span></button>
                 <button type="button" class="btn" data-prev>← Моя реплика</button>
                 <button type="button" class="btn" data-next>Моя реплика →</button>
-                <button type="button" class="btn" disabled aria-describedby="rec-hint">Записать</button>
-                <span class="hint" id="rec-hint">Запись голоса появится на 15-й день. Пробел — пауза.</span>
+                <button type="button" class="btn btn-record" data-record><span class="rec-dot" aria-hidden="true"></span><span>Записать реплику</span></button>
             </div>
+            <p class="record-status" data-record-status role="status"></p>
+            <div class="review-row" data-review hidden>
+                <button type="button" class="btn" data-listen>Прослушать дубль</button>
+                <button type="button" class="btn" data-rerecord>Перезаписать</button>
+                <button type="button" class="btn btn-primary" data-next-line>Дальше</button>
+                <span class="hint" data-take-hint></span>
+            </div>
+            <p class="hint">R — записать выбранную реплику, пробел — пауза. Наденьте наушники: иначе микрофон запишет и звук фильма.</p>
         </section>
 
-        <section class="panel span-4" aria-labelledby="players-title">
+        <div class="span-4 side-stack">
+        <section class="panel" aria-labelledby="players-title">
             <header><h2 id="players-title">Игроки</h2><span class="meta" data-done-count></span></header>
             <ul class="studio-players" data-players></ul>
         </section>
+
+        <section class="panel" aria-labelledby="mic-title" data-mic-panel>
+            <header><h2 id="mic-title">Микрофон</h2><span class="meta" data-latency-value></span></header>
+            <div class="field">
+                <label for="mic-device">Устройство</label>
+                <select id="mic-device" data-mic-device><option value="">Микрофон по умолчанию</option></select>
+            </div>
+            <div class="mic-meter" aria-hidden="true"><span data-mic-level></span></div>
+            <p class="hint" data-mic-hint>Микрофон включится при первой записи</p>
+            <label class="check"><input type="checkbox" data-gate checked>Шумоподавление между фразами</label>
+            <div class="form-actions">
+                <button type="button" class="btn btn-sm" data-calibrate>Калибровка задержки</button>
+            </div>
+            <p class="hint" data-calibrate-status></p>
+        </section>
+        </div>
 
         <section class="panel span-12" aria-labelledby="timeline-title">
             <header><h2 id="timeline-title">Мои реплики</h2><span class="meta" data-timeline-meta></span></header>

@@ -20,6 +20,7 @@ public class Take {
     private String fileUrl;
     private Effect effect = Effect.NONE;
     private int durationMs;
+    private int offsetMs;      // запись начинается раньше реплики: столько мс до её начала (день 15)
     private LocalDateTime createdAt;
 
     public Take() {
@@ -53,6 +54,9 @@ public class Take {
 
     public int getDurationMs() { return durationMs; }
     public void setDurationMs(int durationMs) { this.durationMs = durationMs; }
+
+    public int getOffsetMs() { return offsetMs; }
+    public void setOffsetMs(int offsetMs) { this.offsetMs = offsetMs; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

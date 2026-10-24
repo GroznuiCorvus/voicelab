@@ -22,7 +22,7 @@ import java.util.Optional;
 public class UserDAO {
 
     private static final String COLUMNS =
-            "id, username, email, password_hash, role_type, bio, created_at, avatar, player_color";
+            "id, username, email, password_hash, role_type, bio, created_at, avatar, player_color, latency_ms";
 
     // ======================== CREATE ========================
 
@@ -140,6 +140,16 @@ public class UserDAO {
         }
     }
 
+    /** Задержка микрофона по калибровке в студии (день 15); учитывается при сведении дублей. */
+    public boolean updateLatency(int userId, int latencyMs) throws SQLException {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement("UPDATE users SET latency_ms = ? WHERE id = ?")) {
+            ps.setInt(1, latencyMs);
+            ps.setInt(2, userId);
+            return ps.executeUpdate() == 1;
+        }
+    }
+
     /** Профиль игрока (день 8): аватар, цвет и описание «о себе». */
     public boolean updateProfile(int userId, String avatar, String playerColor, String bio) throws SQLException {
         String sql = "UPDATE users SET avatar = ?, player_color = ?, bio = ? WHERE id = ?";
@@ -220,6 +230,7 @@ public class UserDAO {
         );
         user.setAvatar(rs.getString("avatar"));
         user.setPlayerColor(rs.getString("player_color"));
+        user.setLatencyMs((Integer) rs.getObject("latency_ms"));
         return user;
     }
 }

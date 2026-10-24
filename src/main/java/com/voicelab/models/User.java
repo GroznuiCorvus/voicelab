@@ -30,6 +30,7 @@ public class User implements Serializable {
     private LocalDateTime createdAt;   // Дата создания учётной записи
     private String avatar = ProfileOptions.DEFAULT_AVATAR;      // Ключ аватара (день 8)
     private String playerColor = ProfileOptions.DEFAULT_COLOR;  // Цвет игрока #rrggbb (день 8)
+    private Integer latencyMs;                                  // Задержка микрофона, мс; null — не калибровали (день 15)
 
     public User() {
         this.roleType = Role.GUEST;
@@ -125,6 +126,8 @@ public class User implements Serializable {
     public void setAvatar(String avatar) { this.avatar = avatar; }
 
     public String getPlayerColor() { return playerColor; }
+    public Integer getLatencyMs() { return latencyMs; }
+    public void setLatencyMs(Integer latencyMs) { this.latencyMs = latencyMs; }
     public void setPlayerColor(String playerColor) { this.playerColor = playerColor; }
 
     @Override

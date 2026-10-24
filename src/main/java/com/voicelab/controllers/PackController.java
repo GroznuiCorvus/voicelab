@@ -56,6 +56,7 @@ public class PackController extends HttpServlet {
     static final int MIN_CLIP_SEC = 5;
 
     private final PackDAO packDAO = new PackDAO();
+    private final com.voicelab.dao.TakeDAO takeDAO = new com.voicelab.dao.TakeDAO();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -206,9 +207,13 @@ public class PackController extends HttpServlet {
             resp.sendError(HttpServletResponse.SC_FORBIDDEN, "Удалить можно только свой черновик");
             return;
         }
+        List<String> files = new java.util.ArrayList<>(takeDAO.findFilesByPack(p.getId()));   // дубли раундов этого пака
+        files.add(p.getVideoUrl());
+        files.add(p.getOwnPosterUrl());
+        files.add(p.getBackgroundUrl());
         packDAO.delete(p.getId());
-        // Сначала запись в базе (каскадно — персонажи, реплики, раунды), потом файлы
-        for (String url : new String[]{p.getVideoUrl(), p.getOwnPosterUrl(), p.getBackgroundUrl()}) {
+        // Сначала запись в базе (каскадно — персонажи, реплики, раунды, дубли), потом файлы
+        for (String url : files) {
             try {
                 UploadStorage.delete(url);
             } catch (IOException e) {

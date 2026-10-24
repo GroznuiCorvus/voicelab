@@ -40,6 +40,7 @@
             <a class="row" href="${ctx}/test/editor"><span class="grow"><b>День 12</b><span class="sub">Разметка реплик и публикация пака</span></span><span class="muted num">19 проверок</span></a>
             <a class="row" href="${ctx}/test/lobby"><span class="grow"><b>День 13</b><span class="sub">Лобби по коду и WebSocket</span></span><span class="muted num">27 проверок</span></a>
             <a class="row" href="${ctx}/test/studio"><span class="grow"><b>День 14</b><span class="sub">Студия записи: сценарий, роли, суфлёр</span></span><span class="muted num">16 проверок</span></a>
+            <a class="row" href="${ctx}/test/takes"><span class="grow"><b>День 15</b><span class="sub">Запись реплик: дубли, перезапись, конец записи</span></span><span class="muted num">20 проверок</span></a>
         </div>
     </section>
 </div>

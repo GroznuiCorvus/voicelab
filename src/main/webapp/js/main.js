@@ -48,7 +48,8 @@
     }
 
     // Сообщения об успехе плавно скрываются через 4 секунды
-    document.querySelectorAll('.notice-success').forEach(function (notice) {
+    // Только видимые при загрузке: скрытые блоки (конец записи в студии, «Игра началась» в лобби) показывает и прячет скрипт страницы
+    document.querySelectorAll('.notice-success:not([hidden])').forEach(function (notice) {
         setTimeout(function () {
             notice.classList.add('is-hiding');
             setTimeout(function () { notice.remove(); }, 400);

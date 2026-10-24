@@ -19,7 +19,9 @@ CREATE TABLE users (
     bio           VARCHAR(300) NULL,                        -- Описание «о себе»
     created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, -- Дата создания
     avatar        VARCHAR(20)  NOT NULL DEFAULT 'mic',      -- Аватар: ключ иконки (день 8)
-    player_color  CHAR(7)      NOT NULL DEFAULT '#5b9dff'   -- Цвет игрока в студии (день 8)
+    player_color  CHAR(7)      NOT NULL DEFAULT '#5b9dff',  -- Цвет игрока в студии (день 8)
+    latency_ms    SMALLINT     NULL,                        -- Задержка микрофона по калибровке, мс (день 15)
+    CHECK (latency_ms BETWEEN 0 AND 1000)
 );
 
 -- 3. Таблица 1.2 «Комнаты» (rooms)
@@ -173,6 +175,7 @@ CREATE TABLE takes (
     file_url    VARCHAR(500) NOT NULL,                      -- Файл записи
     effect      ENUM('NONE', 'CHIPMUNK', 'GIANT', 'ROBOT', 'ECHO', 'RADIO') NOT NULL DEFAULT 'NONE', -- Эффект голоса
     duration_ms INT UNSIGNED NOT NULL,                      -- Длительность записи, мс
+    offset_ms   SMALLINT UNSIGNED NOT NULL DEFAULT 0,       -- Сколько мс записи идёт до начала реплики (день 15)
     created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, -- Время записи
     FOREIGN KEY (round_id) REFERENCES rounds(id) ON DELETE CASCADE,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,

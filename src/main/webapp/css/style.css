@@ -695,3 +695,20 @@ div.studio-video iframe { width: 100%; height: 100%; border: 0; border-radius: v
     .prompter-now { font-size: 20px; line-height: 28px; }
     .countdown { font-size: 64px; }
 }
+
+/* ---------- Запись реплик (день 15) ---------- */
+.side-stack { display: grid; gap: var(--gap); align-content: start; }
+.btn-record { color: var(--negative); border-color: color-mix(in srgb, var(--negative) 60%, transparent); }
+.btn-record .rec-dot { animation: none; }
+.studio.is-recording .btn-record { background: var(--negative); color: #fff; border-color: transparent; }
+.studio.is-recording .btn-record .rec-dot { animation: rec-pulse 1.6s ease-in-out infinite; }
+.studio.is-recording .studio-video { outline: 3px solid var(--negative); outline-offset: 2px; }
+.record-status { margin-top: 12px; color: var(--muted); }
+.record-status:empty { display: none; }
+.record-status.is-error, .review-row .is-error { color: var(--negative); }
+.review-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
+.review-row[hidden] { display: none; }
+.my-lines li.is-selected { background: color-mix(in srgb, var(--player) 14%, transparent); }
+@media (prefers-reduced-motion: reduce) {
+    .studio.is-recording .btn-record .rec-dot { animation: none; }
+}

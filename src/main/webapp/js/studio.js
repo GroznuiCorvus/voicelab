@@ -1,8 +1,10 @@
 /*
- * VoiceLab — студия записи (день 14): связывает плеер (player.js), суфлёр (prompter.js) и таймлайн (timeline.js).
- * Сценарий пака загружается одним запросом /api/packs/{id}/script. На своих репликах оригинал плавно
- * приглушается до 10 % (или звучит фоновая дорожка), после реплики громкость возвращается.
- * Видео играет только сцену пака и останавливается в её конце.
+ * VoiceLab — студия записи: плеер (player.js), суфлёр (prompter.js), таймлайн (timeline.js) — день 14;
+ * запись реплик (recorder.js, noise-gate.js, latency.js) — день 15.
+ * Сценарий пака загружается одним запросом /api/packs/{id}/script. На своих репликах оригинал плавно приглушается.
+ * Запись реплики: видео ставится за 1,5 с до неё, идёт отсчёт, запись — от 0,3 с до начала реплики до 0,3 с после конца;
+ * дубль отправляется на /api/takes, сразу проигрывается поверх видео, его можно перезаписать.
+ * Таймера нет: раз в 3 с студия спрашивает /api/rounds/{id}, и когда все записали свои реплики, запись закрывается.
  */
 (function () {
     'use strict';
@@ -12,7 +14,9 @@
     var ctx = root.getAttribute('data-ctx') || '';
     var data = JSON.parse(document.getElementById('studio-data').textContent);
     var $ = function (sel) { return root.querySelector(sel); };
-    var PREROLL = 1.5;    // к реплике — с запасом 1,5 с, чтобы успеть вступить (так же будет ставиться запись в день 15)
+    var PREROLL = 1.5;    // видео ставится за 1,5 с до реплики, чтобы успеть вступить
+    var LEAD = 0.3;       // запись начинается за 0,3 с до реплики и идёт 0,3 с после конца
+    var POLL_MS = 3000;
 
     function fmt(sec) {
         var m = Math.floor(sec / 60), s = Math.max(0, sec - m * 60);
@@ -28,6 +32,10 @@
         var chars = {};
         script.characters.forEach(function (c) { chars[c.id] = c; });
         var mine = data.mine;
+        var phase = data.phase;
+        var task = null;        // запись или прослушивание, которое сейчас идёт
+        var selected = null;    // реплика, которую запишет кнопка «Записать»
+        var lastTake = {};      // ID реплики → { url, offsetMs } последнего дубля этой сессии
 
         var player = VLPlayer({
             video: $('[data-video]'),
@@ -43,46 +51,264 @@
         }, script, mine, data.myColor);
         var myLines = prompter.lines.filter(prompter.isMine);
         var timeline = VLTimeline($('[data-timeline]'), script, length, mine, data.recorded, function (line) {
+            if (task) return;
             player.pause();
             player.seek(Math.max(0, line.start - PREROLL));
+            if (prompter.isMine(line)) select(line);
         });
 
-        // ===== Роли, список своих реплик, игроки =====
+        // ===== Роли, список своих реплик =====
         $('[data-my-roles]').textContent = data.role === 'SPECTATOR' ? 'вы зритель'
             : 'ваши роли: ' + mine.map(function (id) { return chars[id].name; }).join(', ');
         var list = $('[data-my-lines]');
-        myLines.forEach(function (l) {
-            var li = document.createElement('li');
-            li.style.setProperty('--player', chars[l.character].color);
-            li.innerHTML = '<span class="num"></span><span class="char-dot"></span><b></b><span class="grow"></span><span class="tag"></span>';
-            li.querySelector('.num').textContent = fmt(l.start);
-            li.querySelector('b').textContent = chars[l.character].name;
-            li.querySelector('.grow').textContent = l.text;
-            li.querySelector('.tag').textContent = timeline.isRecorded(l.id) ? 'записано' : 'не записано';
-            li.addEventListener('click', function () { player.pause(); player.seek(Math.max(0, l.start - PREROLL)); });
-            list.append(li);
-        });
-        $('[data-timeline-meta]').textContent = myLines.length
-            ? myLines.filter(function (l) { return timeline.isRecorded(l.id); }).length + ' из ' + myLines.length + ' записано'
-            : 'у зрителя реплик нет';
+        function renderLines() {
+            list.replaceChildren();
+            myLines.forEach(function (l, i) {
+                var li = document.createElement('li');
+                li.style.setProperty('--player', chars[l.character].color);
+                li.className = l === selected ? 'is-selected' : '';
+                li.innerHTML = '<span class="num"></span><span class="char-dot"></span><b></b><span class="grow"></span><span class="tag"></span>';
+                li.querySelector('.num').textContent = fmt(l.start);
+                li.querySelector('b').textContent = chars[l.character].name;
+                li.querySelector('.grow').textContent = l.text;
+                li.querySelector('.tag').textContent = timeline.isRecorded(l.id) ? 'записано' : 'не записано';
+                li.addEventListener('click', function () {
+                    if (task) return;
+                    select(l);
+                    player.pause();
+                    player.seek(Math.max(0, l.start - PREROLL));
+                });
+                list.append(li);
+            });
+            var done = myLines.filter(function (l) { return timeline.isRecorded(l.id); }).length;
+            $('[data-timeline-meta]').textContent = myLines.length ? done + ' из ' + myLines.length + ' записано' : 'у зрителя реплик нет';
+        }
 
-        var players = $('[data-players]');
-        data.players.forEach(function (p) {
-            var li = document.createElement('li');
-            li.innerHTML = '<span class="avatar"><svg aria-hidden="true"><use href="' + ctx + '/img/icons.svg#av-' + p.avatar + '"/></svg></span>'
-                + '<span class="grow"><b></b><small></small></span><span class="pill"></span>';
-            li.querySelector('.avatar').style.setProperty('--player', p.color);
-            li.querySelector('b').textContent = p.name + (p.id === data.me ? ' (вы)' : '');
-            li.querySelector('small').textContent = data.mode === 'PARALLEL' ? 'вся сцена'
-                : p.characters.map(function (id) { return chars[id].name; }).join(', ');
-            var done = p.lines > 0 && p.recorded >= p.lines;
-            var pill = li.querySelector('.pill');
-            pill.textContent = done ? 'готово' : 'записывает · ' + p.recorded + '/' + p.lines;
-            if (done) pill.classList.add('pill-positive');
-            players.append(li);
+        function select(line) {
+            selected = line;
+            renderLines();
+            var i = myLines.indexOf(line);
+            $('[data-record-status]').textContent = line ? 'Реплика ' + (i + 1) + ' из ' + myLines.length + ': «' + line.text + '»' : '';
+            $('[data-record-status]').classList.remove('is-error');
+        }
+
+        /** Следующая незаписанная своя реплика после текущей (или первая незаписанная). */
+        function nextUnrecorded(after) {
+            var from = after ? myLines.indexOf(after) + 1 : 0;
+            var rest = myLines.slice(from).concat(myLines.slice(0, from));
+            return rest.filter(function (l) { return !timeline.isRecorded(l.id); })[0] || null;
+        }
+
+        // ===== Игроки: отметки «записывает / готово» обновляются опросом сервера =====
+        var playersEl = $('[data-players]');
+        function renderPlayers(progress) {
+            playersEl.replaceChildren();
+            data.players.forEach(function (p) {
+                var prog = (progress || []).filter(function (x) { return x.id === p.id; })[0] || p;
+                var li = document.createElement('li');
+                li.innerHTML = '<span class="avatar"><svg aria-hidden="true"><use href="' + ctx + '/img/icons.svg#av-' + p.avatar + '"/></svg></span>'
+                    + '<span class="grow"><b></b><small></small></span><span class="pill"></span>';
+                li.querySelector('.avatar').style.setProperty('--player', p.color);
+                li.querySelector('b').textContent = p.name + (p.id === data.me ? ' (вы)' : '');
+                li.querySelector('small').textContent = data.mode === 'PARALLEL' ? 'вся сцена'
+                    : p.characters.map(function (id) { return chars[id].name; }).join(', ');
+                var done = prog.lines > 0 && prog.recorded >= prog.lines;
+                var pill = li.querySelector('.pill');
+                pill.textContent = done ? 'готово' : 'записывает · ' + prog.recorded + '/' + prog.lines;
+                if (done) pill.classList.add('pill-positive');
+                playersEl.append(li);
+            });
+            var all = (progress || data.players);
+            $('[data-done-count]').textContent = all.filter(function (p) { return p.lines > 0 && p.recorded >= p.lines; }).length
+                + ' из ' + all.length + ' готовы';
+        }
+
+        function poll() {
+            fetch(ctx + '/api/rounds/' + data.roundId, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (p) {
+                    if (!p) return;
+                    renderPlayers(p.players);
+                    setPhase(p.phase);
+                })
+                .catch(function () { /* нет связи — спросим в следующий раз */ });
+        }
+
+        function setPhase(p) {
+            phase = p;
+            var closed = phase !== 'RECORDING';
+            $('[data-done-banner]').hidden = !closed;
+            var rec = $('[data-record]');
+            rec.disabled = closed || data.role !== 'PLAYER' || !!task;
+            $('[data-rerecord]').disabled = closed;
+        }
+
+        // ===== Микрофон =====
+        var level = $('[data-mic-level]'), micHint = $('[data-mic-hint]');
+        var recorder = VLRecorder({
+            onLevel: function (db, peak) {
+                var pct = Math.max(0, Math.min(100, (db + 60) / 60 * 100));
+                level.style.width = pct + '%';
+                level.classList.toggle('is-loud', peak >= 0.99);
+            }
         });
-        $('[data-done-count]').textContent = data.players.filter(function (p) { return p.lines > 0 && p.recorded >= p.lines; }).length
-            + ' из ' + data.players.length + ' готовы';
+
+        function openMic(deviceId) {
+            micHint.textContent = 'Запрашиваем доступ к микрофону…';
+            return recorder.open(deviceId).then(function () {
+                recorder.setGate($('[data-gate]').checked);
+                micHint.textContent = 'Микрофон включён';
+                return recorder.devices().then(function (devices) {
+                    var sel = $('[data-mic-device]'), current = sel.value;
+                    sel.replaceChildren();
+                    devices.forEach(function (d, i) { sel.add(new Option(d.label || 'Микрофон ' + (i + 1), d.deviceId)); });
+                    if (current) sel.value = current;
+                });
+            }).catch(function (err) {
+                micHint.textContent = 'Нет доступа к микрофону: разрешите его в браузере (' + err.name + ')';
+                throw err;
+            });
+        }
+        $('[data-mic-device]').addEventListener('change', function (e) { openMic(e.target.value); });
+        $('[data-gate]').addEventListener('change', function (e) { recorder.setGate(e.target.checked); });
+
+        function showLatency(ms) { $('[data-latency-value]').textContent = ms == null ? 'задержка не измерена' : 'задержка ' + ms + ' мс'; }
+        showLatency(data.latencyMs);
+        $('[data-calibrate]').addEventListener('click', function () {
+            var status = $('[data-calibrate-status]');
+            (recorder.isOpen() ? Promise.resolve() : openMic()).then(function () {
+                status.textContent = 'Слушайте сигналы и хлопните в ладоши на пятый — в ритм…';
+                return VLLatency.calibrate(recorder.context(), recorder.stream(), {
+                    onBeat: function (n) { status.textContent = n <= 4 ? 'Сигнал ' + n + ' из 4…' : 'Хлопок!'; }
+                });
+            }).then(function (ms) {
+                status.textContent = 'Задержка микрофона: ' + ms + ' мс — сохранена в профиле';
+                showLatency(ms);
+                return fetch(ctx + '/api/latency', { method: 'POST', credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'ms=' + ms });
+            }).catch(function (err) { status.textContent = err.message; });
+        });
+
+        // ===== Запись реплики =====
+        /** Ждёт, пока видео дойдёт до времени t; пауза (конец сцены) тоже завершает ожидание — но только после старта. */
+        function waitTime(t) {
+            var started = false;
+            return new Promise(function (resolve) {
+                (function check() {
+                    if (!player.paused()) started = true;
+                    if (player.time() >= t || (started && player.paused())) resolve();
+                    else requestAnimationFrame(check);
+                })();
+            });
+        }
+
+        function record(line) {
+            if (!line || task || phase !== 'RECORDING') return;
+            task = { kind: 'record', line: line };
+            setPhase(phase);
+            $('[data-review]').hidden = true;
+            var status = $('[data-record-status]');
+            status.classList.remove('is-error');
+            (recorder.isOpen() ? Promise.resolve() : openMic()).then(function () {
+                status.textContent = 'Приготовьтесь: «' + line.text + '»';
+                player.seek(Math.max(0, line.start - PREROLL));
+                player.play();
+                return waitTime(line.start - LEAD);
+            }).then(function () {
+                var startT = player.time();
+                recorder.start();
+                root.classList.add('is-recording');
+                status.textContent = 'Идёт запись…';
+                return waitTime(Math.min(length, line.end + LEAD)).then(function () {
+                    return recorder.stop().then(function (take) { take.startT = startT; return take; });
+                });
+            }).then(function (take) {
+                player.pause();
+                root.classList.remove('is-recording');
+                var offsetMs = Math.max(0, Math.round((line.start - take.startT) * 1000));
+                status.textContent = 'Отправка дубля…';
+                var form = new FormData();
+                form.append('roundId', data.roundId);
+                form.append('lineId', line.id);
+                form.append('durationMs', take.durationMs);
+                form.append('offsetMs', offsetMs);
+                form.append('file', take.blob, 'take.webm');
+                return fetch(ctx + '/api/takes', { method: 'POST', credentials: 'same-origin', body: form })
+                    .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); })
+                    .then(function (res) {
+                        if (!res.ok) throw new Error(res.body.error || 'сервер не принял дубль');
+                        lastTake[line.id] = { url: res.body.url, offsetMs: offsetMs };
+                        timeline.markRecorded(line.id);
+                        renderLines();
+                        var hint = VLRecorder.hint(take.peak);
+                        $('[data-take-hint]').textContent = hint.text;
+                        $('[data-take-hint]').classList.toggle('is-error', hint.level === 'bad');
+                        status.textContent = (res.body.replaced ? 'Дубль перезаписан' : 'Дубль записан') + ': реплика '
+                            + (myLines.indexOf(line) + 1) + ' из ' + myLines.length + ', записано ' + res.body.recorded + ' из ' + res.body.total;
+                        $('[data-review]').hidden = false;
+                        task = null;
+                        if (res.body.allDone) setPhase('REVIEW');
+                        listen(line);            // сразу проиграть дубль поверх видео
+                        poll();
+                    });
+            }).catch(function (err) {
+                root.classList.remove('is-recording');
+                if (recorder.recording()) recorder.stop();
+                player.pause();
+                task = null;
+                status.textContent = 'Дубль не записан: ' + err.message;
+                status.classList.add('is-error');
+                setPhase(phase);
+            });
+        }
+
+        /** Прослушать дубль: видео с 0,5 с до реплики, дубль звучит поверх приглушённого оригинала. */
+        function listen(line) {
+            var take = lastTake[line.id];
+            if (!take || task) return;
+            task = { kind: 'listen', line: line };
+            setPhase(phase);
+            var audio = new Audio(take.url);
+            var from = Math.max(0, line.start - 0.5);
+            player.seek(from);
+            player.play();
+            var begin = line.start - take.offsetMs / 1000;   // где в видео начинается дубль
+            waitTime(begin).then(function () {
+                audio.currentTime = Math.max(0, player.time() - begin);
+                return audio.play().catch(function () {});
+            }).then(function () { return waitTime(Math.min(length, line.end + 0.5)); })
+                .then(function () { audio.pause(); player.pause(); task = null; setPhase(phase); });
+        }
+
+        $('[data-record]').addEventListener('click', function () { record(selected || nextUnrecorded()); });
+        $('[data-rerecord]').addEventListener('click', function () { record(selected); });
+        $('[data-listen]').addEventListener('click', function () { if (selected) listen(selected); });
+        $('[data-next-line]').addEventListener('click', function () {
+            var next = nextUnrecorded(selected);
+            $('[data-review]').hidden = true;
+            select(next);
+            if (next) { player.pause(); player.seek(Math.max(0, next.start - PREROLL)); }
+            else $('[data-record-status]').textContent = 'Все ваши реплики записаны. Ждём остальных игроков.';
+        });
+
+        // ===== Управление плеером =====
+        function playLabel() { $('[data-play] span').textContent = player.paused() ? 'Играть сцену' : 'Пауза'; }
+        function toggle() { if (task) return; if (player.paused()) player.play(); else player.pause(); }
+        function jump(dir) {
+            if (task) return;
+            var t = player.time() + PREROLL;
+            var target = dir > 0 ? myLines.filter(function (l) { return l.start > t + 0.05; })[0]
+                : myLines.filter(function (l) { return l.start < t - 0.05; }).pop();
+            if (target) { select(target); player.pause(); player.seek(Math.max(0, target.start - PREROLL)); }
+        }
+        $('[data-play]').addEventListener('click', toggle);
+        $('[data-prev]').addEventListener('click', function () { jump(-1); });
+        $('[data-next]').addEventListener('click', function () { jump(1); });
+        document.addEventListener('keydown', function (e) {
+            if (/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName)) return;
+            if (e.code === 'Space') { e.preventDefault(); toggle(); }
+            if (e.code === 'KeyR') { e.preventDefault(); record(selected || nextUnrecorded()); }
+        });
 
         var scale = $('[data-scale]'), step = length > 60 ? 10 : length > 20 ? 5 : 2;
         for (var t = 0; t <= length + 1e-9; t += step) {
@@ -92,26 +318,11 @@
             scale.append(s);
         }
 
-        // ===== Управление =====
-        function playLabel() { $('[data-play] span').textContent = player.paused() ? 'Играть сцену' : 'Пауза'; }
-        function toggle() { if (player.paused()) player.play(); else player.pause(); }
-        function jump(dir) {
-            var t = player.time() + PREROLL;
-            var target = dir > 0 ? myLines.filter(function (l) { return l.start > t + 0.05; })[0]
-                : myLines.filter(function (l) { return l.start < t - 0.05; }).pop();
-            if (target) { player.pause(); player.seek(Math.max(0, target.start - PREROLL)); }
-        }
-        $('[data-play]').addEventListener('click', toggle);
-        $('[data-prev]').addEventListener('click', function () { jump(-1); });
-        $('[data-next]').addEventListener('click', function () { jump(1); });
-        document.addEventListener('keydown', function (e) {
-            if (e.code === 'Space' && !/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName)) { e.preventDefault(); toggle(); }
-        });
-
         // ===== Каждый кадр: суфлёр, курсор, приглушение оригинала на своих репликах =====
         function tick() {
             var t = Math.max(0, Math.min(length, player.time()));
             var state = prompter.update(t);
+            if (task && task.kind === 'listen') $('[data-countdown]').hidden = true;   // при прослушивании отсчёт не нужен
             player.duck(state.mine);
             timeline.update(t);
             $('[data-clock]').textContent = fmt(t) + ' / ' + fmt(length);
@@ -119,6 +330,12 @@
             root.setAttribute('data-volume', player.volume().toFixed(2));   // для проверки приглушения
             requestAnimationFrame(tick);
         }
+
+        renderPlayers(null);
+        select(data.role === 'PLAYER' ? nextUnrecorded() : null);
+        setPhase(phase);
+        if (data.role !== 'PLAYER') $('[data-mic-panel]').hidden = true;
+        setInterval(poll, POLL_MS);
         requestAnimationFrame(tick);
     }
 })();
