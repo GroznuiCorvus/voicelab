@@ -14,6 +14,7 @@ import java.util.Map;
  * DAO для голосов (день 10): таблица votes.
  * За себя голосовать нельзя — это проверяется здесь и ещё раз в базе (CHECK voter_id <> target_id).
  * Голосовать можно только за игрока этого раунда; повторный голос меняет выбор (один голос за раунд).
+ * С 17-го дня голосуют и зрители лобби — кто может голосовать, проверяет RoundService; здесь — за кого.
  */
 public class VoteDAO {
 
@@ -26,15 +27,14 @@ public class VoteDAO {
             throw new IllegalArgumentException("За свою версию голосовать нельзя");
         }
         try (Connection con = DBConnection.getConnection()) {
-            // Голосуют и получают голоса только игроки этого раунда
+            // Голоса получают только игроки этого раунда (голосовать может и зритель лобби)
             try (PreparedStatement ps = con.prepareStatement(
-                    "SELECT COUNT(*) FROM round_players WHERE round_id = ? AND user_id IN (?, ?)")) {
+                    "SELECT COUNT(*) FROM round_players WHERE round_id = ? AND user_id = ?")) {
                 ps.setInt(1, vote.getRoundId());
-                ps.setInt(2, vote.getVoterId());
-                ps.setInt(3, vote.getTargetId());
+                ps.setInt(2, vote.getTargetId());
                 try (ResultSet rs = ps.executeQuery()) {
                     rs.next();
-                    if (rs.getInt(1) != 2) {
+                    if (rs.getInt(1) != 1) {
                         throw new IllegalArgumentException("Голосовать можно только за игрока этого раунда");
                     }
                 }

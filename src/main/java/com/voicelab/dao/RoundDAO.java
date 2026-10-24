@@ -92,6 +92,38 @@ public class RoundDAO {
         return players;
     }
 
+    /**
+     * Таблица лидеров лобби (день 17): сумма очков каждого игрока за раунды этой комнаты, дошедшие до итогов.
+     * @return ID игрока → [очки, раундов сыграно], от лидера
+     */
+    public Map<Integer, int[]> leaderboard(int roomId) throws SQLException {
+        Map<Integer, int[]> result = new LinkedHashMap<>();
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(
+                     "SELECT rp.user_id, SUM(rp.score) AS total, COUNT(*) AS rounds FROM round_players rp "
+                             + "JOIN rounds r ON r.id = rp.round_id WHERE r.room_id = ? AND r.phase IN ('RESULTS', 'FINISHED') "
+                             + "GROUP BY rp.user_id ORDER BY total DESC, rp.user_id")) {
+            ps.setInt(1, roomId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) result.put(rs.getInt("user_id"), new int[]{rs.getInt("total"), rs.getInt("rounds")});
+            }
+        }
+        return result;
+    }
+
+    /** Очки игрока за раунд (итоги). */
+    public Map<Integer, Integer> scores(int roundId) throws SQLException {
+        Map<Integer, Integer> result = new LinkedHashMap<>();
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement("SELECT user_id, score FROM round_players WHERE round_id = ?")) {
+            ps.setInt(1, roundId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) result.put(rs.getInt(1), rs.getInt(2));
+            }
+        }
+        return result;
+    }
+
     // ======================== UPDATE ========================
 
     /** Переход к следующей фазе; endsAt — необязательное время окончания фазы (null — фаза идёт, пока все не закончат). */

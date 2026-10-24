@@ -3,6 +3,7 @@ package com.voicelab.controllers;
 import com.voicelab.lobby.LobbyException;
 import com.voicelab.lobby.LobbyManager;
 import com.voicelab.lobby.LobbyState;
+import com.voicelab.lobby.RoundService;
 import com.voicelab.models.User;
 import com.voicelab.util.JsonUtil;
 import com.voicelab.util.LobbyCodeUtil;
@@ -30,6 +31,8 @@ import javax.websocket.server.ServerEndpointConfig;
  * Пользователь берётся из HttpSession при подключении — без входа подключиться нельзя.
  * Сообщения от страницы — JSON: {"type":"ready","ready":true}, {"type":"settings",...}, {"type":"kick","id":5},
  * {"type":"chat","text":"..."}, {"type":"leave"}, {"type":"start"}. Вход (join) происходит при подключении.
+ * Ход раунда (день 17, RoundService): {"type":"vote","version":1}, а у ведущего — {"type":"endRecording"},
+ * {"type":"nextVersion"}, {"type":"endVoting"}, {"type":"nextRound"}, {"type":"finishGame"}; сервер рассылает {"type":"round",...}.
  * После каждого изменения всем рассылается состояние лобби ({"type":"state",...}); ошибка — только автору ({"type":"error"}).
  * Коды закрытия: 4401 — нет входа, 4404 — лобби не найдено, 4409 — нельзя войти (заполнено, исключён), 4403 — исключён ведущим.
  */
@@ -73,6 +76,8 @@ public class LobbyWebSocket {
             session.getUserProperties().put("userId", user.getId());
             LobbyManager.get().register(state.getCode(), session);
             LobbyManager.get().broadcast(state);
+            // игра идёт (например, перезагрузили студию) — сразу текущая фаза раунда
+            if (state.getRoundId() > 0) LobbyManager.send(session, RoundService.get().stateFor(state.getRoundId(), user.getId()));
         } catch (LobbyException e) {
             LobbyManager.send(session, error(e.getMessage()));
             LobbyManager.close(session, 4409, e.getMessage());
@@ -122,6 +127,22 @@ public class LobbyWebSocket {
                 case "start":
                     LobbyManager.get().start(state, me);   // раунд в базе; страницы перейдут в студию
                     break;
+                case "vote":
+                    RoundService.get().vote(round(), me, intOf(m.get("version")));
+                    return;                                  // RoundService сам разослал состояние раунда
+                case "endRecording":
+                    RoundService.get().endRecording(round(), me);
+                    return;
+                case "nextVersion":
+                    RoundService.get().nextVersion(round(), me);
+                    return;
+                case "endVoting":
+                    RoundService.get().endVoting(round(), me);
+                    return;
+                case "nextRound":
+                case "finishGame":
+                    RoundService.get().finish(round(), me, "finishGame".equals(m.get("type")));
+                    return;
                 default:
                     throw new LobbyException("Неизвестное действие");
             }
@@ -146,6 +167,13 @@ public class LobbyWebSocket {
     public void error(Session session, Throwable error) {
         // обрыв сети приходит сюда и затем в @OnClose — отдельно обрабатывать не нужно
         LOG.fine("[VoiceLab] WebSocket лобби: " + error);
+    }
+
+    /** Раунд, который сейчас идёт в этом лобби. */
+    private int round() {
+        int id = state.getRoundId();
+        if (id == 0) throw new LobbyException("Сейчас нет раунда");
+        return id;
     }
 
     private static String error(String message) {

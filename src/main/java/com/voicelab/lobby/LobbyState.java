@@ -225,6 +225,19 @@ public class LobbyState {
         system("Игра началась: " + packTitle + ". Переходим в студию записи");
     }
 
+    /** Раунд закончился — все возвращаются в лобби выбрать следующий пак; отметки «Готов» сбрасываются (день 17). */
+    public synchronized void backToLobby() {
+        started = false;
+        roundId = 0;
+        players.values().forEach(p -> p.ready = false);
+        system("Раунд окончен — ведущий выбирает следующий пак");
+    }
+
+    /** Все участники лобби (игроки и зрители) — голосовать могут все. */
+    public synchronized List<Integer> memberIds() {
+        return new ArrayList<>(players.keySet());
+    }
+
     /** Игроки (не зрители) в порядке входа — они участвуют в раунде. */
     public synchronized List<Integer> recordingPlayers() {
         return players.values().stream().filter(p -> p.role == Role.PLAYER).map(p -> p.userId).collect(Collectors.toList());

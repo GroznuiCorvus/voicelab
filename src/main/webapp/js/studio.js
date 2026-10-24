@@ -147,7 +147,6 @@
         function setPhase(p) {
             phase = p;
             var closed = phase !== 'RECORDING';
-            $('[data-done-banner]').hidden = !closed;
             var rec = $('[data-record]');
             rec.disabled = closed || data.role !== 'PLAYER' || !!task;
             $('[data-rerecord]').disabled = closed;
@@ -412,13 +411,25 @@
             var t = Math.max(0, Math.min(length, player.time()));
             var state = prompter.update(t);
             if (task && task.kind === 'listen') $('[data-countdown]').hidden = true;   // при прослушивании отсчёт не нужен
-            player.duck(state.mine);
+            // в просмотре версий (день 17) приглушением управляет round.js: оригинал тише там, где звучит дубль версии
+            player.duck(api.duck ? api.duck(t) : state.mine);
+            if (api.duck) $('[data-countdown]').hidden = !api.countdown;
             timeline.update(t);
             $('[data-clock]').textContent = fmt(t) + ' / ' + fmt(length);
             playLabel();
             root.setAttribute('data-volume', player.volume().toFixed(2));   // для проверки приглушения
             requestAnimationFrame(tick);
         }
+
+        // ===== Для модулей раунда (round.js, playback.js, voting.js — день 17) =====
+        var api = window.VLStudio = {
+            data: data, script: script, chars: chars, player: player, mine: mine,
+            bufferOf: bufferOf, audio: function () { return fxCtx; },
+            duck: null, countdown: false,
+            renderPlayers: renderPlayers,
+            stopRecording: function () { if (task) task = null; player.pause(); $('[data-review]').hidden = true; }
+        };
+        document.dispatchEvent(new CustomEvent('vlstudio:ready'));
 
         renderPlayers(null);
         select(data.role === 'PLAYER' ? nextUnrecorded() : null);

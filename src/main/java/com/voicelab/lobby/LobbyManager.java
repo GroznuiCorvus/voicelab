@@ -145,6 +145,14 @@ public final class LobbyManager {
         }
     }
 
+    /** Разослать всем в лобби сообщение, своё для каждого игрока (например, кто из версий — его). */
+    public void broadcastEach(String code, java.util.function.IntFunction<String> jsonFor) {
+        for (Session s : sessions.getOrDefault(code, Collections.emptySet())) {
+            Object id = s.getUserProperties().get("userId");
+            if (id instanceof Integer) send(s, jsonFor.apply((Integer) id));
+        }
+    }
+
     /** Отправка одному подключению; разные потоки не должны писать в один сокет одновременно. */
     public static void send(Session s, String json) {
         if (!s.isOpen()) return;

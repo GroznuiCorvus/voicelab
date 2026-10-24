@@ -213,7 +213,7 @@ public class TakeController extends HttpServlet {
         // ===== Все записали свои реплики — раунд переходит к просмотру версий =====
         progress = new RoundProgress(round, pack, players.keySet(), takeDAO.findByRound(roundId));
         boolean allDone = progress.isAllDone();
-        if (allDone) roundDAO.setPhase(roundId, Round.Phase.REVIEW, null);
+        if (allDone) com.voicelab.lobby.RoundService.get().recordingDone(roundId);   // все записали — к просмотру версий
         RoundProgress.PlayerProgress mine = progress.of(user.getId());
         resp.setStatus(HttpServletResponse.SC_CREATED);
         json(resp, "{\"takeId\":" + takeId + ",\"effect\":\"" + effect + "\",\"url\":" + JsonUtil.quote(req.getContextPath() + url)

@@ -16,7 +16,7 @@ Design: taste-skill app-screen rules, Inter, colour only on data, but dark purpl
 
 Product decisions from the user (2026-10-21): no role choice at registration (everyone MAIN_USER, can upload video and dub); no voice tags — profile has a free-text «О себе» (`users.bio`, 300 chars) instead. 2026-10-24: no round timer and no round count — a round ends when every player has dubbed their lines (host can kick an idle player; 60 s without connection loses the place); apply this to plan days 14–15.
 
-Progress (2026-10-21): days 8–16 done; reports ПР 15–23 in `отчеты/`, ПР 15/16 later amended with the above changes. 266 server checks + 10 in-browser audio checks pass. Chat sync now gzips the transcript into 40 MB parts. Next: day 17 (parallel mode: review of versions + voting; recording ends when all done, no recording timer).
+Progress (2026-10-21): days 8–17 done; reports ПР 15–24 in `отчеты/`, ПР 15/16 later amended with the above changes. 287 server checks + 10 in-browser audio checks pass. Chat sync now gzips the transcript into 40 MB parts. Voting (day 17) also has no timer: ends when all voted or host ends it. Next: day 18 («По ролям» mode).
 
 **Why:** the teacher grades against the reports/plan, so file names, URLs and test pages (/test/*) should match the plan, and reports must reflect what the code actually does.
 

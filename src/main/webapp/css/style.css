@@ -717,3 +717,30 @@ div.studio-video iframe { width: 100%; height: 100%; border: 0; border-radius: v
 .effect-pick { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: var(--fs-small); }
 .effect-pick select { height: var(--control-height); padding: 0 12px; border: 1px solid var(--control); border-radius: var(--radius-control); background: var(--ground); color: var(--text); font-size: 14px; }
 [data-effect-status].is-error { color: var(--negative); }
+
+/* ---------- Просмотр, голосование и итоги раунда (день 17) ---------- */
+.review-note { margin-top: 12px; color: var(--muted); }
+.vote-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin: 14px 0; }
+.vote-card { display: grid; justify-items: center; gap: 6px; padding: 18px 12px; border: 1px solid var(--control); border-radius: var(--radius-card); background: var(--raised); color: var(--text); cursor: pointer; font: inherit; }
+.vote-card:hover:not(:disabled) { border-color: var(--text); }
+.vote-card:disabled { cursor: not-allowed; color: var(--faint); background: transparent; border-style: dashed; }
+.vote-card.is-chosen { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--raised)); }
+.vote-num { font-size: 32px; line-height: 38px; font-weight: 600; }
+.vote-text { font-size: var(--fs-small); color: var(--muted); }
+.vote-card.is-chosen .vote-text { color: var(--text); }
+.podium-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 12px; margin: 6px 0 20px; padding: 0; list-style: none; }
+.podium-steps .step { display: grid; justify-items: center; gap: 4px; text-align: center; min-width: 0; animation: podium-rise .6s var(--ease-out) both; }
+.podium-steps .step b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.podium-steps .step small { color: var(--muted); font-size: var(--fs-small); }
+.podium-steps .block { display: grid; place-items: center; width: 100%; margin-top: 6px; border-radius: var(--radius-inner) var(--radius-inner) 0 0; background: color-mix(in srgb, var(--player) 30%, var(--raised)); font-size: 22px; font-weight: 600; }
+.podium-steps .step-1 .block { height: 110px; }
+.podium-steps .step-2 .block { height: 78px; }
+.podium-steps .step-3 .block { height: 54px; }
+@keyframes podium-rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .podium-steps .step { animation: none; } }
+.results-list, .leaderboard { display: grid; gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
+.results-list li, .leaderboard li { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 10px; border-radius: var(--radius-inner); background: var(--raised); }
+.results-list .grow, .leaderboard .grow { flex: 1; display: grid; min-width: 0; }
+.results-list small, .leaderboard small { color: var(--muted); font-size: var(--fs-small); }
+.points { font-weight: 600; white-space: nowrap; }
+.leaderboard li:first-child .points { color: var(--accent); }
