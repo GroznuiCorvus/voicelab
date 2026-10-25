@@ -233,8 +233,18 @@ CREATE TABLE pack_reports (
     UNIQUE (pack_id, user_id)                               -- Одна жалоба от игрока на пак
 );
 
+-- 18. Сохранённые озвучки (saved_dubs): общая озвучка режима «По ролям» во вкладке «Мои озвучки» (день 18)
+CREATE TABLE saved_dubs (
+    user_id  INT NOT NULL,                                  -- Кто сохранил
+    round_id INT NOT NULL,                                  -- Раунд «По ролям» с общей озвучкой
+    saved_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,   -- Когда сохранил
+    PRIMARY KEY (user_id, round_id),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (round_id) REFERENCES rounds(id) ON DELETE CASCADE
+);
+
 -- =====================================================
--- 18. Тестовые данные
+-- 19. Тестовые данные
 -- Пароли захешированы PBKDF2 (формат pbkdf2$итерации$соль$хэш, как в PasswordUtil):
 --   Admin_Yuhnik / admin123, VoiceMaster / user123, Viewer_01 / guest123
 -- =====================================================
@@ -333,7 +343,7 @@ INSERT INTO pack_likes (user_id, pack_id) VALUES
 (2, 5), (3, 2), (2, 7);
 
 -- =====================================================
--- 19. Отдельный пользователь MySQL для приложения (день 3)
+-- 20. Отдельный пользователь MySQL для приложения (день 3)
 -- Приложение подключается не под root: только к voicelab_db.
 -- =====================================================
 CREATE USER IF NOT EXISTS 'voicelab'@'localhost' IDENTIFIED BY 'voicelab123';

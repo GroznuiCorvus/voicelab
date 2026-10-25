@@ -6,6 +6,8 @@
  * Запись реплики: видео ставится за 1,5 с до неё, идёт отсчёт, запись — от 0,3 с до начала реплики до 0,3 с после конца;
  * дубль отправляется на /api/takes, сразу проигрывается поверх видео, его можно перезаписать.
  * Таймера нет: раз в 3 с студия спрашивает /api/rounds/{id}, и когда все записали свои реплики, запись закрывается.
+ * «По ролям» (день 18): очередью управляет turns.js через api.turn — записать можно только реплику текущего хода,
+ * «Дальше» передаёт ход (api.onNext), начало записи сообщается остальным (api.onRecordStart).
  */
 (function () {
     'use strict';
@@ -63,7 +65,7 @@
 
         // ===== Роли, список своих реплик =====
         $('[data-my-roles]').textContent = data.role === 'SPECTATOR' ? 'вы зритель'
-            : 'ваши роли: ' + mine.map(function (id) { return chars[id].name; }).join(', ');
+            : (mine.length === 1 ? 'ваша роль: ' : 'ваши роли: ') + mine.map(function (id) { return chars[id].name; }).join(', ');
         var list = $('[data-my-lines]');
         function renderLines() {
             list.replaceChildren();
@@ -147,9 +149,10 @@
         function setPhase(p) {
             phase = p;
             var closed = phase !== 'RECORDING';
+            var notMyTurn = !!api.turn && !api.turn.mine;     // «По ролям»: ход у другого игрока
             var rec = $('[data-record]');
-            rec.disabled = closed || data.role !== 'PLAYER' || !!task;
-            $('[data-rerecord]').disabled = closed;
+            rec.disabled = closed || data.role !== 'PLAYER' || !!task || notMyTurn;
+            $('[data-rerecord]').disabled = closed || notMyTurn;
             $('[data-effect]').disabled = closed || !selected;
         }
 
@@ -275,6 +278,10 @@
         }
 
         function record(line) {
+            if (api.turn) {                             // «По ролям»: только реплика текущего хода
+                if (!api.turn.mine) return;
+                line = lineById(api.turn.lineId);
+            }
             if (!line || task || phase !== 'RECORDING') return;
             task = { kind: 'record', line: line };
             setPhase(phase);
@@ -285,6 +292,7 @@
                 status.textContent = 'Приготовьтесь: «' + line.text + '»';
                 player.seek(Math.max(0, line.start - PREROLL));
                 player.play();
+                if (api.onRecordStart) api.onRecordStart(line);   // остальные смотрят вместе с записывающим
                 return waitTime(line.start - LEAD);
             }).then(function () {
                 var startT = player.time();
@@ -372,6 +380,7 @@
         $('[data-rerecord]').addEventListener('click', function () { record(selected); });
         $('[data-listen]').addEventListener('click', function () { if (selected) listen(selected); });
         $('[data-next-line]').addEventListener('click', function () {
+            if (api.onNext) { $('[data-review]').hidden = true; api.onNext(); return; }   // «По ролям»: передать ход
             var next = nextUnrecorded(selected);
             $('[data-review]').hidden = true;
             select(next);
@@ -421,12 +430,25 @@
             requestAnimationFrame(tick);
         }
 
-        // ===== Для модулей раунда (round.js, playback.js, voting.js — день 17) =====
+        function lineById(id) { return prompter.lines.filter(function (l) { return l.id === id; })[0] || null; }
+
+        // ===== Для модулей раунда (round.js, playback.js, voting.js — день 17; turns.js — день 18) =====
         var api = window.VLStudio = {
             data: data, script: script, chars: chars, player: player, mine: mine,
             bufferOf: bufferOf, audio: function () { return fxCtx; },
             duck: null, countdown: false,
             renderPlayers: renderPlayers,
+            turn: null, onNext: null, onRecordStart: null,
+            lineById: lineById,
+            busy: function () { return !!task; },
+            refresh: function () { setPhase(phase); },
+            focusLine: function (line) {
+                if (task) return;
+                select(line);
+                $('[data-review]').hidden = !lastTake[line.id];
+                player.pause();
+                player.seek(Math.max(0, line.start - PREROLL));
+            },
             stopRecording: function () { if (task) task = null; player.pause(); $('[data-review]').hidden = true; }
         };
         document.dispatchEvent(new CustomEvent('vlstudio:ready'));

@@ -63,7 +63,7 @@ public class TakeTestServlet extends HttpServlet {
         TestHttp.begin(out, "VoiceLab — тест записи реплик", "День 15 — проверка записи реплик: дубли, перезапись, роли, конец записи");
 
         String base = TestHttp.base(req);
-        Room room = null;
+        Room room = null, roles = null;
         User temp = null;
         int roundId = 0;
 
@@ -78,27 +78,41 @@ public class TakeTestServlet extends HttpServlet {
             String guestS = TestHttp.login(base, "Viewer_01", "guest123");
             String tempS = TestHttp.login(base, temp.getUsername(), "secret123");
 
-            // Лобби «По ролям» с паком 6: ведущий начинает игру — создаётся раунд
+            // Лобби в параллельном режиме с паком 8: ведущий начинает игру — создаётся раунд.
+            // С 18-го дня «По ролям» записывают по очереди диалога — это проверяет /test/roles; здесь порядок свободный.
             room = new Room("Тест записи", null, Room.Privacy.PUBLIC, vm.getId());
             roomDAO.create(room);
             LobbyState lobby = LobbyManager.get().lobby(room.getJoinCode()).get();
             lobby.join(vm);
             lobby.join(admin);
             lobby.join(viewer);
-            LobbyManager.get().applySettings(lobby, vm.getId(), "CHARACTER", 6, false);
+            LobbyManager.get().applySettings(lobby, vm.getId(), "PARALLEL", 8, false);
             lobby.setReady(vm.getId(), true);
             lobby.setReady(admin.getId(), true);
             roundId = LobbyManager.get().start(lobby, vm.getId());
             Round round = roundDAO.findById(roundId).get();
-            Pack pack = packDAO.findById(6, 0).get();
-            RoundProgress roles = new RoundProgress(round, pack, roundDAO.findPlayers(roundId).keySet(), new ArrayList<>());
-            List<Integer> vmLines = new ArrayList<>(roles.of(vm.getId()).lines);
-            List<Integer> adLines = new ArrayList<>(roles.of(admin.getId()).lines);
+            Pack pack = packDAO.findById(8, 0).get();
+            RoundProgress progress0 = new RoundProgress(round, pack, roundDAO.findPlayers(roundId), new ArrayList<>());
+            List<Integer> vmLines = new ArrayList<>(progress0.of(vm.getId()).lines);
+            List<Integer> adLines = new ArrayList<>(progress0.of(admin.getId()).lines);
             byte[] webm = fakeWebm(40_000);
 
+            // Второй раунд — «По ролям» с паком 6: у каждого игрока свой персонаж
+            roles = new Room("Тест записи по ролям", null, Room.Privacy.PUBLIC, vm.getId());
+            roomDAO.create(roles);
+            LobbyState rolesLobby = LobbyManager.get().lobby(roles.getJoinCode()).get();
+            rolesLobby.join(vm);
+            rolesLobby.join(admin);
+            LobbyManager.get().applySettings(rolesLobby, vm.getId(), "CHARACTER", 6, false);
+            rolesLobby.setReady(vm.getId(), true);
+            rolesLobby.setReady(admin.getId(), true);
+            int rolesRound = LobbyManager.get().start(rolesLobby, vm.getId());
+            RoundProgress byRole = new RoundProgress(roundDAO.findById(rolesRound).get(), packDAO.findById(6, 0).get(), roundDAO.findPlayers(rolesRound), new ArrayList<>());
+            int adRoleLine = byRole.of(admin.getId()).lines.iterator().next();
+
             out.println("<h3>Дубль своей реплики (/api/takes)</h3><ol>");
-            step(out, "Раунд " + roundId + " «По ролям»: у VoiceMaster реплик " + vmLines.size() + ", у Admin_Yuhnik — " + adLines.size(),
-                    vmLines.size() == 2 && adLines.size() == 4);
+            step(out, "Раунд " + roundId + ", параллельный режим: у VoiceMaster реплик " + vmLines.size() + ", у Admin_Yuhnik — " + adLines.size() + " (вся сцена)",
+                    vmLines.size() == 2 && adLines.size() == 2);
             Reply r = take(base, vmS, roundId, vmLines.get(0), 2500, 300, "take.webm", "audio/webm;codecs=opus", webm);
             Optional<Take> first = takeDAO.find(roundId, vm.getId(), vmLines.get(0));
             step(out, "Дубль первой реплики принят (код " + r.status + "): " + r.body,
@@ -118,8 +132,8 @@ public class TakeTestServlet extends HttpServlet {
 
             // ---------- Отказы ----------
             out.println("</ol><h3>Проверки сервера</h3><ol>");
-            r = take(base, vmS, roundId, adLines.get(0), 2000, 300, "take.webm", "audio/webm", webm);
-            step(out, "Реплика другого игрока → " + r.status + ": " + error(r), r.status == 403 && error(r).contains("другому игроку"));
+            r = take(base, vmS, rolesRound, adRoleLine, 2000, 300, "take.webm", "audio/webm", webm);
+            step(out, "«По ролям»: реплика чужого персонажа → " + r.status + ": " + error(r), r.status == 403 && error(r).contains("другому игроку"));
             int foreign = packDAO.findLines(1).get(0).getId();
             r = take(base, vmS, roundId, foreign, 2000, 300, "take.webm", "audio/webm", webm);
             step(out, "Реплика из другого пака → " + r.status, r.status == 404);
@@ -157,7 +171,7 @@ public class TakeTestServlet extends HttpServlet {
             step(out, "Последний дубль — все записали свои реплики: " + r.body,
                     r.status == 201 && r.body.contains("\"allDone\":true") && r.body.contains("\"phase\":\"REVIEW\"")
                             && roundDAO.findById(roundId).get().getPhase() == Round.Phase.REVIEW);
-            step(out, "В таблице takes ровно одна запись на каждую из 6 реплик пака", takeDAO.findByRound(roundId).size() == 6);
+            step(out, "В таблице takes ровно одна запись на каждую реплику каждого игрока (2 × 2)", takeDAO.findByRound(roundId).size() == 4);
             r = take(base, vmS, roundId, vmLines.get(0), 2000, 300, "take.webm", "audio/webm", webm);
             step(out, "После конца записи сервер отклоняет дубль → " + r.status + ": " + error(r), r.status == 409);
 
@@ -169,7 +183,7 @@ public class TakeTestServlet extends HttpServlet {
                     r.status == 200 && userDAO.findById(vm.getId()).get().getLatencyMs() == 137 && bad.status == 400);
             step(out, "Студия знает задержку игрока", TestHttp.get(base + "/studio/" + roundId, vmS).body.contains("\"latencyMs\":137"));
             step(out, "Файлы дублей пака находятся для удаления вместе с паком (TakeDAO.findFilesByPack)",
-                    takeDAO.findFilesByPack(6).containsAll(takeDAO.findByRound(roundId).stream().map(Take::getFileUrl).collect(java.util.stream.Collectors.toList())));
+                    takeDAO.findFilesByPack(8).containsAll(takeDAO.findByRound(roundId).stream().map(Take::getFileUrl).collect(java.util.stream.Collectors.toList())));
 
             // ---------- Скрипты ----------
             out.println("</ol><h3>Скрипты записи</h3><ol>");
@@ -186,9 +200,10 @@ public class TakeTestServlet extends HttpServlet {
         } finally {
             try {
                 if (roundId > 0) for (Take t : takeDAO.findByRound(roundId)) UploadStorage.delete(t.getFileUrl());
-                if (room != null) {
-                    LobbyManager.get().forget(room.getJoinCode());
-                    roomDAO.delete(room.getId());
+                for (Room rm : java.util.Arrays.asList(room, roles)) {
+                    if (rm == null) continue;
+                    LobbyManager.get().forget(rm.getJoinCode());
+                    roomDAO.delete(rm.getId());
                 }
                 if (temp != null && temp.getId() > 0) userDAO.delete(temp.getId());
                 try (Connection con = DBConnection.getConnection();

@@ -1,9 +1,9 @@
 package com.voicelab.models;
 
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -12,7 +12,8 @@ import java.util.stream.Collectors;
 /**
  * Ход записи в раунде (день 15): какие реплики достались каждому игроку и какие он уже записал.
  * Таймера нет — запись заканчивается, когда все игроки записали все свои реплики (allDone).
- * Роли считаются тем же правилом, что при начале игры (Round.assignRoles).
+ * Параллельный режим — у каждого все персонажи; «По ролям» — персонаж игрока из round_players.character_id
+ * (роли выбирают в лобби, день 18); у персонажа без игрока реплики звучат оригиналом.
  */
 public class RoundProgress {
 
@@ -37,15 +38,16 @@ public class RoundProgress {
 
     private final Map<Integer, PlayerProgress> players = new LinkedHashMap<>();
 
-    public RoundProgress(Round round, Pack pack, Collection<Integer> userIds, List<Take> takes) {
+    /** @param roundPlayers игроки раунда: ID игрока → ID персонажа (RoundDAO.findPlayers) */
+    public RoundProgress(Round round, Pack pack, Map<Integer, Integer> roundPlayers, List<Take> takes) {
         List<PackCharacter> chars = pack.getCharacters();
-        Map<Integer, Integer> roles = Round.assignRoles(new ArrayList<>(userIds), chars, round.getGameMode());
-        for (int userId : userIds) {
+        for (Map.Entry<Integer, Integer> e : roundPlayers.entrySet()) {
+            int userId = e.getKey();
             List<Integer> mine = chars.stream().map(PackCharacter::getId)
-                    .filter(id -> round.getGameMode() == Round.GameMode.PARALLEL || Integer.valueOf(userId).equals(roles.get(id)))
+                    .filter(id -> round.getGameMode() == Round.GameMode.PARALLEL || id.equals(e.getValue()))
                     .collect(Collectors.toList());
             Set<Integer> lines = pack.getLines().stream().filter(l -> mine.contains(l.getCharacterId()))
-                    .map(PackLine::getId).collect(Collectors.toCollection(java.util.LinkedHashSet::new));
+                    .map(PackLine::getId).collect(Collectors.toCollection(LinkedHashSet::new));
             Set<Integer> recorded = new HashSet<>();
             for (Take t : takes) if (t.getUserId() == userId && lines.contains(t.getLineId())) recorded.add(t.getLineId());
             players.put(userId, new PlayerProgress(userId, mine, lines, recorded));

@@ -6,6 +6,9 @@
  *   RESULTS   — пьедестал, очки и таблица лидеров; ведущий выбирает «Следующий раунд» или «Завершить игру»;
  *   FINISHED  — все переходят в лобби (следующий раунд) или на страницу итогов игры.
  * Браузер только показывает фазу и обратный отсчёт; решает всё сервер (RoundService).
+ * «По ролям» (день 18): запись по очереди, одна общая озвучка без голосования — очередь, реакции и итоги рисует
+ * turns.js; каждое сообщение сервера передаётся ему событием vlround:message. Блоки только для одного режима
+ * помечены data-mode.
  */
 (function () {
     'use strict';
@@ -14,6 +17,7 @@
     if (!root) return;
     var $ = function (sel) { return root.querySelector(sel); };
     var LABEL = { RECORDING: 'Запись', REVIEW: 'Просмотр версий', VOTING: 'Голосование', RESULTS: 'Итоги', FINISHED: 'Раунд окончен' };
+    var JOINT_LABEL = { RECORDING: 'Запись по очереди', REVIEW: 'Общий просмотр' };
 
     function whenStudio(fn) {
         if (window.VLStudio) fn(window.VLStudio);
@@ -28,6 +32,9 @@
             onMessage: function (msg) {
                 if (msg.type === 'round' && msg.roundId === studio.data.roundId) apply(msg);
                 else if (msg.type === 'error') showError(msg.message);
+                if ((msg.type === 'round' || msg.type === 'reaction') && msg.roundId === studio.data.roundId) {
+                    document.dispatchEvent(new CustomEvent('vlround:message', { detail: { msg: msg, send: send, offset: offset } }));
+                }
             },
             onStatus: function () { /* статус связи показывает лобби; студия переподключается сама */ }
         });
@@ -42,10 +49,15 @@
 
         function screens(phase) {
             var show = { record: phase === 'RECORDING', review: phase === 'REVIEW', voting: phase === 'VOTING', results: phase === 'RESULTS' };
-            root.querySelectorAll('[data-screen]').forEach(function (el) { el.hidden = !show[el.getAttribute('data-screen')]; });
+            var mode = studio.data.mode, joint = mode === 'CHARACTER';
+            root.querySelectorAll('[data-screen]').forEach(function (el) {
+                var only = el.getAttribute('data-mode');
+                el.hidden = !show[el.getAttribute('data-screen')] || (!!only && only !== mode);
+            });
             if (studio.data.role !== 'PLAYER') $('[data-mic-panel]').hidden = true;
-            $('[data-phase-label]').textContent = LABEL[phase] || phase;
-            $('[data-done-banner]').hidden = phase !== 'REVIEW' || !round || round.versions < 2;
+            $('[data-phase-label]').textContent = (joint && JOINT_LABEL[phase]) || LABEL[phase] || phase;
+            $('[data-done-banner]').textContent = joint ? 'Все реплики прозвучали — смотрим общую озвучку вместе.' : 'Все игроки записали свои реплики — запись закончена.';
+            $('[data-done-banner]').hidden = phase !== 'REVIEW' || !round || round.versions < (joint ? 1 : 2);
             root.setAttribute('data-phase', phase);
         }
 
@@ -84,7 +96,8 @@
             var version = msg.takes[msg.index];
             var startLocal = msg.startAt - offset;
             $('[data-version-label]').hidden = false;
-            $('[data-version-label]').textContent = 'Версия ' + (msg.index + 1) + ' из ' + msg.versions + (msg.mine === msg.index ? ' — ваша' : '');
+            $('[data-version-label]').textContent = msg.joint ? 'Общая озвучка'
+                : 'Версия ' + (msg.index + 1) + ' из ' + msg.versions + (msg.mine === msg.index ? ' — ваша' : '');
             studio.mine.length = 0;                     // в просмотре своих реплик нет — суфлёр без заливки
             playing = VLPlayback.play(studio, version, startLocal);
             studio.duck = function (t) {

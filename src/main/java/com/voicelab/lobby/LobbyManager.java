@@ -4,14 +4,12 @@ import com.voicelab.dao.PackDAO;
 import com.voicelab.dao.RoomDAO;
 import com.voicelab.dao.RoundDAO;
 import com.voicelab.models.Pack;
-import com.voicelab.models.PackCharacter;
 import com.voicelab.models.Room;
 import com.voicelab.models.Round;
 
 import java.io.IOException;
 import java.sql.SQLException;
 import java.util.Collections;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -86,23 +84,22 @@ public final class LobbyManager {
     }
 
     /**
-     * Начало игры (день 14): в таблице rounds создаётся раунд в фазе «запись», в round_players — игроки лобби.
-     * В режиме «По ролям» персонажи распределяются по очереди (Round.assignRoles), первый персонаж игрока
-     * записывается в round_players.character_id. Синхронизация на лобби: двойное нажатие не создаст два раунда.
+     * Начало игры (день 14): в таблице rounds создаётся раунд в фазе «запись», в round_players — игроки раунда.
+     * Параллельный режим — все игроки лобби. «По ролям» (день 18) — игроки с ролью из лобби (RoleAssignmentService),
+     * персонаж записывается в round_players.character_id; игрок без роли смотрит раунд зрителем.
+     * Синхронизация на лобби: двойное нажатие не создаст два раунда.
      * @return ID раунда — страницы переходят в студию /studio/{id}
      */
     public int start(LobbyState state, int userId) throws SQLException {
         synchronized (state) {
             state.checkStart(userId);
-            List<Integer> players = state.recordingPlayers();
-            List<PackCharacter> characters = packDAO.findCharacters(state.getPackId());
-            Map<Integer, Integer> roles = Round.assignRoles(players, characters, state.getMode());
             Round round = new Round(state.getRoomId(), state.getPackId(), state.getMode());
             int roundId = roundDAO.create(round);
-            for (int player : players) {
-                Integer first = characters.stream().map(PackCharacter::getId)
-                        .filter(id -> Integer.valueOf(player).equals(roles.get(id))).findFirst().orElse(null);
-                roundDAO.addPlayer(roundId, player, state.getMode() == Round.GameMode.CHARACTER ? first : null);
+            if (state.getMode() == Round.GameMode.CHARACTER) {
+                Map<Integer, Integer> roles = state.rolesForStart();
+                for (Map.Entry<Integer, Integer> e : roles.entrySet()) roundDAO.addPlayer(roundId, e.getValue(), e.getKey());
+            } else {
+                for (int player : state.recordingPlayers()) roundDAO.addPlayer(roundId, player, null);
             }
             state.markStarted(roundId);
             return roundId;
@@ -178,7 +175,10 @@ public final class LobbyManager {
     /** Убирает не вернувшихся игроков во всех лобби; пустые лобби без подключений забываются. */
     public void sweep(long now) {
         for (LobbyState state : lobbies.values()) {
-            if (state.sweep(now)) broadcast(state);
+            if (state.sweep(now)) {
+                broadcast(state);
+                RoundService.get().membersChanged(state.getRoundId());   // «По ролям»: реплики ушедшего звучат оригиналом
+            }
             if (state.isEmpty() && sessions.getOrDefault(state.getCode(), Collections.emptySet()).isEmpty()) {
                 lobbies.remove(state.getCode(), state);
             }

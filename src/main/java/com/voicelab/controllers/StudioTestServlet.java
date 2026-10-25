@@ -8,11 +8,9 @@ import com.voicelab.dao.RoomDAO;
 import com.voicelab.dao.RoundDAO;
 import com.voicelab.dao.TakeDAO;
 import com.voicelab.dao.UserDAO;
-import com.voicelab.lobby.LobbyException;
 import com.voicelab.lobby.LobbyManager;
 import com.voicelab.lobby.LobbyState;
 import com.voicelab.models.Pack;
-import com.voicelab.models.PackCharacter;
 import com.voicelab.models.Room;
 import com.voicelab.models.Round;
 import com.voicelab.models.Take;
@@ -22,7 +20,6 @@ import com.voicelab.util.JsonUtil;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -93,16 +90,6 @@ public class StudioTestServlet extends HttpServlet {
             Reply own = TestHttp.get(base + "/api/packs/" + draftId + "/script", vmS);
             step(out, "Сценарий чужого черновика недоступен → " + other.status + ", свой — " + own.status, other.status == 404 && own.status == 200);
 
-            // ---------- Распределение ролей ----------
-            out.println("</ol><h3>Распределение ролей (Round.assignRoles)</h3><ol>");
-            List<PackCharacter> three = packDAO.findCharacters(6);
-            Map<Integer, Integer> roles = Round.assignRoles(Arrays.asList(admin.getId() + 100, admin.getId()), three, Round.GameMode.CHARACTER);
-            step(out, "«По ролям», 3 персонажа и 2 игрока: персонажи по очереди, у первого игрока — 2 роли: " + roles,
-                    roles.size() == 3 && roles.get(three.get(0).getId()) == admin.getId() && roles.get(three.get(1).getId()) == admin.getId() + 100
-                            && roles.get(three.get(2).getId()) == admin.getId());
-            step(out, "Параллельный режим: роли не распределяются — каждый озвучивает всю сцену",
-                    Round.assignRoles(Arrays.asList(1, 2), three, Round.GameMode.PARALLEL).isEmpty());
-
             // ---------- Начало игры создаёт раунд ----------
             out.println("</ol><h3>Начало игры в лобби создаёт раунд</h3><ol>");
             LobbyState lobby = lobby(rooms, vm, 6, "CHARACTER", vm, admin, viewer);
@@ -113,21 +100,17 @@ public class StudioTestServlet extends HttpServlet {
                             + players.size() + " (зритель в раунд не входит)",
                     round != null && round.getPhase() == Round.Phase.RECORDING && round.getGameMode() == Round.GameMode.CHARACTER
                             && players.size() == 2 && !players.containsKey(viewer.getId()));
-            step(out, "Первый персонаж игрока записан в round_players: " + players,
-                    players.get(vm.getId()) != null && players.get(admin.getId()) != null);
+            step(out, "Роли не выбраны — при начале каждый получил свободного персонажа, он записан в round_players: " + players,
+                    players.get(vm.getId()) != null && players.get(admin.getId()) != null && !players.get(vm.getId()).equals(players.get(admin.getId())));
             step(out, "Состояние лобби сообщает номер раунда — страницы переходят в студию",
                     lobby.toJson().contains("\"roundId\":" + roundId) && lobby.toJson().contains("\"started\":true"));
 
             LobbyState crowded = lobby(rooms, vm, 8, "CHARACTER", vm, admin, temp);
-            String problem;
-            try {
-                LobbyManager.get().start(crowded, vm.getId());
-                problem = null;
-            } catch (LobbyException e) {
-                problem = e.getMessage();
-            }
-            step(out, "«По ролям» с паком на 2 персонажа и 3 игроками не начать → «" + problem + "»",
-                    problem != null && problem.startsWith("В паке 2 персонажа") && crowded.getRoundId() == 0);
+            int crowdedRound = LobbyManager.get().start(crowded, vm.getId());
+            Map<Integer, Integer> crowdedPlayers = roundDAO.findPlayers(crowdedRound);
+            step(out, "«По ролям», пак на 2 персонажа и 3 игрока (с 18-го дня): игра начинается, лишний игрок смотрит зрителем — в раунде "
+                            + crowdedPlayers.size() + " игрока",
+                    crowdedPlayers.size() == 2 && !crowdedPlayers.containsKey(temp.getId()));
 
             // ---------- Студия ----------
             out.println("</ol><h3>Студия (/studio/{раунд})</h3><ol>");
@@ -135,9 +118,10 @@ public class StudioTestServlet extends HttpServlet {
             Map<String, Object> vmData = studioData(r);
             Map<String, Object> adData = studioData(TestHttp.get(base + "/studio/" + roundId, adS));
             List<Object> vmMine = (List<Object>) vmData.get("mine"), adMine = (List<Object>) adData.get("mine");
-            step(out, "Игроки открывают студию: плеер, суфлёр, таймлайн; роли VoiceMaster — " + vmMine + ", Admin_Yuhnik — " + adMine,
+            step(out, "Игроки открывают студию: плеер, суфлёр, таймлайн; роль VoiceMaster — " + vmMine + ", Admin_Yuhnik — " + adMine
+                            + " (третий персонаж без игрока звучит оригиналом)",
                     r.status == 200 && r.body.contains("data-prompter") && r.body.contains("data-timeline")
-                            && vmMine.size() + adMine.size() == 3 && vmMine.stream().noneMatch(adMine::contains));
+                            && vmMine.size() == 1 && adMine.size() == 1 && vmMine.stream().noneMatch(adMine::contains));
             Reply guest = TestHttp.get(base + "/studio/" + roundId, guestS);
             step(out, "Гость из лобби смотрит студию зрителем (код " + guest.status + ")",
                     guest.status == 200 && "SPECTATOR".equals(studioData(guest).get("role")) && ((List<Object>) studioData(guest).get("mine")).isEmpty());

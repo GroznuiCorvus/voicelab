@@ -37,7 +37,8 @@ import javax.servlet.http.HttpServletResponse;
  * Раунд создаётся, когда ведущий нажимает «Начать» в лобби (LobbyManager.start). Открыть студию могут
  * игроки раунда и зрители этого лобби; остальным — 403. Страница получает роли и отметки «записано»,
  * а сценарий пака скрипт студии загружает сам: /api/packs/{id}/script.
- * Роли «По ролям» и ход записи считает RoundProgress (то же правило, что при начале игры — Round.assignRoles).
+ * Роли «По ролям» (персонаж из round_players, выбран в лобби) и ход записи считает RoundProgress;
+ * очередь реплик «По ролям» (день 18) приходит по WebSocket от RoundService.
  */
 @WebServlet("/studio/*")
 public class StudioController extends HttpServlet {
@@ -89,9 +90,9 @@ public class StudioController extends HttpServlet {
                 return;
             }
 
-            // ===== Роли и записанные реплики (RoundProgress — то же правило, что у сервера записи) =====
+            // ===== Роли и записанные реплики (RoundProgress — то же, что проверяет сервер записи) =====
             List<Take> takes = takeDAO.findByRound(round.getId());
-            RoundProgress progress = new RoundProgress(round, pack, players.keySet(), takes);
+            RoundProgress progress = new RoundProgress(round, pack, players, takes);
             StringBuilder list = new StringBuilder();
             for (RoundProgress.PlayerProgress p : progress.all()) {
                 User u = userDAO.findById(p.userId).orElse(null);

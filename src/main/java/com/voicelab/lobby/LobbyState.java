@@ -17,6 +17,7 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -71,7 +72,8 @@ public class LobbyState {
     private Round.GameMode mode;
     private Integer packId;
     private String packTitle;
-    private int packCharacters;           // персонажей в паке: в режиме «По ролям» игроков не больше
+    private final RoleAssignmentService roles = new RoleAssignmentService();   // «По ролям»: кто кого озвучивает (день 18)
+    private final Random random = new Random();
     private boolean streamerMode;
     private final int maxPlayers;
 
@@ -90,7 +92,7 @@ public class LobbyState {
         this.mode = room.getGameMode();
         this.packId = room.getPackId();
         this.packTitle = pack == null ? null : pack.getTitle();
-        this.packCharacters = pack == null ? 0 : pack.getCharacterCount();
+        this.roles.reset(pack);
         this.streamerMode = room.isStreamerMode();
         this.maxPlayers = room.getMaxPlayers();
     }
@@ -131,6 +133,7 @@ public class LobbyState {
     public synchronized void leave(int userId) {
         Player p = players.remove(userId);
         if (p == null) return;
+        roles.release(userId);
         system(p.username + " вышел из лобби");
         if (userId == hostId) passHost();
     }
@@ -144,6 +147,7 @@ public class LobbyState {
             Player p = it.next();
             if (!p.isConnected() && p.disconnectedAt > 0 && now - p.disconnectedAt >= KEEP_PLACE_MS) {
                 it.remove();
+                roles.release(p.userId);
                 system(p.username + " не вернулся и покинул лобби");
                 changed = true;
             }
@@ -182,9 +186,62 @@ public class LobbyState {
         this.mode = mode;
         this.packId = packId;
         this.packTitle = pack == null ? null : pack.getTitle();
-        this.packCharacters = pack == null ? 0 : pack.getCharacterCount();
         this.streamerMode = streamerMode;
-        if (reset) players.values().forEach(p -> p.ready = false);
+        if (reset) {
+            players.values().forEach(p -> p.ready = false);
+            roles.reset(pack);
+        }
+    }
+
+    // ======================== Роли «По ролям» (день 18) ========================
+
+    /** Игрок берёт свободного персонажа (кто первый); зритель ролей не берёт. */
+    public synchronized void claimRole(int userId, int characterId) {
+        Player p = member(userId);
+        requireRoles();
+        if (p.role == Role.SPECTATOR) throw new LobbyException("Зритель не озвучивает персонажей");
+        roles.claim(userId, characterId);
+    }
+
+    public synchronized void releaseRole(int userId) {
+        member(userId);
+        requireRoles();
+        roles.release(userId);
+    }
+
+    /** Ведущий отдаёт роль игроку лобби (targetId = null — роль свободна). */
+    public synchronized void assignRole(int userId, int characterId, Integer targetId) {
+        requireHost(userId, "Переназначать роли может только ведущий");
+        requireRoles();
+        if (targetId != null) {
+            Player t = players.get(targetId);
+            if (t == null) throw new LobbyException("Этого игрока нет в лобби");
+            if (t.role == Role.SPECTATOR) throw new LobbyException("Зритель не озвучивает персонажей");
+        }
+        roles.assign(characterId, targetId);
+    }
+
+    /** Ведущий раздаёт роли случайно. */
+    public synchronized void randomRoles(int userId) {
+        requireHost(userId, "Раздать роли случайно может только ведущий");
+        requireRoles();
+        roles.random(recordingPlayers(), random);
+    }
+
+    /**
+     * Роли раунда при начале игры: кто не выбрал — получает свободного персонажа; кому не хватило, смотрит зрителем.
+     * @return ID персонажа → ID игрока
+     */
+    synchronized Map<Integer, Integer> rolesForStart() {
+        roles.keepOnly(recordingPlayers());
+        roles.fillFree(recordingPlayers());
+        return roles.roles();
+    }
+
+    private void requireRoles() {
+        if (mode != Round.GameMode.CHARACTER) throw new LobbyException("Роли выбирают только в режиме «По ролям»");
+        if (started) throw new LobbyException("Игра уже началась — роли меняются между раундами");
+        if (packId == null) throw new LobbyException("Сначала ведущий выбирает пак");
     }
 
     /** Исключить игрока: только ведущий и не себя; вернуться в это лобби исключённый не сможет. */
@@ -193,6 +250,7 @@ public class LobbyState {
         if (targetId == userId) throw new LobbyException("Нельзя исключить самого себя");
         Player p = players.remove(targetId);
         if (p == null) throw new LobbyException("Этого игрока уже нет в лобби");
+        roles.release(targetId);
         kicked.add(targetId);
         system("Ведущий исключил " + p.username);
         return p.username;
@@ -249,10 +307,7 @@ public class LobbyState {
         if (packId == null) return "Ведущий ещё не выбрал пак";
         List<Player> list = players.values().stream().filter(p -> p.role == Role.PLAYER).collect(Collectors.toList());
         if (list.size() < 2) return "Нужно хотя бы два игрока";
-        if (mode == Round.GameMode.CHARACTER && list.size() > packCharacters) {
-            return "В паке " + com.voicelab.util.Ru.plural(packCharacters, "персонаж", "персонажа", "персонажей")
-                    + " — в режиме «По ролям» игроков должно быть не больше";
-        }
+        // «По ролям» (день 18): лишние игроки смотрят зрителями, лишние персонажи звучат оригиналом — ограничений нет
         for (Player p : list) {
             if (!p.isConnected()) return p.username + " переподключается";
             if (!p.ready) return "Ждём, когда все будут готовы";
@@ -274,6 +329,7 @@ public class LobbyState {
                 + ",\"settings\":{\"mode\":\"" + mode + "\",\"packId\":" + packId + ",\"packTitle\":" + JsonUtil.quote(packTitle)
                 + ",\"streamerMode\":" + streamerMode
                 + ",\"maxPlayers\":" + maxPlayers + "}"
+                + ",\"characters\":" + (mode == Round.GameMode.CHARACTER ? roles.toJson() : "[]")
                 + ",\"players\":[" + list + "],\"chat\":[" + String.join(",", chat) + "]"
                 + ",\"started\":" + started + ",\"roundId\":" + (roundId == 0 ? "null" : String.valueOf(roundId))
                 + ",\"canStart\":" + (problem == null)

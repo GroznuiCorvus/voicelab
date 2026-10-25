@@ -76,7 +76,7 @@ public class EffectTestServlet extends HttpServlet {
             lobby.setReady(admin.getId(), true);
             roundId = LobbyManager.get().start(lobby, vm.getId());
             Round round = roundDAO.findById(roundId).get();
-            RoundProgress roles = new RoundProgress(round, packDAO.findById(8, 0).get(), roundDAO.findPlayers(roundId).keySet(), new ArrayList<>());
+            RoundProgress roles = new RoundProgress(round, packDAO.findById(8, 0).get(), roundDAO.findPlayers(roundId), new ArrayList<>());
             List<Integer> lines = new ArrayList<>(roles.of(vm.getId()).lines);
 
             out.println("<h3>Эффект дубля на сервере</h3><ol>");

@@ -1,5 +1,6 @@
 package com.voicelab.controllers;
 
+import com.voicelab.dao.DubDAO;
 import com.voicelab.dao.PackDAO;
 import com.voicelab.dao.RoomDAO;
 import com.voicelab.dao.RoundDAO;
@@ -34,6 +35,7 @@ public class ResultsController extends HttpServlet {
     private final RoundDAO roundDAO = new RoundDAO();
     private final RoomDAO roomDAO = new RoomDAO();
     private final PackDAO packDAO = new PackDAO();
+    private final DubDAO dubDAO = new DubDAO();
 
     @Override
     @SuppressWarnings("unchecked")
@@ -63,6 +65,13 @@ public class ResultsController extends HttpServlet {
             req.setAttribute("pack", pack);
             req.setAttribute("podium", results.get("podium"));
             req.setAttribute("leaderboard", results.get("leaderboard"));
+            if (round.get().getGameMode() == Round.GameMode.CHARACTER) {
+                // «По ролям» (день 18): кто кого озвучивал и сама общая озвучка — её можно пересмотреть и сохранить
+                req.setAttribute("cast", results.get("cast"));
+                req.setAttribute("reactions", results.get("reactions"));
+                req.setAttribute("dubJson", RoundService.get().dubJson(round.get().getId()));
+                req.setAttribute("saved", dubDAO.isSaved(me.getId(), round.get().getId()));
+            }
             req.getRequestDispatcher(RESULTS_JSP).forward(req, resp);
         } catch (SQLException e) {
             throw new ServletException("Ошибка базы данных", e);

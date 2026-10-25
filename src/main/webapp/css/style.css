@@ -744,3 +744,42 @@ div.studio-video iframe { width: 100%; height: 100%; border: 0; border-radius: v
 .results-list small, .leaderboard small { color: var(--muted); font-size: var(--fs-small); }
 .points { font-weight: 600; white-space: nowrap; }
 .leaderboard li:first-child .points { color: var(--accent); }
+
+/* ---------- Режим «По ролям»: роли в лобби, очередь реплик, реакции (день 18) ---------- */
+.role-list { display: grid; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; }
+.role-list li { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 10px 12px; border-radius: var(--radius-inner); background: var(--raised); }
+.role-list li.is-mine { background: color-mix(in srgb, var(--player) 16%, var(--raised)); }
+.role-list .grow { flex: 1; display: grid; min-width: 0; }
+.role-list small, .role-owner { color: var(--muted); font-size: var(--fs-small); }
+.role-owner { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.role-actions select { height: var(--control-height); padding: 0 12px; border: 1px solid var(--control); border-radius: var(--radius-control); background: var(--ground); color: var(--text); font-size: 14px; }
+@media (max-width: 860px) {
+    .role-list li { flex-wrap: wrap; }
+    .role-owner { width: calc(100% - 22px); margin-left: 22px; }
+}
+.turn-panel { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 14px; padding: 12px 14px; border-radius: var(--radius-inner); background: var(--raised); }
+.turn-panel[hidden] { display: none; }
+.turn-now { display: flex; align-items: center; gap: 8px; flex: 1 1 100%; margin: 0; }
+.turn-panel .hint { flex: 1; margin: 0; }
+.studio.is-my-turn .turn-panel { outline: 1px solid var(--accent); }
+.turn-queue { display: grid; gap: 4px; margin: 0 0 12px; padding: 0; list-style: none; }
+.turn-queue li { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 10px; border-radius: var(--radius-inner); }
+.turn-queue li.is-current { background: color-mix(in srgb, var(--player) 16%, transparent); }
+.turn-queue li.is-skipped { color: var(--faint); }
+.turn-queue .num { width: 28px; color: var(--muted); }
+.turn-queue b { white-space: nowrap; }
+.turn-queue .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reaction-bar { display: flex; flex-wrap: wrap; gap: 10px; }
+.reaction-btn .icon { width: 20px; height: 20px; }
+.reaction-sum { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; color: var(--muted); font-size: var(--fs-small); }
+.reaction-sum .icon { width: 14px; height: 14px; }
+.reaction-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.reaction-pop { position: absolute; bottom: 12px; display: grid; justify-items: center; gap: 2px; color: #fff; animation: reaction-float 2.4s var(--ease-out) forwards; }
+.reaction-pop .icon { width: 34px; height: 34px; padding: 6px; border-radius: 50%; background: var(--player); color: #000; }
+.reaction-pop small { padding: 1px 6px; border-radius: 999px; background: rgba(0, 0, 0, .6); font-size: 12px; }
+@keyframes reaction-float { 0% { opacity: 0; transform: translateY(10px); } 12% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-140px); } }
+@media (prefers-reduced-motion: reduce) {
+    .reaction-pop { animation: reaction-fade 2.4s linear forwards; }
+}
+@keyframes reaction-fade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+[data-dub-replay] .form-actions { margin: 14px 0; }

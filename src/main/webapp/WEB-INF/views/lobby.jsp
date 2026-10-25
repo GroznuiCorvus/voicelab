@@ -2,7 +2,7 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <c:set var="pageTitle" value="Лобби ${room.joinCode}"/>
 <c:set var="nav" value="home"/>
-<c:set var="pageScripts" value="ws-client,lobby"/>
+<c:set var="pageScripts" value="ws-client,lobby,roles"/>
 <%@ include file="/WEB-INF/views/common/header.jsp" %>
 
 <%-- Вопрос экрана: «Все в сборе и готовы?» — лобби по коду (день 13).
@@ -60,6 +60,16 @@
                 <p class="hint">Таймера нет: раунд закончится, когда все игроки озвучат свои реплики. Следующую сцену ведущий начнёт отсюда же.</p>
                 <label class="check"><input type="checkbox" name="streamerMode">Режим стримера: код лобби скрыт точками</label>
             </form>
+        </section>
+
+        <%-- ===== Роли «По ролям» (день 18): рисует roles.js ===== --%>
+        <section class="panel span-12" aria-labelledby="roles-title" data-roles hidden>
+            <header><h2 id="roles-title">Роли</h2><span class="meta num" data-roles-count></span></header>
+            <ul class="role-list" data-role-list aria-live="polite"></ul>
+            <div class="lobby-actions">
+                <button type="button" class="btn" data-roles-random hidden>Случайно</button>
+                <span class="hint" data-roles-hint></span>
+            </div>
         </section>
 
         <%-- ===== Чат ===== --%>

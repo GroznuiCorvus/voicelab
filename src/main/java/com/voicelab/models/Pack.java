@@ -53,6 +53,7 @@ public class Pack {
     private int lineCount;
     private boolean subscribed;
     private boolean liked;
+    private int dubRoundId;      // вкладка «Мои озвучки»: раунд с сохранённой озвучкой этого пака (день 18)
     private List<PackCharacter> characters = new ArrayList<>();
     private List<PackLine> lines = new ArrayList<>();
 
@@ -188,6 +189,12 @@ public class Pack {
 
     public boolean isLiked() { return liked; }
     public void setLiked(boolean liked) { this.liked = liked; }
+
+    public int getDubRoundId() { return dubRoundId; }
+    public void setDubRoundId(int dubRoundId) { this.dubRoundId = dubRoundId; }
+
+    /** Куда ведёт карточка: страница пака или итоги раунда с сохранённой озвучкой. */
+    public String getLink() { return dubRoundId > 0 ? "/results/" + dubRoundId : "/packs/" + id; }
 
     public List<PackCharacter> getCharacters() { return characters; }
     public void setCharacters(List<PackCharacter> characters) { this.characters = characters; }

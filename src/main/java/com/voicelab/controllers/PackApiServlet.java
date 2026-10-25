@@ -1,5 +1,6 @@
 package com.voicelab.controllers;
 
+import com.voicelab.dao.DubDAO;
 import com.voicelab.dao.PackDAO;
 import com.voicelab.models.Pack;
 import com.voicelab.models.User;
@@ -8,7 +9,7 @@ import com.voicelab.util.Validator;
 
 import java.io.IOException;
 import java.sql.SQLException;
-import java.util.Collections;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -59,14 +60,29 @@ public class PackApiServlet extends HttpServlet {
         }
     }
 
-    /** Паки для вкладки. «Мои озвучки» пусты, пока нет сохранённых раундов (появятся на 17–18-й день). */
+    /** Паки для вкладки. «Мои озвучки» (день 18) — сохранённые общие озвучки «По ролям», карточка ведёт к итогам раунда. */
     static List<Pack> find(PackDAO dao, Query query, String tab, User user) throws SQLException {
         if ("dubs".equals(tab)) {
-            return Collections.emptyList();
+            List<Pack> dubs = new ArrayList<>();
+            for (Map.Entry<Integer, Integer> e : new DubDAO().savedRounds(user.getId()).entrySet()) {
+                Optional<Pack> pack = dao.findById(e.getValue(), user.getId());
+                if (!pack.isPresent() || !matches(pack.get(), query)) continue;
+                pack.get().setDubRoundId(e.getKey());
+                dubs.add(pack.get());
+            }
+            return dubs;
         }
         PackDAO.Tab t = "mine".equals(tab) ? PackDAO.Tab.MINE : "subs".equals(tab) ? PackDAO.Tab.SUBS : PackDAO.Tab.ALL;
         PackDAO.Sort sort = "new".equals(query.sort) ? PackDAO.Sort.NEW : PackDAO.Sort.POPULAR;
         return dao.search(t, query.q, query.characters, sort, user.getId());
+    }
+
+    /** Поиск и фильтр по числу персонажей для «Моих озвучек» — как в SQL каталога. */
+    private static boolean matches(Pack p, Query query) {
+        String q = query.q.toLowerCase(java.util.Locale.ROOT);
+        boolean text = q.isEmpty() || (p.getTitle() + " " + p.getFilm()).toLowerCase(java.util.Locale.ROOT).contains(q);
+        boolean chars = query.characters == null || (query.characters == 3 ? p.getCharacterCount() >= 3 : p.getCharacterCount() == query.characters);
+        return text && chars;
     }
 
     /** Счётчики вкладок считаются с теми же поиском и фильтрами, что и список. */
@@ -113,7 +129,7 @@ public class PackApiServlet extends HttpServlet {
                     + ",\"draft\":" + p.isDraft()
                     + ",\"subscribed\":" + p.isSubscribed()
                     + ",\"liked\":" + p.isLiked()
-                    + ",\"url\":" + JsonUtil.quote(ctx + "/packs/" + p.getId())
+                    + ",\"url\":" + JsonUtil.quote(ctx + p.getLink())
                     + "}").collect(Collectors.joining(","));
             String counts = counts(packDAO, query, user).entrySet().stream()
                     .map(e -> JsonUtil.quote(e.getKey()) + ":" + e.getValue()).collect(Collectors.joining(","));

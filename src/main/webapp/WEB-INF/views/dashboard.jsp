@@ -76,7 +76,7 @@
 <%-- Сетка паков: первая отрисовка — здесь, дальше dashboard.js перерисовывает её из /api/packs --%>
 <div class="pack-grid" data-pack-grid aria-live="polite">
     <c:forEach var="p" items="${packs}">
-        <a class="pack-card" href="${ctx}/packs/${p.id}">
+        <a class="pack-card" href="${ctx}${p.link}">
             <span class="pack-thumb">
                 <%-- Превью с YouTube — полный адрес, своё — /media/... внутри приложения --%>
                 <img src="${fn:startsWith(p.thumbnailUrl, '/') ? ctx : ''}${p.thumbnailUrl}" alt="" width="320" height="180" loading="lazy">

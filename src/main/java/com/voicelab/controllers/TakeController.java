@@ -5,7 +5,9 @@ import com.voicelab.dao.RoomDAO;
 import com.voicelab.dao.RoundDAO;
 import com.voicelab.dao.TakeDAO;
 import com.voicelab.dao.UserDAO;
+import com.voicelab.lobby.LobbyException;
 import com.voicelab.lobby.LobbyManager;
+import com.voicelab.lobby.RoundService;
 import com.voicelab.models.Pack;
 import com.voicelab.models.PackLine;
 import com.voicelab.models.Room;
@@ -42,6 +44,8 @@ import javax.servlet.http.Part;
  * Проверки дубля: раунд в фазе записи, реплика досталась этому игроку, файл — WebM не больше 5 МБ, длительность
  * соответствует реплике. Повторная запись заменяет прежний дубль (одна запись на реплику), старый файл удаляется.
  * Таймера нет: когда все игроки записали все свои реплики, раунд переходит к просмотру версий, и запись закрывается.
+ * «По ролям» (день 18): записать можно только текущую реплику очереди (RoundService.checkTurn), а запись
+ * заканчивается, когда очередь пройдена, — ход передаёт сам игрок, поэтому allDone здесь не закрывает запись.
  */
 @WebServlet(urlPatterns = {"/api/takes", "/api/takes/effect", "/api/rounds/*", "/api/latency"})
 @MultipartConfig(fileSizeThreshold = 256 * 1024, maxFileSize = 5L * 1024 * 1024, maxRequestSize = 6L * 1024 * 1024)
@@ -83,7 +87,7 @@ public class TakeController extends HttpServlet {
                 return;
             }
             Pack pack = packDAO.findById(round.get().getPackId(), 0).orElseThrow(() -> new SQLException("нет пака раунда"));
-            RoundProgress progress = new RoundProgress(round.get(), pack, players.keySet(), takeDAO.findByRound(round.get().getId()));
+            RoundProgress progress = new RoundProgress(round.get(), pack, players, takeDAO.findByRound(round.get().getId()));
             json(resp, "{\"phase\":\"" + round.get().getPhase() + "\",\"allDone\":" + progress.isAllDone()
                     + ",\"players\":" + progress.playersJson() + "}");
         } catch (SQLException e) {
@@ -157,9 +161,15 @@ public class TakeController extends HttpServlet {
             error(resp, HttpServletResponse.SC_NOT_FOUND, "Такой реплики нет в паке раунда");
             return;
         }
-        RoundProgress progress = new RoundProgress(round, pack, players.keySet(), takeDAO.findByRound(roundId));
+        RoundProgress progress = new RoundProgress(round, pack, players, takeDAO.findByRound(roundId));
         if (!progress.of(user.getId()).lines.contains(lineId)) {
             error(resp, HttpServletResponse.SC_FORBIDDEN, "Эта реплика досталась другому игроку");
+            return;
+        }
+        try {
+            RoundService.get().checkTurn(roundId, user.getId(), lineId);   // «По ролям»: только реплика текущего хода
+        } catch (LobbyException e) {
+            error(resp, HttpServletResponse.SC_CONFLICT, e.getMessage());
             return;
         }
 
@@ -210,10 +220,12 @@ public class TakeController extends HttpServlet {
             }
         }
 
-        // ===== Все записали свои реплики — раунд переходит к просмотру версий =====
-        progress = new RoundProgress(round, pack, players.keySet(), takeDAO.findByRound(roundId));
-        boolean allDone = progress.isAllDone();
-        if (allDone) com.voicelab.lobby.RoundService.get().recordingDone(roundId);   // все записали — к просмотру версий
+        // ===== Все записали свои реплики — раунд переходит к просмотру версий; «По ролям» — дубль сразу слышат все =====
+        progress = new RoundProgress(round, pack, players, takeDAO.findByRound(roundId));
+        boolean joint = round.getGameMode() == Round.GameMode.CHARACTER;
+        boolean allDone = !joint && progress.isAllDone();
+        if (allDone) RoundService.get().recordingDone(roundId);
+        if (joint) RoundService.get().takeSaved(roundId);
         RoundProgress.PlayerProgress mine = progress.of(user.getId());
         resp.setStatus(HttpServletResponse.SC_CREATED);
         json(resp, "{\"takeId\":" + takeId + ",\"effect\":\"" + effect + "\",\"url\":" + JsonUtil.quote(req.getContextPath() + url)

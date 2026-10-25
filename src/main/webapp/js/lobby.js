@@ -3,6 +3,7 @@
  * Получает состояние лобби по WebSocket (ws-client.js) и рисует его: игроки, ведущий, «Готов», настройки, чат.
  * Права проверяет сервер: если не ведущий всё-таки отправит настройки, придёт сообщение об ошибке.
  * Всё, что пишут игроки (ники, чат), выводится через textContent — HTML из сообщений не выполняется.
+ * Панель ролей режима «По ролям» рисует roles.js (день 18) — по событию vllobby:state после каждой отрисовки.
  */
 (function () {
     'use strict';
@@ -18,7 +19,7 @@
 
     var MODE_HINT = {
         PARALLEL: 'Все озвучивают одну сцену, не слыша друг друга, потом смотрят все версии и голосуют за лучшую.',
-        CHARACTER: 'Каждый озвучивает своего персонажа — получается одна общая озвучка сцены.'
+        CHARACTER: 'Каждый берёт персонажа и озвучивает его по очереди, как в диалоге, — получается одна общая озвучка сцены, без голосования.'
     };
 
     var socket = VLSocket(VLSocket.url(ctx + '/ws/lobby/' + encodeURIComponent(code)), {
@@ -80,7 +81,7 @@
             li.querySelector('.avatar').style.setProperty('--player', p.color);   // у .avatar свой цвет по умолчанию
             li.querySelector('b').textContent = p.name + (p.id === me ? ' (вы)' : '');
             li.querySelector('small').textContent = p.role === 'SPECTATOR' ? 'зритель — смотрит и голосует'
-                : !p.connected ? 'переподключается…' : p.ready ? 'готов' : 'не готов';
+                : !p.connected ? 'переподключается…' : (p.ready ? 'готов' : 'не готов') + roleOf(p.id);
             var badges = li.querySelector('.badges');
             if (p.host) badges.append(pill('Ведущий', ''));
             if (p.role === 'PLAYER') badges.append(pill(p.ready ? 'Готов' : 'Ждём', p.ready ? 'pill-positive' : ''));
@@ -150,6 +151,14 @@
 
         $('[data-started]').hidden = !state.started;
         if (state.roundId) $('[data-started] a').href = ctx + '/studio/' + state.roundId;
+        document.dispatchEvent(new CustomEvent('vllobby:state', { detail: { state: state, me: me, send: send } }));
+    }
+
+    /** «По ролям»: какого персонажа взял игрок. */
+    function roleOf(id) {
+        if (state.settings.mode !== 'CHARACTER') return '';
+        var c = state.characters.filter(function (x) { return x.player === id; })[0];
+        return c ? ' · ' + c.name : ' · без роли';
     }
 
     function pill(text, cls) {

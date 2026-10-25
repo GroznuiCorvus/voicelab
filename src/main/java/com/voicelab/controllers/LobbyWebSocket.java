@@ -33,6 +33,9 @@ import javax.websocket.server.ServerEndpointConfig;
  * {"type":"chat","text":"..."}, {"type":"leave"}, {"type":"start"}. Вход (join) происходит при подключении.
  * Ход раунда (день 17, RoundService): {"type":"vote","version":1}, а у ведущего — {"type":"endRecording"},
  * {"type":"nextVersion"}, {"type":"endVoting"}, {"type":"nextRound"}, {"type":"finishGame"}; сервер рассылает {"type":"round",...}.
+ * «По ролям» (день 18): в лобби — {"type":"claimRole","character":7}, {"type":"releaseRole"}, у ведущего
+ * {"type":"assignRole","character":7,"player":5|null} и {"type":"randomRoles"}; в студии — {"type":"turnStart"},
+ * {"type":"passTurn"}, у ведущего {"type":"skipLine"}; на просмотре — {"type":"react","kind":"laugh"}.
  * После каждого изменения всем рассылается состояние лобби ({"type":"state",...}); ошибка — только автору ({"type":"error"}).
  * Коды закрытия: 4401 — нет входа, 4404 — лобби не найдено, 4409 — нельзя войти (заполнено, исключён), 4403 — исключён ведущим.
  */
@@ -108,6 +111,7 @@ public class LobbyWebSocket {
                 case "kick": {
                     int target = intOf(m.get("id"));
                     state.kick(me, target);
+                    RoundService.get().membersChanged(state.getRoundId());
                     for (Session s : LobbyManager.get().sessionsOf(state.getCode(), target)) {
                         LobbyManager.send(s, "{\"type\":\"kicked\"}");
                         LobbyManager.close(s, 4403, "Вас исключили из лобби");
@@ -119,6 +123,7 @@ public class LobbyWebSocket {
                     break;
                 case "leave":
                     state.leave(me);
+                    RoundService.get().membersChanged(state.getRoundId());   // «По ролям»: его реплики — оригиналом
                     for (Session s : LobbyManager.get().sessionsOf(state.getCode(), me)) {
                         LobbyManager.get().unregister(state.getCode(), s);
                         LobbyManager.close(s, 1000, "Вы вышли из лобби");
@@ -127,6 +132,30 @@ public class LobbyWebSocket {
                 case "start":
                     LobbyManager.get().start(state, me);   // раунд в базе; страницы перейдут в студию
                     break;
+                case "claimRole":
+                    state.claimRole(me, intOf(m.get("character")));
+                    break;
+                case "releaseRole":
+                    state.releaseRole(me);
+                    break;
+                case "assignRole":
+                    state.assignRole(me, intOf(m.get("character")), number(m.get("player")));
+                    break;
+                case "randomRoles":
+                    state.randomRoles(me);
+                    break;
+                case "turnStart":
+                    RoundService.get().turnStarted(round(), me);
+                    return;
+                case "passTurn":
+                    RoundService.get().passTurn(round(), me);
+                    return;
+                case "skipLine":
+                    RoundService.get().skipLine(round(), me);
+                    return;
+                case "react":
+                    RoundService.get().react(round(), me, String.valueOf(m.get("kind")));
+                    return;
                 case "vote":
                     RoundService.get().vote(round(), me, intOf(m.get("version")));
                     return;                                  // RoundService сам разослал состояние раунда
