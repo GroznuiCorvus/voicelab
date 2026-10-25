@@ -1,6 +1,7 @@
 package com.voicelab.controllers;
 
 import com.voicelab.dao.DubDAO;
+import com.voicelab.dao.ExportDAO;
 import com.voicelab.dao.PackDAO;
 import com.voicelab.dao.RoomDAO;
 import com.voicelab.dao.RoundDAO;
@@ -8,6 +9,7 @@ import com.voicelab.lobby.RoundService;
 import com.voicelab.models.Pack;
 import com.voicelab.models.Room;
 import com.voicelab.models.Round;
+import com.voicelab.models.Export;
 import com.voicelab.models.User;
 import com.voicelab.util.JsonUtil;
 
@@ -26,6 +28,7 @@ import javax.servlet.http.HttpServletResponse;
  * Сюда все переходят, когда ведущий нажимает «Завершить игру»; страницу можно открыть и позже — она собирается
  * на сервере, без WebSocket. Смотреть итоги могут игроки этого раунда; до итогов страница недоступна,
  * чтобы не раскрывать авторов версий во время голосования.
+ * С 19-го дня здесь же — «Сохранить файлом»: сведение и экспорт в WAV, MP3 и WebM (export.js) и список сохранённых файлов.
  */
 @WebServlet("/results/*")
 public class ResultsController extends HttpServlet {
@@ -36,6 +39,7 @@ public class ResultsController extends HttpServlet {
     private final RoomDAO roomDAO = new RoomDAO();
     private final PackDAO packDAO = new PackDAO();
     private final DubDAO dubDAO = new DubDAO();
+    private final ExportDAO exportDAO = new ExportDAO();
 
     @Override
     @SuppressWarnings("unchecked")
@@ -72,6 +76,16 @@ public class ResultsController extends HttpServlet {
                 req.setAttribute("dubJson", RoundService.get().dubJson(round.get().getId()));
                 req.setAttribute("saved", dubDAO.isSaved(me.getId(), round.get().getId()));
             }
+            // Экспорт (день 19): общая озвучка «По ролям» или своя версия в параллельном режиме — её можно только своей
+            boolean joint = round.get().getGameMode() == Round.GameMode.CHARACTER;
+            boolean player = roundDAO.findPlayers(round.get().getId()).containsKey(me.getId());
+            String version = RoundService.get().exportJson(round.get().getId(), joint ? null : me.getId());
+            boolean hasTakes = !version.contains("\"takes\":[]");
+            req.setAttribute("canExport", player && hasTakes);
+            req.setAttribute("exportJson", version);
+            req.setAttribute("exports", exportDAO.findByRound(round.get().getId(), me.getId()));
+            req.setAttribute("exportCount", exportDAO.countByUser(me.getId()));
+            req.setAttribute("exportLimit", Export.LIMIT_PER_USER);
             req.getRequestDispatcher(RESULTS_JSP).forward(req, resp);
         } catch (SQLException e) {
             throw new ServletException("Ошибка базы данных", e);

@@ -1,6 +1,6 @@
 ---
 name: voicelab-restored-from-reports
-description: "VoiceLab (college practice project, ПО-2408) — days 1–7 rebuilt from отчеты/*.docx, following the Dub Together plan; days 8–18 done with reports ПР 15–25"
+description: "VoiceLab (college practice project, ПО-2408) — days 1–7 rebuilt from отчеты/*.docx, following the Dub Together plan; days 8–19 done with reports ПР 15–26"
 metadata:
   node_type: memory
   type: project
@@ -16,8 +16,8 @@ Design: taste-skill app-screen rules, Inter, colour only on data, but dark purpl
 
 Product decisions from the user (2026-10-21): no role choice at registration (everyone MAIN_USER, can upload video and dub); no voice tags — profile has a free-text «О себе» (`users.bio`, 300 chars) instead. 2026-10-24: no round timer and no round count — a round ends when every player has dubbed their lines (host can kick an idle player; 60 s without connection loses the place); apply this to plan days 14–15.
 
-Progress (2026-10-25): days 8–18 done; reports ПР 15–25 in `отчеты/`, ПР 15/16 later amended with the above changes. 311 server checks + 10 in-browser audio checks pass. Chat sync now gzips the transcript into 40 MB parts. Voting (day 17) also has no timer: ends when all voted or host ends it. Day 18 «По ролям» also has no per-line 30 s timer: the player passes the turn («Дальше»), the host skips a stuck line. Next: day 19 (mixdown and export).
+Progress (2026-10-25): days 8–19 done; reports ПР 15–26 in `отчеты/`, ПР 15/16 later amended with the above changes. 344 server checks + 20 in-browser audio checks pass. Chat sync now gzips the transcript into 40 MB parts. Voting (day 17) also has no timer: ends when all voted or host ends it. Day 18 «По ролям» also has no per-line 30 s timer: the player passes the turn («Дальше»), the host skips a stuck line. Day 19: mixdown/export (WAV, MP3 via lamejs, WebM), /replay share links, weekly gallery. Next: day 20 (admin panel, moderation, notifications).
 
 **Why:** the teacher grades against the reports/plan, so file names, URLs and test pages (/test/*) should match the plan, and reports must reflect what the code actually does.
 
-**How to apply:** keep the established style (Russian comments, `// ===== SECTION =====` blocks, PreparedStatement DAOs, a /test/* page per day, migration script in database/migrations/ for schema changes). Many sources are CRLF — multi-line replacements must normalise line endings. Files once vanished from a OneDrive folder; the repo is now on private GitHub — commit and push after each day.
+**How to apply:** keep the established style (Russian comments, `// ===== SECTION =====` blocks, PreparedStatement DAOs, a /test/* page per day, migration script in database/migrations/ for schema changes). Many sources are CRLF — multi-line replacements must normalise line endings. The Bash tool turns \r\n escapes in a command into real line breaks, so write edit scripts containing escapes with the Write tool. Files once vanished from a OneDrive folder; the repo is now on private GitHub — commit and push after each day.

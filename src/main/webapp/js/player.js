@@ -4,8 +4,9 @@
  *   var p = VLPlayer({ youtube: { element: 'div-id', videoId: 'eRsGyueVLvQ' }, clipStart: 180, clipEnd: 250 });
  *   p.time() — секунды от начала фрагмента; p.seek(t); p.play(); p.pause(); p.paused(); p.length;
  *   p.duck(true) — плавно приглушить оригинал до 10 % (или, если есть фоновая дорожка, заменить оригинал ею); p.duck(false) — вернуть.
+ *   opt.duckLevel — другой уровень приглушения (страница просмотра /replay, день 19: фоновая дорожка уже в файле озвучки).
  * Воспроизводится только фрагмент пака: дойдя до конца сцены, плеер останавливается и вызывает onEnd.
- * Используют студия записи (studio.jsp) и редактор разметки (pack_editor.jsp).
+ * Используют студия записи (studio.jsp), редактор разметки (pack_editor.jsp), итоги и просмотр озвучки (replay.jsp).
  */
 (function () {
     'use strict';
@@ -113,7 +114,7 @@
             duck: function (on) {
                 if (on === ducked) return;
                 ducked = on;
-                target = on ? (bg ? 0 : DUCK_LEVEL) : 1;
+                target = on ? (bg ? 0 : opt.duckLevel != null ? opt.duckLevel : DUCK_LEVEL) : 1;
             },
             /** Текущая громкость оригинала 0–1 (для проверки приглушения). */
             volume: function () { return level; }

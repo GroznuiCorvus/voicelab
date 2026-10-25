@@ -1,6 +1,8 @@
 package com.voicelab.controllers;
 
+import com.voicelab.dao.ExportDAO;
 import com.voicelab.dao.PackDAO;
+import com.voicelab.models.Export;
 import com.voicelab.models.Pack;
 import com.voicelab.models.User;
 
@@ -18,6 +20,7 @@ import javax.servlet.http.HttpServletResponse;
  *   GET /home          — каталог паков: вкладки, поиск и фильтры (без скрипта — обычной формой, со скриптом — без перезагрузки)
  *   GET /packs/{id}    — пак: клип, персонажи и реплики, подписка и лайк
  * Временная home.jsp дня 5 заменена на dashboard.jsp; адрес /home сохранён.
+ * С 19-го дня на главной — галерея лучших озвучек недели (по лайкам) и свои сохранённые файлы.
  */
 @WebServlet(urlPatterns = {"/home", "/packs/*"})
 public class DashboardController extends HttpServlet {
@@ -25,7 +28,11 @@ public class DashboardController extends HttpServlet {
     private static final String DASHBOARD_JSP = "/WEB-INF/views/dashboard.jsp";
     private static final String PACK_JSP = "/WEB-INF/views/pack.jsp";
 
+    private static final int GALLERY_DAYS = 7;
+    private static final int GALLERY_SIZE = 6;
+
     private final PackDAO packDAO = new PackDAO();
+    private final ExportDAO exportDAO = new ExportDAO();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -45,6 +52,9 @@ public class DashboardController extends HttpServlet {
             req.setAttribute("characters", query.characters == null ? "" : String.valueOf(query.characters));
             req.setAttribute("sort", query.sort);
             req.setAttribute("catalogSize", packDAO.countPublished());
+            req.setAttribute("gallery", exportDAO.gallery(user.getId(), GALLERY_DAYS, GALLERY_SIZE));
+            req.setAttribute("myExports", exportDAO.findByUser(user.getId()));
+            req.setAttribute("exportLimit", Export.LIMIT_PER_USER);
         } catch (SQLException e) {
             throw new ServletException("Ошибка базы данных при загрузке каталога", e);
         }

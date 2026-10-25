@@ -39,9 +39,60 @@
 <c:if test="${param.deleted != null}">
     <div class="notice notice-success">Черновик пака удалён вместе с файлами</div>
 </c:if>
+<c:if test="${param.exportDeleted != null}">
+    <div class="notice notice-success">Файл озвучки удалён</div>
+</c:if>
 <c:if test="${param.registered != null}">
     <div class="notice notice-success">Аккаунт создан, email подтверждён</div>
 </c:if>
+
+<%-- Галерея лучших озвучек недели (день 19): файлы, которые владельцы показали в галерее, больше лайков — выше.
+     Рядом — свои сохранённые файлы (не больше 20 на игрока). --%>
+<div class="grid gallery-row">
+    <section class="panel span-8" aria-labelledby="gallery-title">
+        <header><h2 id="gallery-title">Лучшие озвучки недели</h2><span class="meta">по лайкам за 7 дней</span></header>
+        <c:choose>
+            <c:when test="${empty gallery}">
+                <p class="empty">Пока пусто. Сыграйте раунд, сохраните озвучку файлом на странице итогов и включите «Показывать в галерее».</p>
+            </c:when>
+            <c:otherwise>
+                <div class="gallery-grid">
+                    <c:forEach var="e" items="${gallery}">
+                        <a class="pack-card" href="${ctx}/replay/${e.id}">
+                            <span class="pack-thumb">
+                                <img src="${fn:startsWith(e.thumbnailUrl, '/') ? ctx : ''}${e.thumbnailUrl}" alt="" width="320" height="180" loading="lazy">
+                                <span class="pack-duration num">${e.durationText}</span>
+                            </span>
+                            <span class="pack-body">
+                                <span class="pack-title"><c:out value="${e.packTitle}"/></span>
+                                <span class="pack-meta">${e.joint ? 'по ролям' : 'версия'} · ${e.video ? 'видео' : e.format}</span>
+                                <span class="pack-foot">
+                                    <span class="faint"><c:out value="${e.ownerName}"/></span>
+                                    <span class="likes num"><svg class="icon" aria-hidden="true"><use href="${icons}#i-heart"/></svg>${e.likes}</span>
+                                </span>
+                            </span>
+                        </a>
+                    </c:forEach>
+                </div>
+            </c:otherwise>
+        </c:choose>
+    </section>
+    <section class="panel span-4" aria-labelledby="files-title">
+        <header><h2 id="files-title">Мои файлы</h2><span class="meta"><span class="num">${fn:length(myExports)}</span> из ${exportLimit}</span></header>
+        <c:choose>
+            <c:when test="${empty myExports}"><p class="hint">Файлы WAV, MP3 и видео WebM сохраняются на странице итогов игры.</p></c:when>
+            <c:otherwise>
+                <ul class="file-list">
+                    <c:forEach var="e" items="${myExports}" end="4">
+                        <li><span class="pill">${e.video ? 'Видео' : e.format}</span>
+                            <a class="grow" href="${ctx}/replay/${e.id}"><b><c:out value="${e.packTitle}"/></b><small>${e.sizeText} · ${e.likesText}</small></a></li>
+                    </c:forEach>
+                </ul>
+                <c:if test="${fn:length(myExports) > 5}"><p class="hint">И ещё ${fn:length(myExports) - 5} — они на страницах итогов своих игр.</p></c:if>
+            </c:otherwise>
+        </c:choose>
+    </section>
+</div>
 
 <%-- Вкладки: число паков считается с теми же поиском и фильтрами --%>
 <nav class="tabs" aria-label="Разделы каталога" data-tabs>

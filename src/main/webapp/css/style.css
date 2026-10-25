@@ -783,3 +783,31 @@ div.studio-video iframe { width: 100%; height: 100%; border: 0; border-radius: v
 }
 @keyframes reaction-fade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
 [data-dub-replay] .form-actions { margin: 14px 0; }
+
+/* ---------- Экспорт озвучки, страница просмотра, галерея (день 19) ---------- */
+.gallery-row { margin-bottom: var(--gap); }
+.gallery-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.gallery-grid .pack-card { background: var(--raised); }
+.gallery-grid .pack-card:hover { background: var(--active); }
+.file-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.file-list[hidden] { display: none; }
+.file-list li { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 10px; border-radius: var(--radius-inner); background: var(--raised); }
+.file-list .grow { flex: 1; display: grid; min-width: 0; color: inherit; }
+.file-list b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-list small { color: var(--muted); font-size: var(--fs-small); }
+.export-formats { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
+.export-formats .btn small { margin-left: 2px; color: var(--muted); font-size: var(--fs-small); }
+.export-progress { display: grid; gap: 6px; margin-bottom: 14px; }
+.export-progress[hidden] { display: none; }
+.panel .export-progress .hint { margin: 0; }
+.replay-controls { align-items: center; margin-top: 12px; }
+.replay-controls .grow { flex: 1; }
+.replay-likes { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 18px; }
+.replay-owner { display: grid; justify-items: start; gap: 10px; padding-top: 16px; border-top: 1px solid var(--rule); }
+.replay-owner h3 { font-size: var(--fs-body); font-weight: 600; }
+.panel .replay-owner .hint { margin: 0; }
+.share-row { display: flex; gap: 8px; width: 100%; }
+.share-row[hidden] { display: none; }
+.share-row .input { flex: 1; min-width: 0; height: var(--control-height); font-size: 13px; }
+@media (max-width: 860px) { .gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .gallery-grid { grid-template-columns: minmax(0, 1fr); } }

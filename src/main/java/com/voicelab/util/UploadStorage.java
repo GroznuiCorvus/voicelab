@@ -17,7 +17,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Хранилище загруженных файлов (день 11): видео паков, превью-кадры и фоновые дорожки.
+ * Хранилище загруженных файлов (день 11): видео паков, превью-кадры и фоновые дорожки; дубли (день 15) и готовые озвучки (день 19).
  * Файлы лежат вне war-архива — иначе они пропадали бы при каждом развёртывании.
  * Папка задаётся в conf/voicelab.properties сервера Tomcat (uploads.dir=...), как настройки почты;
  * по умолчанию — <Tomcat>/voicelab-uploads. Имя файла — случайный UUID, имя с компьютера игрока не используется.
@@ -33,7 +33,8 @@ public final class UploadStorage {
         VIDEO("video", 100L * 1024 * 1024, "mp4", "webm"),
         POSTER("poster", 5L * 1024 * 1024, "png", "jpg"),
         AUDIO("audio", 20L * 1024 * 1024, "mp3", "wav"),
-        TAKE("take", 5L * 1024 * 1024, "webm");      // дубль реплики из студии записи (день 15)
+        TAKE("take", 5L * 1024 * 1024, "webm"),      // дубль реплики из студии записи (день 15)
+        EXPORT("export", 60L * 1024 * 1024, "wav", "mp3", "webm");   // готовая озвучка (день 19): отдаёт ExportController с проверкой прав
 
         public final String folder;
         public final long maxBytes;
@@ -63,7 +64,7 @@ public final class UploadStorage {
 
     /** Адрес загруженного файла: /media/video/1b4e28ba-2fa1-11d2-883f-0016d3cca427.mp4 */
     private static final Pattern URL = Pattern.compile(
-            "^/media/(video|poster|audio|take)/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\\.(mp4|webm|png|jpg|mp3|wav)$");
+            "^/media/(video|poster|audio|take|export)/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\\.(mp4|webm|png|jpg|mp3|wav)$");
 
     private static volatile Path root;
 

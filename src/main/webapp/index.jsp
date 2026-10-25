@@ -44,6 +44,7 @@
             <a class="row" href="${ctx}/test/effects"><span class="grow"><b>День 16</b><span class="sub">Голосовые эффекты: сервер и звук</span></span><span class="muted num">18 проверок</span></a>
             <a class="row" href="${ctx}/test/round"><span class="grow"><b>День 17</b><span class="sub">Параллельный режим: просмотр, голосование, итоги</span></span><span class="muted num">21 проверка</span></a>
             <a class="row" href="${ctx}/test/roles"><span class="grow"><b>День 18</b><span class="sub">Режим «По ролям»: роли, очередь реплик, общая озвучка</span></span><span class="muted num">26 проверок</span></a>
+            <a class="row" href="${ctx}/test/exports"><span class="grow"><b>День 19</b><span class="sub">Сведение и экспорт: файлы, «Поделиться», галерея</span></span><span class="muted num">43 проверки</span></a>
         </div>
     </section>
 </div>

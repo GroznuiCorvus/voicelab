@@ -21,6 +21,8 @@ import javax.servlet.http.HttpServletResponse;
  * Поддерживает Range-запросы (ответ 206 Partial Content): браузер запрашивает видео кусками
  * и без этого не может перематывать ролик и начинать воспроизведение с середины.
  * Отдаются только файлы из папки загрузок с именем-UUID (UploadStorage.resolve), поэтому «../» не сработает.
+ * Готовые озвучки (папка export, день 19) здесь не отдаются: их видит не каждый вошедший — только через ExportController,
+ * который сам проверяет права и вызывает send().
  */
 @WebServlet("/media/*")
 public class MediaServlet extends HttpServlet {
@@ -30,12 +32,17 @@ public class MediaServlet extends HttpServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        Optional<Path> found = UploadStorage.resolve(req.getServletPath() + (req.getPathInfo() == null ? "" : req.getPathInfo()));
+        String url = req.getServletPath() + (req.getPathInfo() == null ? "" : req.getPathInfo());
+        Optional<Path> found = url.startsWith("/media/export/") ? Optional.empty() : UploadStorage.resolve(url);
         if (!found.isPresent()) {
             resp.sendError(HttpServletResponse.SC_NOT_FOUND, "Файл не найден");
             return;
         }
-        Path file = found.get();
+        send(req, resp, found.get());
+    }
+
+    /** Отдать файл из хранилища с поддержкой Range — общий код с ExportController (день 19). */
+    static void send(HttpServletRequest req, HttpServletResponse resp, Path file) throws IOException {
         long size = Files.size(file);
         resp.setContentType(FileSignature.contentType(FileSignature.extension(file.getFileName().toString())));
         resp.setHeader("Accept-Ranges", "bytes");

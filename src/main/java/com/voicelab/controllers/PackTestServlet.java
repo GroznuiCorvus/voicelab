@@ -74,7 +74,7 @@ public class PackTestServlet extends HttpServlet {
             // ---------- Схема ----------
             out.println("<h3>База данных</h3><ol>");
             int tables = count("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()");
-            step(out, "В базе voicelab_db " + tables + " таблиц (6 дней 1–8, 10 для паков и игры и saved_dubs с 18-го дня)", tables == 17);
+            step(out, "В базе voicelab_db " + tables + " таблиц (6 дней 1–8, 10 для паков и игры, saved_dubs с 18-го и export_likes с 19-го дня)", tables == 18);
 
             // ---------- Код лобби ----------
             out.println("</ol><h3>Код лобби (LobbyCodeUtil)</h3><ol>");

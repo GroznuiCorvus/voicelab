@@ -3,13 +3,14 @@
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
 <c:set var="pageTitle" value="Итоги игры"/>
 <c:set var="nav" value="home"/>
-<c:if test="${not empty cast}"><c:set var="pageScripts" value="player,effects,playback,dub-replay"/></c:if>
+<c:set var="pageScripts" value="${not empty cast ? 'player,effects,playback,dub-replay,' : 'effects,'}export,export-panel"/>
 <%@ include file="/WEB-INF/views/common/header.jsp" %>
 
 <%-- Вопрос экрана: «Кто победил?» — итоги последнего раунда и таблица лидеров лобби за все раунды (день 17).
      Собирается на сервере из RoundService.resultsJson; числа из JSON — дробные, выводятся целыми через fmt.
      «По ролям» (день 18): вместо пьедестала — общая озвучка: пересмотр (dub-replay.js), кто кого озвучивал, реакции,
-     «Сохранить в мои озвучки». Сюда же ведёт карточка во вкладке «Мои озвучки». --%>
+     «Сохранить в мои озвучки». Сюда же ведёт карточка во вкладке «Мои озвучки».
+     «Сохранить файлом» (день 19): сведение в браузере и экспорт WAV, MP3, WebM (export.js, export-panel.js), список своих файлов. --%>
 <div class="title-row">
     <div>
         <h1>Итоги игры</h1>
@@ -80,6 +81,35 @@
             </c:forEach>
         </ol>
     </section>
+
+    <section class="panel span-7" aria-labelledby="export-title" data-export data-ctx="${ctx}" data-pack="${pack.id}" data-round="${round.id}">
+        <header><h2 id="export-title">Сохранить файлом</h2><span class="meta">файлов: <span class="num" data-export-count>${exportCount}</span> из ${exportLimit}</span></header>
+        <c:choose>
+            <c:when test="${canExport}">
+                <p class="hint">${empty cast ? 'Ваша версия сцены' : 'Общая озвучка'}: ${pack.youtube ? 'голоса с эффектами' : 'звук клипа, приглушённый на репликах, и голоса с эффектами'}${not empty pack.backgroundUrl ? ' поверх фоновой дорожки' : ''}.
+                    Сведение и кодирование идут в браузере, на сервер уходит готовый файл.</p>
+                <div class="export-formats" role="group" aria-label="Формат файла">
+                    <button type="button" class="btn" data-format="WAV"><svg class="icon" aria-hidden="true"><use href="${icons}#i-download"/></svg>WAV<small>без потерь</small></button>
+                    <button type="button" class="btn" data-format="MP3"><svg class="icon" aria-hidden="true"><use href="${icons}#i-download"/></svg>MP3<small>192 кбит/с</small></button>
+                    <button type="button" class="btn" data-format="WEBM" ${pack.youtube ? 'disabled data-never aria-describedby="export-yt"' : ''}><svg class="icon" aria-hidden="true"><use href="${icons}#i-video"/></svg>Видео WebM<small>кадры и звук</small></button>
+                </div>
+                <c:if test="${pack.youtube}"><p class="hint" id="export-yt">Видео из ролика YouTube записать нельзя (ограничение YouTube): сохраните звук — на странице просмотра он зазвучит поверх ролика.</p></c:if>
+                <div class="export-progress" data-export-progress hidden>
+                    <div class="upload-progress"><span></span></div>
+                    <p class="hint" data-export-status role="status"></p>
+                </div>
+            </c:when>
+            <c:otherwise><p class="hint">Сохранить файл могут игроки, у которых в этом раунде есть записанные реплики.</p></c:otherwise>
+        </c:choose>
+        <ul class="file-list" data-export-list ${empty exports ? 'hidden' : ''}>
+            <c:forEach var="e" items="${exports}">
+                <li><span class="pill">${e.video ? 'Видео' : e.format}</span>
+                    <span class="grow"><b><c:out value="${e.packTitle}"/></b><small>${e.sizeText} · ${e.durationText}${e.publicInGallery ? ' · в галерее' : ''}</small></span>
+                    <a class="btn btn-sm" href="${ctx}/replay/${e.id}">Смотреть</a><a class="btn btn-sm" href="${ctx}/api/exports/${e.id}/file?download=1">Скачать</a></li>
+            </c:forEach>
+        </ul>
+    </section>
+    <script type="application/json" id="export-data">${exportJson}</script>
 </div>
 
 <%@ include file="/WEB-INF/views/common/footer.jsp" %>

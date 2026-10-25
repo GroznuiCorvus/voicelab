@@ -499,6 +499,14 @@ public final class RoundService {
         }
     }
 
+    /**
+     * Что сводить в файл (день 19): общая озвучка «По ролям» (userId = null) или версия одного игрока в параллельном режиме.
+     * Тот же формат, что у просмотра: {"latencyMs":0,"takes":[{lineId,url,effect,offsetMs,latencyMs}]}.
+     */
+    public String exportJson(int roundId, Integer userId) throws SQLException {
+        return userId == null ? dubJson(roundId) : versionJson(takeDAO.findByPlayer(roundId, userId));
+    }
+
     /** Итоги раунда и таблица лидеров лобби — для студии и страницы results.jsp. */
     public String resultsJson(int roundId) throws SQLException {
         return resultsJson(load(roundId));

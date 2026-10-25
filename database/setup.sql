@@ -1,5 +1,5 @@
 -- =====================================================
--- База данных VoiceLab: таблицы 1.1–1.6 (дни 1–8) и 10 таблиц паков и игры (день 10) — всего 16
+-- База данных VoiceLab: таблицы 1.1–1.6 (дни 1–8), таблицы паков и игры (дни 10, 18, 19) — всего 18
 -- Запускать в MySQL Workbench под root.
 -- ВНИМАНИЕ: скрипт пересоздаёт базу — все данные удаляются.
 -- =====================================================
@@ -77,14 +77,24 @@ CREATE TABLE event_calendar (
     CHECK (reminder_interval IN (5, 15, 30, 1440))
 );
 
--- 7. Таблица 1.6 «Экспорт и бэкапы» (exports)
+-- 7. Таблица 1.6 «Экспорт и бэкапы» (exports); с 19-го дня — готовые файлы озвучки из раунда
 CREATE TABLE exports (
     id          INT AUTO_INCREMENT PRIMARY KEY,             -- ID-архива
     room_id     INT NOT NULL,                               -- ID-комнаты
-    audio_url   VARCHAR(500) NOT NULL,                      -- Ссылка на аудио
-    file_format ENUM('MP3', 'WAV') NOT NULL,                -- Формат файла
+    user_id     INT NULL,                                   -- Кто сохранил файл (день 19)
+    round_id    INT NULL,                                   -- Раунд, из которого озвучка (день 19; у архивов дня 1 — NULL)
+    version_of  INT NULL,                                   -- Чья версия (параллельный режим); NULL — общая озвучка «По ролям»
+    audio_url   VARCHAR(500) NOT NULL,                      -- Ссылка на файл
+    file_format ENUM('MP3', 'WAV', 'WEBM') NOT NULL,        -- Формат файла
+    kind        ENUM('AUDIO', 'VIDEO') NOT NULL DEFAULT 'AUDIO', -- Только звук или видео со звуком (день 19)
+    file_size   INT UNSIGNED NULL,                          -- Размер файла, байт
+    duration_ms INT UNSIGNED NULL,                          -- Длительность, мс
+    share_key   CHAR(24) NULL UNIQUE,                       -- Ключ ссылки «Поделиться»: открывается без входа
+    is_public   BOOLEAN NOT NULL DEFAULT FALSE,             -- Показывать в галерее на главной
     created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, -- Дата создания
-    FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE CASCADE
+    FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (version_of) REFERENCES users(id) ON DELETE CASCADE
 );
 
 -- =====================================================
@@ -243,8 +253,21 @@ CREATE TABLE saved_dubs (
     FOREIGN KEY (round_id) REFERENCES rounds(id) ON DELETE CASCADE
 );
 
+-- Внешний ключ экспорта на раунд — после таблицы rounds
+ALTER TABLE exports ADD FOREIGN KEY (round_id) REFERENCES rounds(id) ON DELETE CASCADE;
+
+-- 19. Лайки озвучек (export_likes): галерея лучших озвучек недели на главной (день 19)
+CREATE TABLE export_likes (
+    user_id    INT NOT NULL,                                -- Кто поставил лайк
+    export_id  INT NOT NULL,                                -- Озвучка
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, -- Дата лайка
+    PRIMARY KEY (user_id, export_id),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (export_id) REFERENCES exports(id) ON DELETE CASCADE
+);
+
 -- =====================================================
--- 19. Тестовые данные
+-- 20. Тестовые данные
 -- Пароли захешированы PBKDF2 (формат pbkdf2$итерации$соль$хэш, как в PasswordUtil):
 --   Admin_Yuhnik / admin123, VoiceMaster / user123, Viewer_01 / guest123
 -- =====================================================
@@ -270,9 +293,9 @@ INSERT INTO event_calendar (room_id, scheduled_at, reminder_interval, status) VA
 (1, '2026-10-10 18:00:00', 30,   'SCHEDULED'),
 (2, '2026-09-20 15:00:00', 1440, 'COMPLETED');
 
-INSERT INTO exports (room_id, audio_url, file_format) VALUES
-(2, '/exports/room_2/trailer_dub.mp3', 'MP3'),
-(2, '/exports/room_2/trailer_dub.wav', 'WAV');
+INSERT INTO exports (room_id, user_id, audio_url, file_format) VALUES
+(2, 2, '/exports/room_2/trailer_dub.mp3', 'MP3'),
+(2, 2, '/exports/room_2/trailer_dub.wav', 'WAV');
 
 -- Паки: открытые фильмы Blender Studio (лицензия CC BY), реплики — свой пример разметки.
 -- video_url — ID ролика YouTube; тайм-коды реплик — от начала фрагмента.
@@ -343,7 +366,7 @@ INSERT INTO pack_likes (user_id, pack_id) VALUES
 (2, 5), (3, 2), (2, 7);
 
 -- =====================================================
--- 20. Отдельный пользователь MySQL для приложения (день 3)
+-- 21. Отдельный пользователь MySQL для приложения (день 3)
 -- Приложение подключается не под root: только к voicelab_db.
 -- =====================================================
 CREATE USER IF NOT EXISTS 'voicelab'@'localhost' IDENTIFIED BY 'voicelab123';

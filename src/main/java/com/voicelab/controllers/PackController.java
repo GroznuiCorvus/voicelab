@@ -57,6 +57,7 @@ public class PackController extends HttpServlet {
 
     private final PackDAO packDAO = new PackDAO();
     private final com.voicelab.dao.TakeDAO takeDAO = new com.voicelab.dao.TakeDAO();
+    private final com.voicelab.dao.ExportDAO exportDAO = new com.voicelab.dao.ExportDAO();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -208,6 +209,7 @@ public class PackController extends HttpServlet {
             return;
         }
         List<String> files = new java.util.ArrayList<>(takeDAO.findFilesByPack(p.getId()));   // дубли раундов этого пака
+        files.addAll(exportDAO.findFilesByPack(p.getId()));                                    // и готовые озвучки (день 19)
         files.add(p.getVideoUrl());
         files.add(p.getOwnPosterUrl());
         files.add(p.getBackgroundUrl());
