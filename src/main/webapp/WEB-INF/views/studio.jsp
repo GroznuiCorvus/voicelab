@@ -2,7 +2,7 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <c:set var="pageTitle" value="Студия записи"/>
 <c:set var="nav" value="home"/>
-<c:set var="pageScripts" value="player,prompter,timeline,noise-gate,recorder,latency,effects,studio,playback,voting,turns,round"/>
+<c:set var="pageScripts" value="clock-sync,player,prompter,timeline,noise-gate,recorder,latency,effects,studio,playback,voting,turns,round"/>
 <%@ include file="/WEB-INF/views/common/header.jsp" %>
 
 <%-- Вопрос экрана: «Когда и что мне говорить?» — студия записи (день 14).
@@ -30,6 +30,7 @@
         <section class="panel span-8" aria-labelledby="stage-title">
             <header><h2 id="stage-title" class="visually-hidden">Сцена</h2>
                 <span class="meta" data-version-label hidden></span>
+                <span class="meta" data-load-status hidden aria-live="polite"></span>
                 <span class="meta num" data-clock>0:00.0</span></header>
             <div class="studio-stage">
                 <c:choose>

@@ -9,7 +9,7 @@ import javax.servlet.http.HttpServletResponse;
 
 /**
  * Сводная проверочная страница (день 21): http://localhost:8080/VoiceLab/test/all
- * Запускает все проверочные страницы дней 3–21 по очереди во фрейме и показывает общий итог.
+ * Запускает все проверочные страницы дней 3–22 по очереди во фрейме и показывает общий итог.
  * По очереди, а не одновременно: проверки создают и удаляют временные лобби и раунды тех же тестовых
  * пользователей и не должны мешать друг другу. Проверки звука (дни 16 и 19) выполняет браузер — страница ждёт,
  * пока список #audio получит data-state="done", и считает их тоже.
@@ -36,14 +36,15 @@ public class AllTestsServlet extends HttpServlet {
             {"roles", "18", "Режим «По ролям»: роли, очередь реплик, общая озвучка"},
             {"exports", "19", "Сведение и экспорт: файлы, «Поделиться», галерея"},
             {"admin", "20", "Администрирование, модерация, уведомления"},
-            {"security", "21", "Безопасность: инъекции, XSS, права, загрузки, подбор, заголовки"}
+            {"security", "21", "Безопасность: инъекции, XSS, права, загрузки, подбор, заголовки"},
+            {"sync", "22", "Синхронизация: часы, задержка микрофона, подстройка видео, обрывы"}
     };
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         resp.setContentType("text/html;charset=UTF-8");
         PrintWriter out = resp.getWriter();
-        TestHttp.begin(out, "VoiceLab — все проверки", "Все автоматические проверки VoiceLab (дни 3–21)");
+        TestHttp.begin(out, "VoiceLab — все проверки", "Все автоматические проверки VoiceLab (дни 3–22)");
         out.println("<style>.run{width:100%;height:0;border:0;visibility:hidden}td.n{text-align:right}"
                 + "#summary{margin:14px 0;font-size:18px}tr.is-running td{color:#fc6}</style>");
         out.println("<p id='summary' data-state='running'>Проверки идут по очереди…</p>");

@@ -1,14 +1,11 @@
 // VoiceLab — чек-лист тестирования и таблица найденных ошибок (день 21): docs/checklist.xlsx
 //   node tools/report/make_checklist.mjs
-// Файл Excel собирается без библиотек: листы — SpreadsheetML (XML), упаковка в zip — системным tar Windows,
-// как отчёты .docx (make_report.mjs). Сценарии проверены в браузере Microsoft Edge по сценариям отчётов
+// Файл Excel пишет tools/report/xlsx.mjs (без библиотек). Сценарии проверены в браузере Microsoft Edge по сценариям отчётов
 // tools/report/dayNN.mjs (два-три окна браузера с разными пользователями) и проверочными страницами /test/*.
 import fs from 'node:fs';
 import path from 'node:path';
-import os from 'node:os';
-import { execFileSync } from 'node:child_process';
+import { writeXlsx } from './xlsx.mjs';
 
-const TAR = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe');
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');
 const out = path.join(root, 'docs', 'checklist.xlsx');
 
@@ -47,87 +44,17 @@ const bugs = [
     ['Блокировка', 'Блокировка в памяти не снималась после пересоздания базы', 'Разблокированный в базе пользователь не мог войти до перезапуска Tomcat', 'При удачном входе блокировка в памяти сверяется с базой', 'AuthController.java, AccountGuard.java', 'день 20', 'Исправлена'],
     ['Загрузка файлов', '/upload принимал вид файла take и export', 'Можно было класть файлы в папки дублей и озвучек в обход проверок раунда', 'Разрешены только video, poster, audio', 'UploadServlet.java', 'день 21', 'Исправлена'],
     ['Защитные заголовки', 'Новая CSP запрещала фреймы своего сайта (frame-src без \'self\')', 'Сводная страница /test/all не могла открыть проверки во фрейме', 'В frame-src добавлен \'self\'', 'SecurityHeadersFilter.java', 'день 21', 'Исправлена'],
+    ['Параллельный режим, обрыв', 'Запись ждала игрока, который ушёл, не дописав реплики', 'Остальные всё записали, но раунд стоял до «Завершить запись» ведущим', 'При уходе игрока запись проверяется по оставшимся (RoundService.membersChanged)', 'RoundService.java', 'день 22', 'Исправлена'],
+    ['Голосование, обрыв', 'Уход последнего непроголосовавшего не подводил итоги', 'Все оставшиеся проголосовали, а голосование ждало ведущего', 'При уходе игрока итоги подводятся, если оставшиеся проголосовали', 'RoundService.java', 'день 22', 'Исправлена'],
+    ['Синхронизация просмотра', 'Видео не подстраивалось, если отстало во время показа', 'После подгрузки или подвисания вкладки версия шла с отставанием до конца', 'Раз в секунду сверка с часами сервера и перемотка при расхождении больше 0,25 с', 'js/playback.js', 'день 22', 'Исправлена'],
     ['Инструменты отчётов', 'Сброс базы из сценария портил кириллицу', 'Строки в базе превращались в «?» (PowerShell без профиля)', 'setup.sql передаётся в mysql через stdin байтами UTF-8', 'tools/report/day20.mjs', 'день 20', 'Исправлена']
 ].map((r, i) => [i + 1, ...r]);
 
-// ======================== SpreadsheetML ========================
-
-const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const colName = i => String.fromCharCode(65 + i);
-
-function sheet(head, rows, widths) {
-    const cell = (v, c, r, style) => typeof v === 'number'
-        ? `<c r="${colName(c)}${r}" s="${style}"><v>${v}</v></c>`
-        : `<c r="${colName(c)}${r}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${esc(v)}</t></is></c>`;
-    const all = [head, ...rows].map((row, ri) => `<row r="${ri + 1}">${row.map((v, ci) =>
-        cell(v, ci, ri + 1, ri === 0 ? 1 : /после исправления/.test(String(v)) ? 3 : 2)).join('')}</row>`).join('');
-    const cols = widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('');
-    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
-<cols>${cols}</cols><sheetData>${all}</sheetData>
-<autoFilter ref="A1:${colName(head.length - 1)}${rows.length + 1}"/>
-</worksheet>`;
-}
-
-const files = {
-    '[Content_Types].xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
-<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
-<Default Extension="xml" ContentType="application/xml"/>
-<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
-<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
-<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
-<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
-</Types>`,
-    '_rels/.rels': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
-</Relationships>`,
-    'xl/workbook.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
-<sheets><sheet name="Чек-лист" sheetId="1" r:id="rId1"/><sheet name="Найденные ошибки" sheetId="2" r:id="rId2"/></sheets>
-<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'Чек-лист'!$A$1:$H$${checks.length + 1}</definedName>
-<definedName name="_xlnm._FilterDatabase" localSheetId="1" hidden="1">'Найденные ошибки'!$A$1:$H$${bugs.length + 1}</definedName></definedNames>
-</workbook>`,
-    'xl/_rels/workbook.xml.rels': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
-<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>
-<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
-</Relationships>`,
-    // стили: 0 — обычный, 1 — заголовок (жирный, серый фон), 2 — текст с переносом, 3 — «после исправления» (жёлтый фон)
-    'xl/styles.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>
-<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>
-<fill><patternFill patternType="solid"><fgColor rgb="FFE7E6E6"/></patternFill></fill>
-<fill><patternFill patternType="solid"><fgColor rgb="FFFFF2CC"/></patternFill></fill></fills>
-<borders count="2"><border/><border><left style="thin"><color rgb="FFBFBFBF"/></left><right style="thin"><color rgb="FFBFBFBF"/></right><top style="thin"><color rgb="FFBFBFBF"/></top><bottom style="thin"><color rgb="FFBFBFBF"/></bottom></border></borders>
-<cellStyleXfs count="1"><xf/></cellStyleXfs>
-<cellXfs count="4"><xf/>
-<xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
-<xf borderId="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
-<xf fillId="3" borderId="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs>
-</styleSheet>`,
-    'xl/worksheets/sheet1.xml': sheet(CHECK_HEAD, checks, [5, 18, 24, 42, 42, 34, 16, 28]),
-    'xl/worksheets/sheet2.xml': sheet(BUG_HEAD, bugs, [5, 18, 40, 42, 42, 30, 10, 12])
-};
-
-// ======================== Упаковка ========================
-
-const work = fs.mkdtempSync(path.join(os.tmpdir(), 'vl-xlsx-'));
-for (const [name, text] of Object.entries(files)) {
-    fs.mkdirSync(path.dirname(path.join(work, name)), { recursive: true });
-    fs.writeFileSync(path.join(work, name), text);
-}
-const zip = path.join(work, '..', path.basename(work) + '.zip');
-execFileSync(TAR, ['-a', '-c', '-f', zip, '-C', work, '[Content_Types].xml', '_rels', 'xl']);
-fs.mkdirSync(path.dirname(out), { recursive: true });
-fs.copyFileSync(zip, out);
-fs.rmSync(zip);
-fs.rmSync(work, { recursive: true, force: true });
-console.log(`чек-лист: ${out} — сценариев ${checks.length}, ошибок ${bugs.length}`);
+writeXlsx(out, [
+    { name: 'Чек-лист', head: CHECK_HEAD, rows: checks, widths: [5, 18, 24, 42, 42, 34, 16, 28] },
+    { name: 'Найденные ошибки', head: BUG_HEAD, rows: bugs, widths: [5, 18, 40, 42, 42, 30, 10, 12] }
+]);
+console.log('чек-лист: ' + out + ' — сценариев ' + checks.length + ', ошибок ' + bugs.length);
 
 // Те же данные — для снимка таблицы в отчёте ПР 28 (tools/report/day21.mjs)
 fs.mkdirSync(path.join(root, '.shots'), { recursive: true });

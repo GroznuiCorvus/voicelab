@@ -7,6 +7,11 @@
  * микрофона автора по калибровке (latencyMs) — голос попадает точно под видео. В общей озвучке «По ролям» (день 18)
  * авторы разные, поэтому задержка указана у каждого дубля (take.latencyMs), иначе берётся общая version.latencyMs.
  *   VLPlayback.preload(studio, version) — загрузить дубли заранее, пока идёт предыдущая версия.
+ * День 22: во время показа раз в секунду сверяется, где видео и где оно должно быть по часам сервера; расхождение
+ * больше 0,25 с (видео подгружалось, вкладка тормозила) исправляется перемоткой. Замеры пишутся в журнал
+ * window.VLSyncJournal: { server — время сервера по сверке, мс; real — время компьютера без подмены Date (для стенда),
+ * video и expected — секунды сцены; diff — разница; fixed }.
+ * Пока дубли грузятся, студия получает studio.loading(загружено, всего) и показывает индикатор.
  */
 (function () {
     'use strict';
@@ -15,12 +20,23 @@
         return studio.script.lines.filter(function (l) { return l.id === id; })[0];
     }
 
+    var DRIFT = 0.25;            // с: больше — видео перематывается на нужное место
+    var journal = window.VLSyncJournal = window.VLSyncJournal || [];
+
     function preload(studio, version) {
-        return Promise.all(version.takes.map(function (t) { return studio.bufferOf(studio.data.ctx + t.url); }));
+        var done = 0, total = version.takes.length;
+        if (studio.loading) studio.loading(0, total);
+        return Promise.all(version.takes.map(function (t) {
+            return studio.bufferOf(studio.data.ctx + t.url).then(function (b) {
+                done++;
+                if (studio.loading) studio.loading(done, total);
+                return b;
+            });
+        }));
     }
 
     function play(studio, version, startAtLocal) {
-        var sources = [], timer = 0, stopped = false;
+        var sources = [], timer = 0, check = 0, stopped = false;
         var player = studio.player;
         var spans = version.takes.map(function (t) {
             var line = lineOf(studio, t.lineId);
@@ -45,6 +61,16 @@
                     var at = s.begin - elapsed;
                     sources.push(VLEffects.play(ctx, buffers[i], s.take.effect, base + Math.max(0, at), null, Math.max(0, -at)));
                 });
+                // ===== Сверка раз в секунду: видео должно быть там, где велит время сервера =====
+                check = setInterval(function () {
+                    if (stopped) return;
+                    var expected = (Date.now() - startAtLocal) / 1000;
+                    if (expected >= player.length - 0.3) return;               // сцена кончается — не трогаем
+                    var video = player.time(), diff = video - expected, fixed = Math.abs(diff) > DRIFT;
+                    journal.push({ server: window.VLClock ? VLClock.now() : Date.now(), real: performance.timeOrigin + performance.now(),
+                        video: video, expected: expected, diff: diff, fixed: fixed });
+                    if (fixed) player.seek(expected);
+                }, 1000);
             }, wait);
         });
 
@@ -53,6 +79,7 @@
             stop: function (keepVideo) {
                 stopped = true;
                 clearTimeout(timer);
+                clearInterval(check);
                 sources.forEach(function (s) { s.stop(); });
                 if (!keepVideo) player.pause();
             },

@@ -62,7 +62,12 @@
         }
 
         function apply(msg) {
-            offset = msg.serverNow - Date.now();
+            // поправка часов (день 22): по сверке clock-sync.js (медиана 5 запросов), пока её нет — по времени в сообщении
+            if (window.VLClock) VLClock.hint(msg.serverNow);   // нижняя граница поправки: сообщение не приходит раньше отправки
+            offset = window.VLClock && VLClock.synced() ? VLClock.offset() : msg.serverNow - Date.now();
+            // для отладки синхронизации: обе поправки — по одному сообщению (как до 22-го дня) и по сверке часов
+            (window.VLClockInfo = window.VLClockInfo || []).push({ phase: msg.phase, message: msg.serverNow - Date.now(),
+                clock: window.VLClock && VLClock.synced() ? VLClock.offset() : null, rtt: window.VLClock ? VLClock.rtt() : null });
             var host = msg.host === studio.data.me;
             var prev = round;
             round = msg;
@@ -99,6 +104,11 @@
             $('[data-version-label]').textContent = msg.joint ? 'Общая озвучка'
                 : 'Версия ' + (msg.index + 1) + ' из ' + msg.versions + (msg.mine === msg.index ? ' — ваша' : '');
             studio.mine.length = 0;                     // в просмотре своих реплик нет — суфлёр без заливки
+            studio.loading = function (k, n) {         // медленная сеть (день 22): сколько дублей версии уже загружено
+                var el = $('[data-load-status]');
+                el.hidden = k >= n;
+                el.textContent = 'Загрузка дублей: ' + k + ' из ' + n;
+            };
             playing = VLPlayback.play(studio, version, startLocal);
             studio.duck = function (t) {
                 studio.countdown = Date.now() < startLocal;

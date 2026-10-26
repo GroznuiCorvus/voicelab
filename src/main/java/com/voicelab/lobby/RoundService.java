@@ -342,13 +342,25 @@ public final class RoundService {
         try {
             Live l = load(roundId);
             synchronized (l) {
-                if (!l.joint || l.phase != Round.Phase.RECORDING) return;
                 LobbyState lobby = LobbyManager.get().lobby(l.code).orElse(null);
                 List<Integer> members = lobby == null ? Collections.emptyList() : lobby.memberIds();
-                for (int i = l.turn; i < l.queue.size(); i++) {
-                    if (!members.contains(l.owner.get(l.queue.get(i)))) l.skipped.add(l.queue.get(i));
+                if (l.joint && l.phase == Round.Phase.RECORDING) {
+                    for (int i = l.turn; i < l.queue.size(); i++) {
+                        if (!members.contains(l.owner.get(l.queue.get(i)))) l.skipped.add(l.queue.get(i));
+                    }
+                    advance(l);
+                } else if (l.phase == Round.Phase.RECORDING) {
+                    // параллельный режим (день 22): ушедший игрок больше не держит запись — ждём только оставшихся
+                    Round round = roundDAO.findById(roundId).get();
+                    Pack pack = packDAO.findById(round.getPackId(), 0).get();
+                    Map<Integer, Integer> present = new HashMap<>(roundDAO.findPlayers(roundId));
+                    present.keySet().retainAll(members);
+                    if (!present.isEmpty() && new RoundProgress(round, pack, present, takeDAO.findByRound(roundId)).isAllDone()) {
+                        recordingDone(roundId);
+                    }
+                } else if (l.phase == Round.Phase.VOTING && votedCount(l) >= requiredVoters(l).size()) {
+                    results(l);          // ушёл последний, кто не голосовал (день 22) — итоги сразу
                 }
-                advance(l);
             }
         } catch (SQLException | LobbyException e) {
             LOG.warning("[VoiceLab] Раунд " + roundId + ": " + e);
