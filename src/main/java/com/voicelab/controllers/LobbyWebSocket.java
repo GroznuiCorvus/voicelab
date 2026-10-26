@@ -4,7 +4,10 @@ import com.voicelab.lobby.LobbyException;
 import com.voicelab.lobby.LobbyManager;
 import com.voicelab.lobby.LobbyState;
 import com.voicelab.lobby.RoundService;
+import com.voicelab.dao.UserDAO;
 import com.voicelab.models.User;
+import com.voicelab.service.NotificationService;
+import com.voicelab.util.AccountGuard;
 import com.voicelab.util.JsonUtil;
 import com.voicelab.util.LobbyCodeUtil;
 
@@ -51,7 +54,8 @@ public class LobbyWebSocket {
         public void modifyHandshake(ServerEndpointConfig config, HandshakeRequest request, HandshakeResponse response) {
             HttpSession http = (HttpSession) request.getHttpSession();
             Object user = http == null ? null : http.getAttribute(AuthController.SESSION_USER);
-            if (user != null) config.getUserProperties().put("handshakeUser", user);
+            // заблокированный администратором (день 20) подключиться не может — как без входа
+            if (user != null && AccountGuard.check((User) user) != null) config.getUserProperties().put("handshakeUser", user);
         }
     }
 
@@ -129,6 +133,22 @@ public class LobbyWebSocket {
                         LobbyManager.close(s, 1000, "Вы вышли из лобби");
                     }
                     break;
+                case "invite": {
+                    // «Пригласить» (день 20): любой участник лобби зовёт игрока по логину — тому приходит уведомление
+                    if (state.player(me) == null) throw new LobbyException("Вы не в этом лобби");
+                    int target = intOf(m.get("id"));
+                    User invited = new UserDAO().findById(target).orElseThrow(() -> new LobbyException("Игрок не найден"));
+                    if (target == me) throw new LobbyException("Себя приглашать не нужно");
+                    if (invited.isBlocked()) throw new LobbyException("Этот игрок заблокирован");
+                    if (state.player(target) != null) throw new LobbyException(invited.getUsername() + " уже в лобби");
+                    Map<String, Object> info = state.summary();
+                    String title = info.get("pack") == null ? state.getCode() : state.getCode() + " (пак «" + info.get("pack") + "»)";
+                    if (!NotificationService.get().invite(me, user.getUsername(), target, state.getCode(), title)) {
+                        throw new LobbyException(invited.getUsername() + " уже приглашён — повторить можно через 30 с");
+                    }
+                    LobbyManager.send(session, "{\"type\":\"invited\",\"name\":" + JsonUtil.quote(invited.getUsername()) + "}");
+                    return;
+                }
                 case "start":
                     LobbyManager.get().start(state, me);   // раунд в базе; страницы перейдут в студию
                     break;

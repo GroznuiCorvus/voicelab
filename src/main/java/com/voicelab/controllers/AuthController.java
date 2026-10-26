@@ -3,6 +3,7 @@ package com.voicelab.controllers;
 import com.voicelab.dao.UserDAO;
 import com.voicelab.models.PendingRegistration;
 import com.voicelab.models.User;
+import com.voicelab.util.AccountGuard;
 import com.voicelab.util.MailService;
 import com.voicelab.util.PasswordUtil;
 import com.voicelab.util.Validator;
@@ -84,6 +85,9 @@ public class AuthController extends HttpServlet {
                 if (req.getParameter("logout") != null) {
                     req.setAttribute("message", "Вы вышли из системы");
                 }
+                if (req.getParameter("blocked") != null) {
+                    req.setAttribute("error", "Администратор заблокировал ваш аккаунт — вы вышли из всех сессий и лобби");
+                }
                 req.setAttribute("redirect", req.getParameter("redirect"));
                 req.getRequestDispatcher(LOGIN_JSP).forward(req, resp);
         }
@@ -132,6 +136,16 @@ public class AuthController extends HttpServlet {
             return;
         }
 
+        if (user.get().isBlocked()) {
+            // Пароль верный, но администратор заблокировал аккаунт (день 20) — говорим срок и причину
+            req.setAttribute("error", "Аккаунт заблокирован " + user.get().getBlockedText()
+                    + (user.get().getBlockReason() == null ? "" : ". Причина: " + user.get().getBlockReason()));
+            req.setAttribute("login", login);
+            req.getRequestDispatcher(LOGIN_JSP).forward(req, resp);
+            return;
+        }
+
+        AccountGuard.unblocked(user.get().getId());   // в базе блокировки нет — значит, и в памяти её быть не должно
         startSession(req, user.get());
         resp.sendRedirect(req.getContextPath() + safeRedirect(redirect));
     }
@@ -279,10 +293,22 @@ public class AuthController extends HttpServlet {
         req.setAttribute("showcase", Showcase.scene());
     }
 
-    /** Пользователь из сессии или null, если никто не вошёл. */
+    /**
+     * Пользователь из сессии или null, если никто не вошёл.
+     * С 20-го дня — с учётом решений администратора (AccountGuard): заблокированного сразу выпускает из сессии.
+     */
     public static User currentUser(HttpServletRequest req) {
         HttpSession session = req.getSession(false);
-        return session == null ? null : (User) session.getAttribute(SESSION_USER);
+        User user = session == null ? null : (User) session.getAttribute(SESSION_USER);
+        if (user != null && AccountGuard.check(user) == null) {
+            try {
+                session.invalidate();
+            } catch (IllegalStateException ignored) {
+                // сессию уже закрыли в другом запросе
+            }
+            return null;
+        }
+        return user;
     }
 
     private static PendingRegistration pending(HttpServletRequest req) {

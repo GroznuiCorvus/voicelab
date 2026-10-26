@@ -13,7 +13,9 @@ import java.sql.SQLIntegrityConstraintViolationException;
 import java.sql.Statement;
 import java.sql.Timestamp;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -38,13 +40,21 @@ public class PackDAO {
 
     /** Причина жалобы (столбец pack_reports.reason). */
     public enum ReportReason {
-        COPYRIGHT, OFFENSIVE, BROKEN, OTHER
+        COPYRIGHT("Авторские права"), OFFENSIVE("Оскорбительное содержание"), BROKEN("Не работает"), OTHER("Другое");
+
+        private final String title;
+
+        ReportReason(String title) {
+            this.title = title;
+        }
+
+        public String getTitle() { return title; }
     }
 
     // Первые два параметра запроса — ID текущего игрока (для subscribed и liked)
     private static final String SELECT =
             "SELECT p.id, p.author_id, p.title, p.film, p.source_type, p.video_url, p.background_url, "
-                    + "p.clip_start, p.clip_end, p.poster_url, p.credit, p.status, p.created_at, p.rights_confirmed, p.published_at, "
+                    + "p.clip_start, p.clip_end, p.poster_url, p.credit, p.status, p.created_at, p.rights_confirmed, p.published_at, p.hidden_reason, "
                     + "u.username AS author_username, "
                     + "(SELECT COUNT(*) FROM pack_likes l WHERE l.pack_id = p.id) AS likes, "
                     + "(SELECT COUNT(*) FROM pack_characters c WHERE c.pack_id = p.id) AS character_count, "
@@ -287,6 +297,80 @@ public class PackDAO {
         return count("SELECT COUNT(*) FROM pack_reports WHERE pack_id = ?", packId);
     }
 
+    // ======================== Модерация (день 20) ========================
+
+    /** Скрыть опубликованный пак: он пропадает из каталога, автор видит причину. @return false — пак не в каталоге */
+    public boolean hide(int packId, String reason) throws SQLException {
+        return update("UPDATE packs SET status = 'HIDDEN', hidden_reason = ? WHERE id = ? AND status = 'PUBLISHED'", reason, packId) == 1;
+    }
+
+    /** Вернуть скрытый пак в каталог. */
+    public boolean restore(int packId) throws SQLException {
+        return update("UPDATE packs SET status = 'PUBLISHED', hidden_reason = NULL WHERE id = ? AND status = 'HIDDEN'", packId) == 1;
+    }
+
+    /**
+     * Закрыть новые жалобы на пак: RESOLVED — пак скрыт, REJECTED — нарушения нет.
+     * @return кто жаловался (им уйдёт уведомление о решении)
+     */
+    public List<Integer> closeReports(int packId, String status) throws SQLException {
+        List<Integer> reporters = new ArrayList<>();
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement("SELECT user_id FROM pack_reports WHERE pack_id = ? AND status = 'NEW'")) {
+            ps.setInt(1, packId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) reporters.add(rs.getInt(1));
+            }
+        }
+        update("UPDATE pack_reports SET status = ?, resolved_at = NOW() WHERE pack_id = ? AND status = 'NEW'", status, packId);
+        return reporters;
+    }
+
+    /**
+     * Очередь модерации: паки с новыми жалобами (больше жалоб — выше) и скрытые паки.
+     * Каждый элемент — карта: id, title, film, author, status, hiddenReason, reports (список: user, reason, comment, time).
+     */
+    public List<Map<String, Object>> moderationQueue() throws SQLException {
+        Map<Integer, Map<String, Object>> packs = new LinkedHashMap<>();
+        String sql = "SELECT p.id, p.title, p.film, p.status, p.hidden_reason, a.username AS author, "
+                + "r.reason, r.comment, r.created_at, u.username AS reporter, "
+                + "(SELECT COUNT(*) FROM pack_reports x WHERE x.pack_id = p.id AND x.status = 'NEW') AS fresh "
+                + "FROM packs p JOIN users a ON a.id = p.author_id "
+                + "LEFT JOIN pack_reports r ON r.pack_id = p.id AND r.status = 'NEW' LEFT JOIN users u ON u.id = r.user_id "
+                + "WHERE p.status = 'HIDDEN' OR EXISTS (SELECT 1 FROM pack_reports y WHERE y.pack_id = p.id AND y.status = 'NEW') "
+                + "ORDER BY fresh DESC, p.status, p.id, r.id";
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                Map<String, Object> pack = packs.get(rs.getInt("id"));
+                if (pack == null) {
+                    pack = new LinkedHashMap<>();
+                    pack.put("id", rs.getInt("id"));
+                    pack.put("title", rs.getString("title"));
+                    pack.put("film", rs.getString("film"));
+                    pack.put("author", rs.getString("author"));
+                    pack.put("status", rs.getString("status"));
+                    pack.put("hiddenReason", rs.getString("hidden_reason"));
+                    pack.put("reports", new ArrayList<Map<String, Object>>());
+                    packs.put(rs.getInt("id"), pack);
+                }
+                if (rs.getString("reason") != null) {
+                    Map<String, Object> r = new LinkedHashMap<>();
+                    r.put("user", rs.getString("reporter"));
+                    r.put("reason", ReportReason.valueOf(rs.getString("reason")).getTitle());
+                    r.put("comment", rs.getString("comment"));
+                    Timestamp t = rs.getTimestamp("created_at");
+                    r.put("time", t == null ? "" : t.toLocalDateTime().format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")));
+                    @SuppressWarnings("unchecked")
+                    List<Map<String, Object>> list = (List<Map<String, Object>>) pack.get("reports");
+                    list.add(r);
+                }
+            }
+        }
+        return new ArrayList<>(packs.values());
+    }
+
     // ======================== DELETE ========================
 
     /** Удаляет пак: персонажи, реплики, раунды с дублями и голосами, подписки, лайки и жалобы удалятся каскадно. */
@@ -427,6 +511,7 @@ public class PackDAO {
         p.setRightsConfirmed(rs.getBoolean("rights_confirmed"));
         Timestamp published = rs.getTimestamp("published_at");
         p.setPublishedAt(published != null ? published.toLocalDateTime() : null);
+        p.setHiddenReason(rs.getString("hidden_reason"));
         p.setAuthorUsername(rs.getString("author_username"));
         p.setLikes(rs.getInt("likes"));
         p.setCharacterCount(rs.getInt("character_count"));

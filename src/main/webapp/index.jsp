@@ -36,7 +36,7 @@
             <a class="row" href="${ctx}/test/profile"><span class="grow"><b>День 8</b><span class="sub">Профиль игрока и проверка форм</span></span><span class="muted num">19 проверок</span></a>
             <a class="row" href="${ctx}/test/dashboard"><span class="grow"><b>День 9</b><span class="sub">Главная и каталог паков</span></span><span class="muted num">21 проверка</span></a>
             <a class="row" href="${ctx}/test/packs"><span class="grow"><b>День 10</b><span class="sub">Паки, раунды, дубли и голоса в базе</span></span><span class="muted num">29 проверок</span></a>
-            <a class="row" href="${ctx}/test/packcreator"><span class="grow"><b>День 11</b><span class="sub">Загрузка видео, перемотка, черновик пака</span></span><span class="muted num">31 проверка</span></a>
+            <a class="row" href="${ctx}/test/packcreator"><span class="grow"><b>День 11</b><span class="sub">Загрузка видео, перемотка, черновик пака</span></span><span class="muted num">32 проверки</span></a>
             <a class="row" href="${ctx}/test/editor"><span class="grow"><b>День 12</b><span class="sub">Разметка реплик и публикация пака</span></span><span class="muted num">19 проверок</span></a>
             <a class="row" href="${ctx}/test/lobby"><span class="grow"><b>День 13</b><span class="sub">Лобби по коду и WebSocket</span></span><span class="muted num">27 проверок</span></a>
             <a class="row" href="${ctx}/test/studio"><span class="grow"><b>День 14</b><span class="sub">Студия записи: сценарий, роли, суфлёр</span></span><span class="muted num">14 проверок</span></a>
@@ -45,6 +45,7 @@
             <a class="row" href="${ctx}/test/round"><span class="grow"><b>День 17</b><span class="sub">Параллельный режим: просмотр, голосование, итоги</span></span><span class="muted num">21 проверка</span></a>
             <a class="row" href="${ctx}/test/roles"><span class="grow"><b>День 18</b><span class="sub">Режим «По ролям»: роли, очередь реплик, общая озвучка</span></span><span class="muted num">26 проверок</span></a>
             <a class="row" href="${ctx}/test/exports"><span class="grow"><b>День 19</b><span class="sub">Сведение и экспорт: файлы, «Поделиться», галерея</span></span><span class="muted num">43 проверки</span></a>
+            <a class="row" href="${ctx}/test/admin"><span class="grow"><b>День 20</b><span class="sub">Администрирование, модерация, уведомления</span></span><span class="muted num">32 проверки</span></a>
         </div>
     </section>
 </div>

@@ -256,6 +256,41 @@ public class LobbyState {
         return p.username;
     }
 
+    /**
+     * Администратор убрал игрока (заблокирован, день 20): без проверки ведущего, место освобождается сразу.
+     * @return false — игрока в лобби не было
+     */
+    public synchronized boolean removeByAdmin(int targetId) {
+        Player p = players.remove(targetId);
+        if (p == null) return false;
+        roles.release(targetId);
+        system(p.username + " заблокирован администратором и покинул лобби");
+        if (targetId == hostId) passHost();
+        return true;
+    }
+
+    /** Кратко для панели администратора: код, пак, ведущий, игроки, идёт ли раунд. */
+    public synchronized java.util.Map<String, Object> summary() {
+        java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
+        m.put("code", code);
+        m.put("roomId", roomId);
+        m.put("mode", mode == Round.GameMode.CHARACTER ? "По ролям" : "Параллельный");
+        m.put("pack", packTitle);
+        Player host = players.get(hostId);
+        m.put("host", host == null ? null : host.username);
+        List<String> names = new ArrayList<>();
+        int online = 0;
+        for (Player p : players.values()) {
+            names.add(p.username + (p.role == Role.SPECTATOR ? " (зритель)" : ""));
+            if (p.isConnected()) online++;
+        }
+        m.put("players", names);
+        m.put("online", online);
+        m.put("started", started);
+        m.put("roundId", roundId);
+        return m;
+    }
+
     public synchronized void chat(int userId, String text, long now) {
         Player p = member(userId);
         String clean = text == null ? "" : text.trim();

@@ -8,6 +8,12 @@
 
 <script src="${pageContext.request.contextPath}/js/main.js"></script>
 <script src="${pageContext.request.contextPath}/js/validation.js"></script>
+<c:if test="${not empty sessionScope.user}">
+    <%-- Уведомления на всех страницах вошедшего (день 20) --%>
+    <div class="toasts" data-toasts aria-live="polite"></div>
+    <script src="${pageContext.request.contextPath}/js/ws-client.js"></script>
+    <script src="${pageContext.request.contextPath}/js/notifications.js"></script>
+</c:if>
 <c:if test="${not empty pageScripts}">
     <c:forTokens var="script" items="${pageScripts}" delims=",">
         <script src="${pageContext.request.contextPath}/js/${script}.js"></script>

@@ -113,6 +113,58 @@ public final class LobbyManager {
         if (set != null) set.forEach(s -> close(s, 1001, "Лобби закрыто"));
     }
 
+    // ======================== Администратор (день 20) ========================
+
+    /** Лобби, открытые сейчас (в памяти), — для вкладки «Лобби» панели администратора. */
+    public java.util.List<LobbyState> all() {
+        return new java.util.ArrayList<>(lobbies.values());
+    }
+
+    /**
+     * Заблокированный пользователь уходит из всех лобби сразу: место освобождается, его вкладки получают
+     * {"type":"blocked"} и закрываются с кодом 4403, остальным рассылается новое состояние.
+     * @return из скольких лобби убран
+     */
+    public int removeEverywhere(int userId, String reason) {
+        int count = 0;
+        for (LobbyState state : lobbies.values()) {
+            if (!state.removeByAdmin(userId)) continue;
+            count++;
+            RoundService.get().membersChanged(state.getRoundId());   // «По ролям»: его реплики — оригиналом
+            for (Session s : sessionsOf(state.getCode(), userId)) {
+                send(s, "{\"type\":\"blocked\",\"reason\":" + com.voicelab.util.JsonUtil.quote(reason) + "}");
+                unregister(state.getCode(), s);
+                close(s, 4403, "Аккаунт заблокирован");
+            }
+            broadcast(state);
+        }
+        return count;
+    }
+
+    /**
+     * Принудительное закрытие лобби администратором: всем — {"type":"closedByAdmin"} и закрытие с кодом 4410,
+     * комната получает статус FINISHED, идущий раунд завершается.
+     * @return false — такого открытого лобби нет
+     */
+    public boolean closeByAdmin(String code) throws SQLException {
+        LobbyState state = lobbies.get(code);
+        if (state == null) return false;
+        int roundId = state.getRoundId();
+        if (roundId > 0) {
+            Optional<Round> round = roundDAO.findById(roundId);
+            if (round.isPresent() && round.get().getPhase() != Round.Phase.FINISHED) roundDAO.setPhase(roundId, Round.Phase.FINISHED, null);
+            RoundService.get().forget(roundId);
+        }
+        roomDAO.updateStatus(state.getRoomId(), Room.Status.FINISHED);
+        for (Session s : sessions.getOrDefault(code, Collections.emptySet())) {
+            send(s, "{\"type\":\"closedByAdmin\"}");
+        }
+        lobbies.remove(code);
+        Set<Session> set = sessions.remove(code);
+        if (set != null) set.forEach(s -> close(s, 4410, "Лобби закрыто администратором"));
+        return true;
+    }
+
     // ======================== Подключения и рассылка ========================
 
     public void register(String code, Session session) {

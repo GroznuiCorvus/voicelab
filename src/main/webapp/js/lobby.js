@@ -33,6 +33,7 @@
             }
             else if (msg.type === 'error') showError(msg.message);
             else if (msg.type === 'kicked') showError('Ведущий исключил вас из лобби');
+            else document.dispatchEvent(new CustomEvent('vllobby:message', { detail: msg }));   // например, «invited» (день 20)
         },
         onStatus: function (status, detail) {
             var pill = $('[data-connection]');

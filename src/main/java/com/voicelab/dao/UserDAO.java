@@ -22,7 +22,7 @@ import java.util.Optional;
 public class UserDAO {
 
     private static final String COLUMNS =
-            "id, username, email, password_hash, role_type, bio, created_at, avatar, player_color, latency_ms";
+            "id, username, email, password_hash, role_type, bio, created_at, avatar, player_color, latency_ms, blocked_until, block_reason";
 
     // ======================== CREATE ========================
 
@@ -87,6 +87,46 @@ public class UserDAO {
     public List<User> findByRole(User.Role role) throws SQLException {
         return findMany("SELECT " + COLUMNS + " FROM users WHERE role_type = ? ORDER BY username",
                 role.name());
+    }
+
+    /**
+     * Поиск для панели администратора (день 20): часть логина или email, роль, только заблокированные.
+     * Пустые условия не ограничивают выборку; не больше 200 строк.
+     */
+    public List<User> search(String text, User.Role role, boolean blockedOnly) throws SQLException {
+        StringBuilder sql = new StringBuilder("SELECT " + COLUMNS + " FROM users WHERE 1 = 1");
+        List<Object> params = new ArrayList<>();
+        if (text != null && !text.isEmpty()) {
+            sql.append(" AND (username LIKE ? OR email LIKE ?)");
+            String like = "%" + text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+            params.add(like);
+            params.add(like);
+        }
+        if (role != null) {
+            sql.append(" AND role_type = ?");
+            params.add(role.name());
+        }
+        if (blockedOnly) sql.append(" AND blocked_until > NOW()");
+        sql.append(" ORDER BY username LIMIT 200");
+        return findMany(sql.toString(), params.toArray());
+    }
+
+    /** Логины, начинающиеся с текста, — подсказка для «Пригласить» в лобби (заблокированных не показываем). */
+    public List<User> findByPrefix(String prefix, int limit) throws SQLException {
+        String like = prefix.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+        return findMany("SELECT " + COLUMNS + " FROM users WHERE username LIKE ? AND (blocked_until IS NULL OR blocked_until <= NOW()) "
+                + "ORDER BY username LIMIT " + Math.max(1, Math.min(limit, 20)), like);
+    }
+
+    /** ID заблокированных сейчас и до какого времени — для AccountGuard при запуске приложения. */
+    public java.util.Map<Integer, java.time.LocalDateTime> findBlocked() throws SQLException {
+        java.util.Map<Integer, java.time.LocalDateTime> result = new java.util.HashMap<>();
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement("SELECT id, blocked_until FROM users WHERE blocked_until > NOW()");
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) result.put(rs.getInt(1), rs.getTimestamp(2).toLocalDateTime());
+        }
+        return result;
     }
 
     public boolean existsByUsername(String username) throws SQLException {
@@ -172,6 +212,17 @@ public class UserDAO {
         }
     }
 
+    /** Блокировка (день 20): до какого времени и почему; until = null — снять блокировку. */
+    public boolean updateBlock(int userId, java.time.LocalDateTime until, String reason) throws SQLException {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement("UPDATE users SET blocked_until = ?, block_reason = ? WHERE id = ?")) {
+            ps.setTimestamp(1, until == null ? null : Timestamp.valueOf(until));
+            ps.setString(2, until == null ? null : reason);
+            ps.setInt(3, userId);
+            return ps.executeUpdate() == 1;
+        }
+    }
+
     /** Смена роли — используется администратором. */
     public boolean updateRole(int userId, User.Role role) throws SQLException {
         try (Connection con = DBConnection.getConnection();
@@ -231,6 +282,9 @@ public class UserDAO {
         user.setAvatar(rs.getString("avatar"));
         user.setPlayerColor(rs.getString("player_color"));
         user.setLatencyMs((Integer) rs.getObject("latency_ms"));
+        Timestamp blocked = rs.getTimestamp("blocked_until");
+        user.setBlockedUntil(blocked != null ? blocked.toLocalDateTime() : null);
+        user.setBlockReason(rs.getString("block_reason"));
         return user;
     }
 }

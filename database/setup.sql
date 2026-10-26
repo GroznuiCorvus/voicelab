@@ -1,5 +1,5 @@
 -- =====================================================
--- База данных VoiceLab: таблицы 1.1–1.6 (дни 1–8), таблицы паков и игры (дни 10, 18, 19) — всего 18
+-- База данных VoiceLab: таблицы 1.1–1.6 (дни 1–8), таблицы паков и игры (дни 10, 18, 19), модерация и уведомления (день 20) — всего 20
 -- Запускать в MySQL Workbench под root.
 -- ВНИМАНИЕ: скрипт пересоздаёт базу — все данные удаляются.
 -- =====================================================
@@ -21,6 +21,8 @@ CREATE TABLE users (
     avatar        VARCHAR(20)  NOT NULL DEFAULT 'mic',      -- Аватар: ключ иконки (день 8)
     player_color  CHAR(7)      NOT NULL DEFAULT '#5b9dff',  -- Цвет игрока в студии (день 8)
     latency_ms    SMALLINT     NULL,                        -- Задержка микрофона по калибровке, мс (день 15)
+    blocked_until DATETIME     NULL,                        -- Заблокирован до (день 20; 9999-12-31 — навсегда, NULL — нет)
+    block_reason  VARCHAR(300) NULL,                        -- Причина блокировки (день 20)
     CHECK (latency_ms BETWEEN 0 AND 1000)
 );
 
@@ -118,6 +120,7 @@ CREATE TABLE packs (
     created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, -- Дата создания
     rights_confirmed BOOLEAN NOT NULL DEFAULT FALSE,        -- Автор подтвердил права на видео (день 12)
     published_at   DATETIME NULL,                           -- Дата публикации в каталоге (день 12)
+    hidden_reason  VARCHAR(300) NULL,                       -- Почему модератор скрыл пак (день 20)
     FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE CASCADE,
     CHECK (clip_end > clip_start),
     CHECK (clip_end - clip_start <= 120)                    -- Фрагмент не длиннее 2 минут
@@ -237,6 +240,7 @@ CREATE TABLE pack_reports (
     reason     ENUM('COPYRIGHT', 'OFFENSIVE', 'BROKEN', 'OTHER') NOT NULL, -- Причина
     comment    VARCHAR(500) NULL,                           -- Пояснение
     status     ENUM('NEW', 'RESOLVED', 'REJECTED') NOT NULL DEFAULT 'NEW', -- Статус разбора
+    resolved_at DATETIME NULL,                              -- Когда разобрали (день 20)
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, -- Дата жалобы
     FOREIGN KEY (pack_id) REFERENCES packs(id) ON DELETE CASCADE,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
@@ -266,8 +270,35 @@ CREATE TABLE export_likes (
     FOREIGN KEY (export_id) REFERENCES exports(id) ON DELETE CASCADE
 );
 
+-- 20. Журнал действий администратора (admin_log, день 20): кто, что, когда и над чем
+CREATE TABLE admin_log (
+    id          INT AUTO_INCREMENT PRIMARY KEY,             -- ID записи
+    admin_id    INT NOT NULL,                               -- Кто сделал
+    action      ENUM('BLOCK', 'UNBLOCK', 'ROLE', 'HIDE_PACK', 'RESTORE_PACK', 'REJECT_REPORTS', 'CLOSE_LOBBY') NOT NULL, -- Что сделал
+    target_type ENUM('USER', 'PACK', 'LOBBY') NOT NULL,     -- Над чем
+    target_id   INT NOT NULL,                               -- ID пользователя, пака или комнаты
+    target_name VARCHAR(100) NOT NULL,                      -- Логин, название пака или код лобби на момент действия
+    details     VARCHAR(500) NULL,                          -- Причина, срок, новая роль
+    created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, -- Когда
+    FOREIGN KEY (admin_id) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX (created_at)
+);
+
+-- 21. Уведомления (notifications, день 20): колокольчик в шапке, доставка по WebSocket сразу
+CREATE TABLE notifications (
+    id         INT AUTO_INCREMENT PRIMARY KEY,              -- ID уведомления
+    user_id    INT NOT NULL,                                -- Кому
+    type       ENUM('INVITE', 'PACK_HIDDEN', 'PACK_RESTORED', 'EXPORT_LIKED', 'REPORT_RESOLVED') NOT NULL, -- Вид
+    text       VARCHAR(300) NOT NULL,                       -- Текст
+    link       VARCHAR(300) NULL,                           -- Куда ведёт (адрес внутри приложения)
+    is_read    BOOLEAN NOT NULL DEFAULT FALSE,              -- Прочитано
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, -- Когда
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX (user_id, is_read)
+);
+
 -- =====================================================
--- 20. Тестовые данные
+-- 22. Тестовые данные
 -- Пароли захешированы PBKDF2 (формат pbkdf2$итерации$соль$хэш, как в PasswordUtil):
 --   Admin_Yuhnik / admin123, VoiceMaster / user123, Viewer_01 / guest123
 -- =====================================================
@@ -358,6 +389,11 @@ INSERT INTO pack_lines (pack_id, character_id, start_time, end_time, text, line_
 -- Тестовые паки опубликованы: клипы под свободной лицензией CC BY
 UPDATE packs SET rights_confirmed = TRUE, published_at = created_at WHERE status = 'PUBLISHED';
 
+-- Жалобы для очереди модерации (день 20)
+INSERT INTO pack_reports (pack_id, user_id, reason, comment) VALUES
+(4, 2, 'COPYRIGHT', 'Не указано, откуда взят ролик'),
+(2, 3, 'BROKEN',    'Реплики не совпадают с видео');
+
 -- Лайки (1 — Admin_Yuhnik, 2 — VoiceMaster, 3 — Viewer_01); подписок пока нет
 INSERT INTO pack_likes (user_id, pack_id) VALUES
 (1, 6), (2, 6), (3, 6),
@@ -366,7 +402,7 @@ INSERT INTO pack_likes (user_id, pack_id) VALUES
 (2, 5), (3, 2), (2, 7);
 
 -- =====================================================
--- 21. Отдельный пользователь MySQL для приложения (день 3)
+-- 23. Отдельный пользователь MySQL для приложения (день 3)
 -- Приложение подключается не под root: только к voicelab_db.
 -- =====================================================
 CREATE USER IF NOT EXISTS 'voicelab'@'localhost' IDENTIFIED BY 'voicelab123';

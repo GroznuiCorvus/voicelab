@@ -45,6 +45,7 @@ public class Pack {
     private LocalDateTime createdAt;
     private boolean rightsConfirmed;      // автор подтвердил права на видео (день 12)
     private LocalDateTime publishedAt;    // когда пак попал в каталог
+    private String hiddenReason;          // почему модератор скрыл пак (день 20)
 
     // Не хранится в packs — подставляется запросом PackDAO (JOIN и подзапросы)
     private String authorUsername;
@@ -170,6 +171,10 @@ public class Pack {
     public void setRightsConfirmed(boolean rightsConfirmed) { this.rightsConfirmed = rightsConfirmed; }
 
     public LocalDateTime getPublishedAt() { return publishedAt; }
+
+    public String getHiddenReason() { return hiddenReason; }
+    public void setHiddenReason(String hiddenReason) { this.hiddenReason = hiddenReason; }
+    public boolean isHidden() { return status == Status.HIDDEN; }
     public void setPublishedAt(LocalDateTime publishedAt) { this.publishedAt = publishedAt; }
 
     public String getAuthorUsername() { return authorUsername; }

@@ -43,6 +43,13 @@
             </a>
         </c:if>
 
+        <c:if test="${me.admin}">
+            <p class="group-label">Модерация</p>
+            <a class="nav-item" href="${ctx}/admin" ${nav == 'admin' ? 'aria-current="page"' : ''}>
+                <svg class="icon" aria-hidden="true"><use href="${icons}#i-shield"/></svg>Администрирование
+            </a>
+        </c:if>
+
         <p class="group-label">Аккаунт</p>
         <a class="nav-item" href="${ctx}/profile" ${nav == 'profile' ? 'aria-current="page"' : ''}>
             <svg class="icon" aria-hidden="true"><use href="${icons}#i-user"/></svg>Профиль игрока
@@ -72,6 +79,18 @@
                 <button type="button" class="btn btn-ghost btn-icon theme-toggle" data-theme-toggle title="Сменить тему" aria-label="Сменить тему">
                     <svg class="icon" aria-hidden="true"><use href="${icons}#i-sun"/></svg>
                 </button>
+                <%-- Колокольчик уведомлений (день 20): список и счётчик заполняет notifications.js --%>
+                <div class="bell" data-bell>
+                    <button type="button" class="btn btn-ghost btn-icon" data-bell-toggle aria-expanded="false" aria-controls="bell-panel" aria-label="Уведомления">
+                        <svg class="icon" aria-hidden="true"><use href="${icons}#i-bell"/></svg>
+                        <span class="bell-count num" data-bell-count hidden>0</span>
+                    </button>
+                    <div class="bell-panel" id="bell-panel" data-bell-panel hidden>
+                        <header><b>Уведомления</b><button type="button" class="btn btn-ghost btn-sm" data-bell-read>Прочитать все</button></header>
+                        <ul class="bell-list" data-bell-list></ul>
+                        <p class="hint" data-bell-empty>Уведомлений пока нет</p>
+                    </div>
+                </div>
                 <span class="topbar-divider" aria-hidden="true"></span>
                 <a class="person" href="${ctx}/profile" title="Профиль игрока">
                     <span class="avatar" style="--player:${me.color}"><svg aria-hidden="true"><use href="${icons}#av-${me.avatarKey}"/></svg></span>

@@ -96,8 +96,8 @@ public class AuthTestServlet extends HttpServlet {
             r = post(base + "/login", null, "login", "admin@voicelab.by", "password", "admin123");
             Reply admin = get(base + "/admin", r.cookie);
             step(out, "Вход администратора по email; фильтр пропускает его в /admin (код " + admin.status
-                            + " — самой страницы ещё нет, она будет на 18-й день)",
-                    r.status == 302 && admin.status == 404);
+                            + " — панель администратора с 20-го дня)",
+                    r.status == 302 && admin.status == 200);
 
             r = post(base + "/login", null, "login", "VoiceMaster", "password", "user123", "redirect", "//evil.com");
             step(out, "Защита от перенаправления на чужой сайт: redirect=//evil.com → " + r.location,

@@ -6,11 +6,13 @@ import com.voicelab.dao.RoundDAO;
 import com.voicelab.dao.TakeDAO;
 import com.voicelab.dao.UserDAO;
 import com.voicelab.models.Export;
+import com.voicelab.models.Notification;
 import com.voicelab.models.Pack;
 import com.voicelab.models.PackCharacter;
 import com.voicelab.models.Round;
 import com.voicelab.models.Take;
 import com.voicelab.models.User;
+import com.voicelab.service.NotificationService;
 import com.voicelab.util.FileSignature;
 import com.voicelab.util.JsonUtil;
 import com.voicelab.util.UploadStorage;
@@ -417,7 +419,12 @@ public class ExportController extends HttpServlet {
                     return;
                 }
                 boolean liked = !"false".equals(req.getParameter("liked"));
-                json(resp, "{\"liked\":" + liked + ",\"likes\":" + exportDAO.like(user.getId(), e.getId(), liked) + "}");
+                int likes = exportDAO.like(user.getId(), e.getId(), liked);
+                if (liked && !e.isLiked()) {   // новый лайк — владельцу уведомление (день 20)
+                    NotificationService.get().sendQuietly(e.getUserId(), Notification.Type.EXPORT_LIKED,
+                            user.getUsername() + " лайкнул(а) вашу озвучку «" + e.getPackTitle() + "»", "/replay/" + e.getId());
+                }
+                json(resp, "{\"liked\":" + liked + ",\"likes\":" + likes + "}");
         }
     }
 

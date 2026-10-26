@@ -39,6 +39,9 @@
 <c:if test="${param.deleted != null}">
     <div class="notice notice-success">Черновик пака удалён вместе с файлами</div>
 </c:if>
+<c:if test="${param.lobbyClosed != null}">
+    <div class="notice notice-warning">Администратор закрыл лобби, в котором вы были</div>
+</c:if>
 <c:if test="${param.exportDeleted != null}">
     <div class="notice notice-success">Файл озвучки удалён</div>
 </c:if>

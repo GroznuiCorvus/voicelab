@@ -89,6 +89,12 @@ final class TestWsClient extends Endpoint {
         return m == null ? null : (String) m.get("message");
     }
 
+    /** Код, с которым сервер закрыл соединение (ждёт до WAIT_MS); -1 — не закрыл (день 20). */
+    int closedWith() throws InterruptedException {
+        closed.await(WAIT_MS, TimeUnit.MILLISECONDS);
+        return closeCode;
+    }
+
     void drain() {
         inbox.clear();
     }

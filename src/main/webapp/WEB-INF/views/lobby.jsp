@@ -2,7 +2,7 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <c:set var="pageTitle" value="Лобби ${room.joinCode}"/>
 <c:set var="nav" value="home"/>
-<c:set var="pageScripts" value="ws-client,lobby,roles"/>
+<c:set var="pageScripts" value="lobby,roles,invite"/>
 <%@ include file="/WEB-INF/views/common/header.jsp" %>
 
 <%-- Вопрос экрана: «Все в сборе и готовы?» — лобби по коду (день 13).
@@ -70,6 +70,17 @@
                 <button type="button" class="btn" data-roles-random hidden>Случайно</button>
                 <span class="hint" data-roles-hint></span>
             </div>
+        </section>
+
+        <%-- ===== Пригласить (день 20): поиск по логину, приглашение приходит игроку в уведомления — invite.js ===== --%>
+        <section class="panel span-12" aria-labelledby="invite-title" data-invite>
+            <header><h2 id="invite-title">Пригласить</h2><span class="meta">приглашение придёт игроку в уведомления</span></header>
+            <form class="invite-form" data-invite-form autocomplete="off" role="search">
+                <label class="visually-hidden" for="invite-q">Логин игрока</label>
+                <input id="invite-q" class="input" type="search" placeholder="Начните вводить логин" maxlength="50" data-invite-q aria-controls="invite-list">
+            </form>
+            <ul class="invite-list" id="invite-list" data-invite-list aria-live="polite"></ul>
+            <p class="hint" data-invite-status role="status"></p>
         </section>
 
         <%-- ===== Чат ===== --%>

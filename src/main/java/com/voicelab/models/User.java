@@ -4,6 +4,7 @@ import com.voicelab.util.ProfileOptions;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 /**
  * Модель пользователя платформы VoiceLab.
@@ -31,6 +32,12 @@ public class User implements Serializable {
     private String avatar = ProfileOptions.DEFAULT_AVATAR;      // Ключ аватара (день 8)
     private String playerColor = ProfileOptions.DEFAULT_COLOR;  // Цвет игрока #rrggbb (день 8)
     private Integer latencyMs;                                  // Задержка микрофона, мс; null — не калибровали (день 15)
+    private LocalDateTime blockedUntil;                         // Заблокирован до; null — не заблокирован (день 20)
+    private String blockReason;                                 // Причина блокировки (день 20)
+
+    /** Срок «навсегда» хранится как самая поздняя дата. */
+    public static final LocalDateTime FOREVER = LocalDateTime.of(9999, 12, 31, 23, 59, 59);
+    private static final DateTimeFormatter UNTIL = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
 
     public User() {
         this.roleType = Role.GUEST;
@@ -67,6 +74,17 @@ public class User implements Serializable {
 
     public boolean isGuest() {
         return roleType == Role.GUEST;
+    }
+
+    /** Заблокирован ли сейчас (день 20): срок блокировки ещё не прошёл. */
+    public boolean isBlocked() {
+        return blockedUntil != null && blockedUntil.isAfter(LocalDateTime.now());
+    }
+
+    /** «навсегда» или «до 01.11.2026 18:00» — для панели администратора и страницы входа. */
+    public String getBlockedText() {
+        if (!isBlocked()) return "";
+        return blockedUntil.getYear() == FOREVER.getYear() ? "навсегда" : "до " + blockedUntil.format(UNTIL);
     }
 
     /** Название роли для интерфейса (шапка, профиль). */
@@ -129,6 +147,12 @@ public class User implements Serializable {
     public Integer getLatencyMs() { return latencyMs; }
     public void setLatencyMs(Integer latencyMs) { this.latencyMs = latencyMs; }
     public void setPlayerColor(String playerColor) { this.playerColor = playerColor; }
+
+    public LocalDateTime getBlockedUntil() { return blockedUntil; }
+    public void setBlockedUntil(LocalDateTime blockedUntil) { this.blockedUntil = blockedUntil; }
+
+    public String getBlockReason() { return blockReason; }
+    public void setBlockReason(String blockReason) { this.blockReason = blockReason; }
 
     @Override
     public String toString() {

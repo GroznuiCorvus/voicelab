@@ -4,14 +4,18 @@
  *   socket.send({ type: 'chat', text: '…' });   socket.close();
  * При обрыве связи переподключается через 1, 2 и 4 секунды, дальше — каждые 4 секунды,
  * пока не пройдёт 60 секунд: столько сервер держит место игрока.
- * Закрытие с кодами 4401, 4403, 4404, 4409 (нет входа, исключён, нет лобби, нельзя войти) — окончательное.
+ * Закрытие с кодами 4401, 4403, 4404, 4409, 4410 (нет входа, исключён, нет лобби, нельзя войти,
+ * лобби закрыл администратор) — окончательное.
+ * Решения администратора (день 20) обрабатываются здесь же, для всех страниц: {"type":"blocked"} — аккаунт
+ * заблокирован, страница уходит на вход; {"type":"closedByAdmin"} — лобби закрыто, страница уходит на главную.
  */
 (function () {
     'use strict';
 
     var DELAYS = [1000, 2000, 4000];
     var GIVE_UP_MS = 60000;
-    var FINAL = [1000, 4401, 4403, 4404, 4409];
+    var FINAL = [1000, 4401, 4403, 4404, 4409, 4410];
+    var ctx = document.body.getAttribute('data-ctx') || '';
 
     window.VLSocket = function (url, handlers) {
         var ws = null, attempt = 0, lostAt = 0, closedByUs = false, timer = 0;
@@ -26,6 +30,8 @@
             ws.onmessage = function (e) {
                 var data;
                 try { data = JSON.parse(e.data); } catch (err) { return; }
+                if (data.type === 'blocked') { closedByUs = true; location.href = ctx + '/login?blocked'; return; }
+                if (data.type === 'closedByAdmin') { closedByUs = true; location.href = ctx + '/home?lobbyClosed'; return; }
                 handlers.onMessage(data);
             };
             ws.onclose = function (e) {

@@ -2,7 +2,7 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <c:set var="pageTitle" value="Студия записи"/>
 <c:set var="nav" value="home"/>
-<c:set var="pageScripts" value="ws-client,player,prompter,timeline,noise-gate,recorder,latency,effects,studio,playback,voting,turns,round"/>
+<c:set var="pageScripts" value="player,prompter,timeline,noise-gate,recorder,latency,effects,studio,playback,voting,turns,round"/>
 <%@ include file="/WEB-INF/views/common/header.jsp" %>
 
 <%-- Вопрос экрана: «Когда и что мне говорить?» — студия записи (день 14).
