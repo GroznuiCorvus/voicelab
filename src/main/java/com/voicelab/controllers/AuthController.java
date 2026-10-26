@@ -6,6 +6,7 @@ import com.voicelab.models.User;
 import com.voicelab.util.AccountGuard;
 import com.voicelab.util.MailService;
 import com.voicelab.util.PasswordUtil;
+import com.voicelab.util.RateLimiter;
 import com.voicelab.util.Validator;
 import com.voicelab.demo.Showcase;
 
@@ -51,6 +52,9 @@ public class AuthController extends HttpServlet {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final UserDAO userDAO = new UserDAO();
+
+    /** Против подбора пароля (день 21): не больше 5 неудачных входов за 10 минут на один логин. */
+    public static final RateLimiter LOGIN_FAILS = new RateLimiter(5, 10 * 60 * 1000L);
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -126,8 +130,21 @@ public class AuthController extends HttpServlet {
         String password = req.getParameter("password");
         String redirect = req.getParameter("redirect");
 
+        // ===== Подбор пароля: после 5 неудачных попыток вход по этому логину закрыт до конца окна =====
+        String key = login.toLowerCase(java.util.Locale.ROOT);
+        if (LOGIN_FAILS.isLimited(key)) {
+            long minutes = Math.max(1, (LOGIN_FAILS.retryAfterMs(key) + 59_999) / 60_000);
+            resp.setStatus(429);
+            req.setAttribute("error", "Слишком много неудачных попыток входа. Попробуйте через " + minutes + " мин.");
+            req.setAttribute("login", login);
+            req.setAttribute("redirect", redirect);
+            req.getRequestDispatcher(LOGIN_JSP).forward(req, resp);
+            return;
+        }
+
         Optional<User> user = userDAO.authenticate(login, password);
         if (!user.isPresent()) {
+            LOGIN_FAILS.record(key);
             // Не уточняем, что именно неверно — логин или пароль (чтобы нельзя было подбирать логины)
             req.setAttribute("error", "Неверный логин или пароль");
             req.setAttribute("login", login);
@@ -146,6 +163,7 @@ public class AuthController extends HttpServlet {
         }
 
         AccountGuard.unblocked(user.get().getId());   // в базе блокировки нет — значит, и в памяти её быть не должно
+        LOGIN_FAILS.reset(key);
         startSession(req, user.get());
         resp.sendRedirect(req.getContextPath() + safeRedirect(redirect));
     }

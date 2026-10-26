@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Настройки приложения для Tomcat (день 21): cookie сессии JSESSIONID получает SameSite=Lax —
+     браузер не отправит её с запросом, пришедшим с чужого сайта формой POST (защита от CSRF). -->
+<Context>
+    <CookieProcessor className="org.apache.tomcat.util.http.Rfc6265CookieProcessor" sameSiteCookies="lax"/>
+</Context>

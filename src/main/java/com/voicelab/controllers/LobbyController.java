@@ -6,6 +6,7 @@ import com.voicelab.models.Pack;
 import com.voicelab.models.Room;
 import com.voicelab.models.User;
 import com.voicelab.util.LobbyCodeUtil;
+import com.voicelab.util.RateLimiter;
 import com.voicelab.util.Validator;
 
 import java.io.IOException;
@@ -30,6 +31,9 @@ public class LobbyController extends HttpServlet {
 
     private static final String LOBBY_JSP = "/WEB-INF/views/lobby.jsp";
 
+    /** Против подбора кода лобби (день 21): не больше 10 неверных кодов в минуту на игрока. */
+    public static final RateLimiter CODE_TRIES = new RateLimiter(10, 60 * 1000L);
+
     private final RoomDAO roomDAO = new RoomDAO();
     private final PackDAO packDAO = new PackDAO();
 
@@ -48,8 +52,14 @@ public class LobbyController extends HttpServlet {
                 return;
             }
             String code = LobbyCodeUtil.normalize(path.substring(1));
+            String key = String.valueOf(user.getId());
+            if (CODE_TRIES.isLimited(key)) {
+                resp.sendError(429, "Слишком много неверных кодов подряд — попробуйте через минуту");
+                return;
+            }
             Optional<Room> room = LobbyCodeUtil.isValid(code) ? roomDAO.findByJoinCode(code) : Optional.empty();
             if (!room.isPresent() || !room.get().isActive()) {
+                CODE_TRIES.record(key);
                 resp.sendError(HttpServletResponse.SC_NOT_FOUND, "Лобби с кодом " + code + " не найдено или уже закрыто");
                 return;
             }

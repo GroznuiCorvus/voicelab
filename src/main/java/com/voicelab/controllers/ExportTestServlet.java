@@ -78,7 +78,9 @@ public class ExportTestServlet extends HttpServlet {
         String videoUrl = null;
         List<Integer> rounds = new ArrayList<>();
         List<Integer> fillers = new ArrayList<>();
+        int notesFrom = 0;
         try {
+            notesFrom = count("SELECT COALESCE(MAX(id), 0) FROM notifications");   // лайки создают уведомления (день 20)
             User vm = userDAO.findByUsername("VoiceMaster").get();
             User admin = userDAO.findByUsername("Admin_Yuhnik").get();
             temp = new User("export" + (System.currentTimeMillis() % 1_000_000), "export" + System.nanoTime() + "@voicelab.test", User.Role.MAIN_USER, null);
@@ -293,6 +295,7 @@ public class ExportTestServlet extends HttpServlet {
                 if (localPack > 0) packDAO.delete(localPack);
                 if (videoUrl != null) UploadStorage.delete(videoUrl);
                 if (temp != null && temp.getId() > 0) userDAO.delete(temp.getId());
+                update("DELETE FROM notifications WHERE id > " + notesFrom);
             } catch (Exception ignored) {
                 // временные записи можно удалить вручную
             }
@@ -339,6 +342,22 @@ public class ExportTestServlet extends HttpServlet {
             exportDAO.delete(id);
         } catch (SQLException ignored) {
             // удалится вместе с лобби
+        }
+    }
+
+    private static int count(String sql) throws SQLException {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            rs.next();
+            return rs.getInt(1);
+        }
+    }
+
+    private static void update(String sql) throws SQLException {
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.executeUpdate();
         }
     }
 

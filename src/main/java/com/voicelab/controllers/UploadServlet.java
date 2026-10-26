@@ -48,6 +48,11 @@ public class UploadServlet extends HttpServlet {
         try {
             kind = UploadStorage.Kind.valueOf(String.valueOf(req.getParameter("kind")).toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
+            kind = null;
+        }
+        // Здесь — только файлы создателя паков. Дубли (TAKE) и готовые озвучки (EXPORT) принимают свои контроллеры
+        // с проверкой раунда; без этого условия их папки можно было заполнять в обход проверок (найдено на 21-й день).
+        if (kind != UploadStorage.Kind.VIDEO && kind != UploadStorage.Kind.POSTER && kind != UploadStorage.Kind.AUDIO) {
             error(resp, HttpServletResponse.SC_BAD_REQUEST, "Неизвестный вид файла");
             return;
         }

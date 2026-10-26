@@ -10,6 +10,7 @@ import com.voicelab.service.NotificationService;
 import com.voicelab.util.AccountGuard;
 import com.voicelab.util.JsonUtil;
 import com.voicelab.util.LobbyCodeUtil;
+import com.voicelab.util.RateLimiter;
 
 import java.sql.SQLException;
 import java.util.Map;
@@ -59,8 +60,13 @@ public class LobbyWebSocket {
         }
     }
 
+    /** Не больше 30 сообщений за 5 секунд от одного подключения (день 21); лишние отклоняются. */
+    private static final int BURST = 30;
+    private static final long BURST_MS = 5000;
+
     private LobbyState state;
     private User user;
+    private final RateLimiter flood = new RateLimiter(BURST, BURST_MS);
 
     @OnOpen
     public void open(Session session, EndpointConfig config, @PathParam("code") String code) {
@@ -99,6 +105,10 @@ public class LobbyWebSocket {
     @SuppressWarnings("unchecked")
     public void message(Session session, String text) {
         if (state == null || user == null) return;
+        if (!flood.tryAcquire("")) {
+            LobbyManager.send(session, error("Слишком много сообщений — подождите несколько секунд"));
+            return;
+        }
         try {
             Object parsed = JsonUtil.parse(text);
             if (!(parsed instanceof Map)) throw new LobbyException("Неверное сообщение");
