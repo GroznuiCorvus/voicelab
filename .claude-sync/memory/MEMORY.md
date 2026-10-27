@@ -1,1 +1,1 @@
-- [VoiceLab project state](voicelab-restored-from-reports.md) — Dub Together plan, days 8–24 done (ПР 15–31), no role choice, profile «О себе», no round/turn timers, next day 25
+- [VoiceLab project state](voicelab-restored-from-reports.md) — Dub Together plan, days 8–25 done (ПР 15–32, plan complete), no role choice, profile «О себе», no round/turn timers

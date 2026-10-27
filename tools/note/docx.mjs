@@ -3,6 +3,8 @@
 // поля и титульный лист — из образца отчётов колледжа (отчеты/Отчет_ПР_13.docx).
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
+import { execFileSync } from 'node:child_process';
 
 const FONT = '<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman" w:eastAsia="Times New Roman"/>';
 export const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -123,3 +125,79 @@ export class Doc {
 /** Подвал с номером страницы справа (на титульном листе номера нет — w:titlePg). */
 export const FOOTER = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:pPr><w:jc w:val="right"/></w:pPr><w:r><w:rPr>${FONT}${sz(24)}</w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr>${FONT}${sz(24)}</w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:rPr>${FONT}${sz(24)}</w:rPr><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr>${FONT}${sz(24)}</w:rPr><w:t>2</w:t></w:r><w:r><w:rPr>${FONT}${sz(24)}</w:rPr><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>`;
+
+// ======================== Сборка документа ========================
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');
+const TAR = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe');
+
+/**
+ * Документ на титульном листе образца колледжа (отчеты/Отчет_ПР_13.docx): вид документа (heading) вместо
+ * «ОТЧЕТ ПО ПРАКТИЧЕСКОЙ РАБОТЕ», «к проекту по учебному предмету …», название проекта; затем оглавление (toc)
+ * и разделы d. Номер страницы — в подвале, кроме титульного листа.
+ */
+export function assemble(d, out, { heading = 'ПОЯСНИТЕЛЬНАЯ ЗАПИСКА', toc = true } = {}) {
+    const work = fs.mkdtempSync(path.join(os.tmpdir(), 'vl-note-'));
+    const tmpl = path.join(work, '..', path.basename(work) + '-t.docx');
+    fs.copyFileSync(path.join(ROOT, 'отчеты', 'Отчет_ПР_13.docx'), tmpl);
+    execFileSync(TAR, ['-xf', tmpl, '-C', work]);
+    fs.rmSync(tmpl);
+
+    const docPath = path.join(work, 'word', 'document.xml');
+    let xml = fs.readFileSync(docPath, 'utf8');
+    // титул: «ПОЯСНИТЕЛЬНАЯ ЗАПИСКА к проекту по учебному предмету …» и название проекта
+    const ti = xml.indexOf('ПРАКТИЧЕСКОЙ');
+    const ts = xml.lastIndexOf('<w:p ', ti), te = xml.indexOf('</w:p>', ti);
+    const title = xml.slice(ts, te).replace('<w:t xml:space="preserve">ОТЧЕТ ПО </w:t>', '<w:t>' + heading + '</w:t>')
+        .replace('<w:t>ПРАКТИЧЕСКОЙ</w:t>', '<w:t></w:t>').replace('<w:t xml:space="preserve"> РАБОТЕ</w:t>', '<w:t></w:t>')
+        .replace('<w:t xml:space="preserve"> </w:t>', '<w:t></w:t>').replace('<w:t xml:space="preserve">№ </w:t>', '<w:t></w:t>')
+        .replace('<w:t>1</w:t>', '<w:t></w:t>').replace('<w:t>3</w:t>', '<w:t></w:t>');
+    xml = xml.slice(0, ts) + title + xml.slice(te);
+    xml = xml.replace('<w:t>п</w:t>', '<w:t>к проекту п</w:t>');
+    const subj = xml.indexOf('</w:p>', xml.indexOf('Технология разработки программного обеспечения')) + 6;
+    xml = xml.slice(0, subj) + '<w:p><w:pPr><w:spacing w:before="240" w:line="360" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>'
+        + '<w:r><w:rPr><w:b/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr><w:t>«VoiceLab — браузерная игра для совместной переозвучки видео»</w:t></w:r></w:p>' + xml.slice(subj);
+    // строка с названием проекта не должна выталкивать год на вторую страницу: убираем две пустые строки шаблона ниже
+    for (let k = 0, at = subj; k < 2; k++) {
+        const re = /<w:p [^>]*>(?:(?!<\/w:p>)[\s\S])*?<\/w:p>/g;
+        re.lastIndex = xml.indexOf('</w:p>', at + 10) + 6;
+        let m;
+        while ((m = re.exec(xml)) && /<w:t[ >]/.test(m[0])) { /* абзац с текстом — дальше */ }
+        if (!m || m.index - at > 3000 || /w:drawing/.test(m[0])) break;     // только пустые строки сразу под названием
+        xml = xml.slice(0, m.index) + xml.slice(m.index + m[0].length);
+        at = m.index - 10;
+    }
+
+    // тело: от «Тема» до параметров раздела — оглавление и разделы
+    const start = xml.lastIndexOf('<w:p ', xml.indexOf('>Тема<'));
+    const sect = xml.lastIndexOf('<w:sectPr');
+    xml = xml.slice(0, start) + (toc ? d.toc(d.pages || {}) : '') + d.body() + xml.slice(sect);
+    // номер страницы в подвале, кроме титульного листа
+    xml = xml.replace(/<w:sectPr([^>]*)>/, (m) => m + '<w:footerReference w:type="default" r:id="rIdNoteFooter"/>')
+        .replace('<w:cols w:space="708"/>', '<w:cols w:space="708"/><w:titlePg/>');
+    fs.writeFileSync(docPath, xml);
+    fs.writeFileSync(path.join(work, 'word', 'footer_note.xml'), FOOTER);
+
+    const relsPath = path.join(work, 'word', '_rels', 'document.xml.rels');
+    let rels = fs.readFileSync(relsPath, 'utf8').replace(/<Relationship [^>]*Type="[^"]*\/image"[^>]*\/>/g, '');
+    rels = rels.replace('</Relationships>', '<Relationship Id="rIdNoteFooter" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer_note.xml"/></Relationships>');
+    const media = path.join(work, 'word', 'media');
+    fs.rmSync(media, { recursive: true, force: true });
+    fs.mkdirSync(media);
+    for (const im of d.images) {
+        fs.copyFileSync(im.src, path.join(media, im.name));
+        rels = rels.replace('</Relationships>', `<Relationship Id="${im.rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${im.name}"/></Relationships>`);
+    }
+    fs.writeFileSync(relsPath, rels);
+    const ctPath = path.join(work, '[Content_Types].xml');
+    let ct = fs.readFileSync(ctPath, 'utf8');
+    if (!ct.includes('Extension="png"')) ct = ct.replace('<Default ', '<Default Extension="png" ContentType="image/png"/><Default ');
+    ct = ct.replace('</Types>', '<Override PartName="/word/footer_note.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>');
+    fs.writeFileSync(ctPath, ct);
+
+    const zip = path.join(work, '..', path.basename(work) + '-out.zip');
+    const entries = fs.readdirSync(work).sort((a, b) => (a === '[Content_Types].xml' ? -1 : b === '[Content_Types].xml' ? 1 : 0));
+    execFileSync(TAR, ['-a', '-c', '-f', zip, '-C', work, ...entries]);
+    fs.copyFileSync(zip, out);
+    fs.rmSync(zip);
+    fs.rmSync(work, { recursive: true, force: true });
+}
