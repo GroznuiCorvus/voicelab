@@ -42,9 +42,7 @@
     }
 
     function read(id) {
-        return fetch(ctx + '/api/notifications/read', { method: 'POST', credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: id ? 'id=' + id : '', keepalive: true })
-            .then(function (r) { return r.json(); })
+        return VLApi.post(ctx + '/api/notifications/read', id ? { id: id } : {}, { keepalive: true })
             .then(function (res) {
                 count(res.unread);
                 if (!id) list.querySelectorAll('.is-unread').forEach(function (li) { li.classList.remove('is-unread'); });
@@ -73,9 +71,8 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) { open(false); toggle.focus(); } });
     $('[data-bell-read]').addEventListener('click', function () { read(0); });
 
-    fetch(ctx + '/api/notifications', { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (res) { if (res) { count(res.unread); render(res.items); } });
+    VLApi.get(ctx + '/api/notifications')
+        .then(function (res) { count(res.unread); render(res.items); }, function () { /* колокольчик подождёт WebSocket */ });
 
     // ===== Новые — сразу =====
     VLSocket(VLSocket.url(ctx + '/ws/notifications'), {

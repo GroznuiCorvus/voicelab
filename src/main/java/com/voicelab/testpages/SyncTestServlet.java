@@ -1,8 +1,8 @@
-package com.voicelab.controllers;
+package com.voicelab.testpages;
 
-import static com.voicelab.controllers.TestHttp.step;
+import static com.voicelab.testpages.TestHttp.step;
 
-import com.voicelab.controllers.TestHttp.Raw;
+import com.voicelab.testpages.TestHttp.Raw;
 import com.voicelab.dao.PackDAO;
 import com.voicelab.dao.RoomDAO;
 import com.voicelab.dao.RoundDAO;
@@ -86,7 +86,10 @@ public class SyncTestServlet extends HttpServlet {
             out.println("</ol><h3>Обрывы: игра продолжается</h3><ol>");
             Room r1 = room(vm, rooms);
             String url1 = ws + "/ws/lobby/" + r1.getJoinCode();
-            TestWsClient a = TestWsClient.open(url1, vmS), b = TestWsClient.open(url1, adS);
+            // подключения по очереди: ведущим становится первый вошедший, одновременный вход сделал бы это случайным
+            TestWsClient a = TestWsClient.open(url1, vmS);
+            a.await("state", m -> ((List<Object>) m.get("players")).size() == 1);
+            TestWsClient b = TestWsClient.open(url1, adS);
             clients.addAll(Arrays.asList(a, b));
             a.await("state", m -> ((List<Object>) m.get("players")).size() == 2);
             int round1 = start(r1, a, vm, admin, null);
@@ -103,7 +106,11 @@ public class SyncTestServlet extends HttpServlet {
             // ================= Уход игрока при голосовании и уход ведущего =================
             Room r2 = room(vm, rooms);
             String url2 = ws + "/ws/lobby/" + r2.getJoinCode();
-            TestWsClient c1 = TestWsClient.open(url2, vmS), c2 = TestWsClient.open(url2, adS), c3 = TestWsClient.open(url2, tmS);
+            TestWsClient c1 = TestWsClient.open(url2, vmS);
+            c1.await("state", m -> ((List<Object>) m.get("players")).size() == 1);
+            TestWsClient c2 = TestWsClient.open(url2, adS);
+            c1.await("state", m -> ((List<Object>) m.get("players")).size() == 2);
+            TestWsClient c3 = TestWsClient.open(url2, tmS);
             clients.addAll(Arrays.asList(c1, c2, c3));
             c1.await("state", m -> ((List<Object>) m.get("players")).size() == 3);
             int round2 = start(r2, c1, vm, admin, temp);

@@ -30,6 +30,7 @@ public final class RateLimiter {
         return isLimited(key, System.currentTimeMillis());
     }
 
+    /** То же, что isLimited(key), на заданный момент (для проверок). */
     public boolean isLimited(String key, long now) {
         Deque<Long> q = events.get(key);
         if (q == null) return false;
@@ -44,6 +45,7 @@ public final class RateLimiter {
         record(key, System.currentTimeMillis());
     }
 
+    /** То же, что record(key), на заданный момент (для проверок). */
     public void record(String key, long now) {
         Deque<Long> q = events.computeIfAbsent(key, k -> new ArrayDeque<>());
         synchronized (q) {

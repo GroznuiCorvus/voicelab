@@ -120,6 +120,7 @@ public final class RoundService {
     private RoundService() {
     }
 
+    /** Единственный экземпляр на приложение. */
     public static RoundService get() {
         return INSTANCE;
     }

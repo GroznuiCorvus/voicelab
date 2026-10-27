@@ -52,10 +52,12 @@ public final class ProfileOptions {
     private ProfileOptions() {
     }
 
+    /** Есть ли такой аватар в списке. */
     public static boolean isAvatar(String key) {
         return key != null && AVATARS.containsKey(key);
     }
 
+    /** Есть ли такой цвет игрока в списке. */
     public static boolean isColor(String color) {
         return color != null && COLORS.containsKey(color);
     }

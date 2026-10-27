@@ -44,6 +44,7 @@ public final class LobbyManager {
     private LobbyManager() {
     }
 
+    /** Единственный экземпляр на приложение. */
     public static LobbyManager get() {
         return INSTANCE;
     }
@@ -167,10 +168,12 @@ public final class LobbyManager {
 
     // ======================== Подключения и рассылка ========================
 
+    /** Запомнить подключение страницы к лобби (для рассылки). */
     public void register(String code, Session session) {
         sessions.computeIfAbsent(code, c -> ConcurrentHashMap.newKeySet()).add(session);
     }
 
+    /** Забыть подключение (вкладка закрылась или игрок вышел). */
     public void unregister(String code, Session session) {
         Set<Session> set = sessions.get(code);
         if (set != null) set.remove(session);
@@ -214,6 +217,7 @@ public final class LobbyManager {
         }
     }
 
+    /** Закрыть подключение с кодом и причиной; уже закрытое пропускается. */
     public static void close(Session s, int code, String reason) {
         try {
             if (s.isOpen()) s.close(new javax.websocket.CloseReason(javax.websocket.CloseReason.CloseCodes.getCloseCode(code), reason));

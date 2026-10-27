@@ -170,6 +170,7 @@ public class LobbyState {
 
     // ======================== Действия игроков ========================
 
+    /** Игрок отметил «Готов» или снял отметку. */
     public synchronized void setReady(int userId, boolean ready) {
         Player p = member(userId);
         if (p.role == Role.SPECTATOR) throw new LobbyException("Зритель не участвует в записи — отметка «Готов» не нужна");
@@ -203,6 +204,7 @@ public class LobbyState {
         roles.claim(userId, characterId);
     }
 
+    /** Игрок отказался от своей роли — она снова свободна. */
     public synchronized void releaseRole(int userId) {
         member(userId);
         requireRoles();
@@ -291,6 +293,7 @@ public class LobbyState {
         return m;
     }
 
+    /** Сообщение в чат лобби: не пустое, не длиннее предела и не чаще раза в 0,7 с от игрока. */
     public synchronized void chat(int userId, String text, long now) {
         Player p = member(userId);
         String clean = text == null ? "" : text.trim();
@@ -405,7 +408,9 @@ public class LobbyState {
     public synchronized Integer getPackId() { return packId; }
     public synchronized Round.GameMode getMode() { return mode; }
     public synchronized boolean isEmpty() { return players.isEmpty(); }
+    /** Участник лобби или null. */
     public synchronized Player player(int userId) { return players.get(userId); }
+    /** ID всех участников (игроков и зрителей) в порядке входа. */
     public synchronized List<Integer> playerIds() { return new ArrayList<>(players.keySet()); }
 
     /** Снимок настроек для сохранения в rooms. */

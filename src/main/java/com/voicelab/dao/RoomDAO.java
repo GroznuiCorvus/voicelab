@@ -21,7 +21,7 @@ import java.util.Optional;
  * Логин владельца подставляется через JOIN с users. Код входа выдаётся при создании (LobbyCodeUtil).
  * Все запросы через PreparedStatement.
  */
-public class RoomDAO {
+public class RoomDAO extends BaseDAO {
 
     private static final String SELECT =
             "SELECT r.id, r.title, r.description, r.privacy_type, r.owner_id, r.status, r.created_at, "
@@ -66,6 +66,7 @@ public class RoomDAO {
 
     // ======================== READ ========================
 
+    /** Комната по ID (вместе с логином владельца). */
     public Optional<Room> findById(int id) throws SQLException {
         List<Room> list = findMany(SELECT + "WHERE r.id = ?", id);
         return list.isEmpty() ? Optional.empty() : Optional.of(list.get(0));
@@ -136,6 +137,7 @@ public class RoomDAO {
         return findMany(sql.toString(), params.toArray());
     }
 
+    /** Сколько комнат всего (кроме удалённых). */
     public int count() throws SQLException {
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement("SELECT COUNT(*) FROM rooms");
@@ -251,19 +253,7 @@ public class RoomDAO {
     }
 
     private List<Room> findMany(String sql, Object... params) throws SQLException {
-        List<Room> result = new ArrayList<>();
-        try (Connection con = DBConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-            for (int i = 0; i < params.length; i++) {
-                ps.setObject(i + 1, params[i]);
-            }
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    result.add(mapRow(rs));
-                }
-            }
-        }
-        return result;
+        return query(sql, this::mapRow, params);
     }
 
     /** Преобразует строку результата (rooms + логин владельца) в объект Room. */

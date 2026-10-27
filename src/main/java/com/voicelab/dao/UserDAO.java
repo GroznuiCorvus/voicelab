@@ -19,7 +19,7 @@ import java.util.Optional;
  * Все SQL-запросы к учётным записям находятся только здесь.
  * Используются PreparedStatement — это защищает от SQL-инъекций.
  */
-public class UserDAO {
+public class UserDAO extends BaseDAO {
 
     private static final String COLUMNS =
             "id, username, email, password_hash, role_type, bio, created_at, avatar, player_color, latency_ms, blocked_until, block_reason";
@@ -66,14 +66,17 @@ public class UserDAO {
 
     // ======================== READ ========================
 
+    /** Пользователь по ID. */
     public Optional<User> findById(int id) throws SQLException {
         return findOne("SELECT " + COLUMNS + " FROM users WHERE id = ?", id);
     }
 
+    /** Пользователь по логину. */
     public Optional<User> findByUsername(String username) throws SQLException {
         return findOne("SELECT " + COLUMNS + " FROM users WHERE username = ?", username);
     }
 
+    /** Пользователь по email. */
     public Optional<User> findByEmail(String email) throws SQLException {
         return findOne("SELECT " + COLUMNS + " FROM users WHERE email = ?", email);
     }
@@ -129,14 +132,17 @@ public class UserDAO {
         return result;
     }
 
+    /** Занят ли логин. */
     public boolean existsByUsername(String username) throws SQLException {
         return findByUsername(username).isPresent();
     }
 
+    /** Зарегистрирован ли email. */
     public boolean existsByEmail(String email) throws SQLException {
         return findByEmail(email).isPresent();
     }
 
+    /** Сколько пользователей всего. */
     public int count() throws SQLException {
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement("SELECT COUNT(*) FROM users");
@@ -203,6 +209,10 @@ public class UserDAO {
         }
     }
 
+    /**
+     * Сменить пароль: в базе хранится только новый хэш PBKDF2.
+     * @return true — пароль изменён
+     */
     public boolean updatePassword(int userId, String newRawPassword) throws SQLException {
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement("UPDATE users SET password_hash = ? WHERE id = ?")) {
@@ -247,24 +257,11 @@ public class UserDAO {
     // ======================== Вспомогательные методы ========================
 
     private Optional<User> findOne(String sql, Object param) throws SQLException {
-        List<User> list = findMany(sql, param);
-        return list.isEmpty() ? Optional.empty() : Optional.of(list.get(0));
+        return queryOne(sql, this::mapRow, param);
     }
 
     private List<User> findMany(String sql, Object... params) throws SQLException {
-        List<User> result = new ArrayList<>();
-        try (Connection con = DBConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-            for (int i = 0; i < params.length; i++) {
-                ps.setObject(i + 1, params[i]);
-            }
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    result.add(mapRow(rs));
-                }
-            }
-        }
-        return result;
+        return query(sql, this::mapRow, params);
     }
 
     /** Преобразует строку таблицы users в объект User. */

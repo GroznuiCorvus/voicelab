@@ -4,7 +4,6 @@ import com.voicelab.dao.DubDAO;
 import com.voicelab.dao.RoundDAO;
 import com.voicelab.models.Round;
 import com.voicelab.models.User;
-import com.voicelab.util.JsonUtil;
 import com.voicelab.util.Validator;
 
 import java.io.IOException;
@@ -12,7 +11,6 @@ import java.sql.SQLException;
 import java.util.Optional;
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
-import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
@@ -22,14 +20,14 @@ import javax.servlet.http.HttpServletResponse;
  * и просмотр закончились (итоги). Сохранённая озвучка появляется во вкладке «Мои озвучки» на главной.
  */
 @WebServlet("/api/dubs")
-public class DubController extends HttpServlet {
+public class DubController extends BaseController {
 
     private final RoundDAO roundDAO = new RoundDAO();
     private final DubDAO dubDAO = new DubDAO();
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException, ServletException {
-        User user = AuthController.currentUser(req);
+        User user = currentUser(req);
         String id = Validator.clean(req.getParameter("roundId"));
         boolean save = !"false".equals(req.getParameter("saved"));
         try {
@@ -57,16 +55,5 @@ public class DubController extends HttpServlet {
         } catch (SQLException e) {
             throw new ServletException("Ошибка базы данных", e);
         }
-    }
-
-    private static void error(HttpServletResponse resp, int status, String message) throws IOException {
-        resp.setStatus(status);
-        json(resp, "{\"error\":" + JsonUtil.quote(message) + "}");
-    }
-
-    private static void json(HttpServletResponse resp, String body) throws IOException {
-        resp.setContentType("application/json;charset=UTF-8");
-        resp.setHeader("Cache-Control", "no-store");
-        resp.getWriter().write(body);
     }
 }

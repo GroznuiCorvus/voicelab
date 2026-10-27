@@ -50,6 +50,7 @@ public class PendingRegistration implements Serializable {
         this.attempts = 0;
     }
 
+    /** Истёк ли срок кода из письма. */
     public boolean isExpired() {
         return expiresAt == null || LocalDateTime.now().isAfter(expiresAt);
     }
@@ -60,10 +61,15 @@ public class PendingRegistration implements Serializable {
         return MessageDigest.isEqual(code.getBytes(StandardCharsets.UTF_8), entered.trim().getBytes(StandardCharsets.UTF_8));
     }
 
+    /**
+     * Засчитать неверный ввод кода.
+     * @return сколько попыток осталось
+     */
     public int registerFailedAttempt() {
         return ++attempts;
     }
 
+    /** Сколько попыток ввода кода осталось. */
     public int getAttemptsLeft() {
         return Math.max(0, MAX_ATTEMPTS - attempts);
     }

@@ -22,6 +22,7 @@ public final class Showcase {
     private Showcase() {
     }
 
+    /** Сцена-пример («Пингвины Мадагаскара») с придуманными никами для страниц входа и регистрации. */
     public static Pack scene() {
         return SCENE;
     }

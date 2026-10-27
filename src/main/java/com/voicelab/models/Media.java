@@ -35,6 +35,7 @@ public class Media {
         this.duration = duration;
     }
 
+    /** Видео — ролик YouTube, а не свой файл. */
     public boolean isYoutube() {
         return sourceType == SourceType.YOUTUBE;
     }

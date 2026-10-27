@@ -66,16 +66,14 @@
     }
 
     // ======================== Лайк и управление файлом ========================
-    function post(action, body) {
-        return fetch(ctx + '/api/exports/' + id + '/' + action, { method: 'POST', credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body || '' })
-            .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error); return j; }); });
+    function post(action, data) {
+        return VLApi.post(ctx + '/api/exports/' + id + '/' + action, data);
     }
 
     var like = $('[data-like]');
     if (like) like.addEventListener('click', function () {
         var on = like.getAttribute('aria-pressed') !== 'true';
-        post('like', 'liked=' + on).then(function (res) {
+        post('like', { liked: on }).then(function (res) {
             like.setAttribute('aria-pressed', String(res.liked));
             $('[data-likes]').textContent = res.likes;
         });
@@ -105,7 +103,7 @@
 
     var pub = $('[data-public]');
     if (pub) pub.addEventListener('change', function () {
-        post('public', 'public=' + pub.checked).then(function (res) {
+        post('public', { public: pub.checked }).then(function (res) {
             status.textContent = res.public ? 'Озвучка в галерее: её видят все вошедшие игроки.' : 'Озвучка убрана из галереи.';
         }).catch(function (err) { pub.checked = !pub.checked; fail(err); });
     });

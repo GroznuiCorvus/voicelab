@@ -22,6 +22,8 @@
         <%@ include file="/WEB-INF/views/common/round_steps.jspf" %>
     </section>
 
+    <%-- Проверки есть только в сборке для разработки: в итоговой (mvn -P release) пакета testpages нет (день 23) --%>
+    <c:if test="${applicationScope.testPages}">
     <section class="panel" aria-labelledby="checks-title">
         <header>
             <h2 id="checks-title">Проверки для разработки</h2>
@@ -54,6 +56,7 @@
             <a class="row" href="${ctx}/test/all"><span class="grow"><b>Все проверки</b><span class="sub">Дни 3–22 по очереди с общим итогом</span></span><span class="muted num">все</span></a>
         </div>
     </section>
+    </c:if>
 </div>
 
 <%@ include file="/WEB-INF/views/common/footer.jsp" %>

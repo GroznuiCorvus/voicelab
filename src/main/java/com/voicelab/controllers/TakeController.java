@@ -30,7 +30,6 @@ import java.util.logging.Logger;
 import javax.servlet.ServletException;
 import javax.servlet.annotation.MultipartConfig;
 import javax.servlet.annotation.WebServlet;
-import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.Part;
@@ -49,7 +48,7 @@ import javax.servlet.http.Part;
  */
 @WebServlet(urlPatterns = {"/api/takes", "/api/takes/effect", "/api/rounds/*", "/api/latency"})
 @MultipartConfig(fileSizeThreshold = 256 * 1024, maxFileSize = 5L * 1024 * 1024, maxRequestSize = 6L * 1024 * 1024)
-public class TakeController extends HttpServlet {
+public class TakeController extends BaseController {
 
     private static final Logger LOG = Logger.getLogger(TakeController.class.getName());
     /** Запись короче — это случайное нажатие, а не реплика. */
@@ -69,7 +68,7 @@ public class TakeController extends HttpServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException, ServletException {
-        User user = AuthController.currentUser(req);
+        User user = currentUser(req);
         String path = req.getPathInfo() == null ? "" : req.getPathInfo();
         if (!"/api/rounds".equals(req.getServletPath()) || !path.matches("^/\\d{1,9}$")) {
             error(resp, HttpServletResponse.SC_NOT_FOUND, "Не найдено");
@@ -99,7 +98,7 @@ public class TakeController extends HttpServlet {
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException, ServletException {
-        User user = AuthController.currentUser(req);
+        User user = currentUser(req);
         try {
             if ("/api/latency".equals(req.getServletPath())) {
                 saveLatency(req, resp, user);
@@ -289,21 +288,5 @@ public class TakeController extends HttpServlet {
         Optional<Room> room = roomDAO.findById(round.getRoomId());
         return room.isPresent() && LobbyManager.get().lobby(room.get().getJoinCode())
                 .map(l -> l.player(user.getId()) != null).orElse(false);
-    }
-
-    private static Integer id(String value) {
-        String v = Validator.clean(value);
-        return v.matches("\\d{1,9}") ? Integer.valueOf(v) : null;
-    }
-
-    private static void error(HttpServletResponse resp, int status, String message) throws IOException {
-        resp.setStatus(status);
-        json(resp, "{\"error\":" + JsonUtil.quote(message) + "}");
-    }
-
-    private static void json(HttpServletResponse resp, String body) throws IOException {
-        resp.setContentType("application/json;charset=UTF-8");
-        resp.setHeader("Cache-Control", "no-store");
-        resp.getWriter().write(body);
     }
 }

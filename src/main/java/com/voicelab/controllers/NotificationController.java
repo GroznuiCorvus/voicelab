@@ -12,7 +12,6 @@ import java.sql.SQLException;
 import java.util.stream.Collectors;
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
-import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
@@ -23,7 +22,7 @@ import javax.servlet.http.HttpServletResponse;
  *   GET  /api/users/search?q=…    — до 8 логинов, начинающихся с q (от 2 символов), для «Пригласить» в лобби
  */
 @WebServlet(urlPatterns = {"/api/notifications", "/api/notifications/read", "/api/users/search"})
-public class NotificationController extends HttpServlet {
+public class NotificationController extends BaseController {
 
     private static final int LATEST = 20;
 
@@ -32,7 +31,7 @@ public class NotificationController extends HttpServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException, ServletException {
-        User user = AuthController.currentUser(req);
+        User user = currentUser(req);
         if (user == null) {
             error(resp, HttpServletResponse.SC_UNAUTHORIZED, "Нужен вход");
             return;
@@ -56,7 +55,7 @@ public class NotificationController extends HttpServlet {
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException, ServletException {
-        User user = AuthController.currentUser(req);
+        User user = currentUser(req);
         if (user == null) {
             error(resp, HttpServletResponse.SC_UNAUTHORIZED, "Нужен вход");
             return;
@@ -72,16 +71,5 @@ public class NotificationController extends HttpServlet {
         } catch (SQLException e) {
             throw new ServletException("Ошибка базы данных", e);
         }
-    }
-
-    private static void error(HttpServletResponse resp, int status, String message) throws IOException {
-        resp.setStatus(status);
-        json(resp, "{\"error\":" + JsonUtil.quote(message) + "}");
-    }
-
-    private static void json(HttpServletResponse resp, String body) throws IOException {
-        resp.setContentType("application/json;charset=UTF-8");
-        resp.setHeader("Cache-Control", "no-store");
-        resp.getWriter().write(body);
     }
 }

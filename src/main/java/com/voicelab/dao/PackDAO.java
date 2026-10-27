@@ -24,7 +24,7 @@ import java.util.Optional;
  * Число лайков, персонажей и реплик считается подзапросами; «подписан» и «лайкнул» — для текущего игрока.
  * Все запросы через PreparedStatement.
  */
-public class PackDAO {
+public class PackDAO extends BaseDAO {
 
     /** Вкладка каталога на главной. */
     public enum Tab {
@@ -293,6 +293,7 @@ public class PackDAO {
         }
     }
 
+    /** Сколько всего жалоб на пак (любых статусов). */
     public int countReports(int packId) throws SQLException {
         return count("SELECT COUNT(*) FROM pack_reports WHERE pack_id = ?", packId);
     }
@@ -452,43 +453,8 @@ public class PackDAO {
         }
     }
 
-    private int update(String sql, Object... params) throws SQLException {
-        try (Connection con = DBConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-            for (int i = 0; i < params.length; i++) {
-                ps.setObject(i + 1, params[i]);
-            }
-            return ps.executeUpdate();
-        }
-    }
-
-    private int count(String sql, Object... params) throws SQLException {
-        try (Connection con = DBConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-            for (int i = 0; i < params.length; i++) {
-                ps.setObject(i + 1, params[i]);
-            }
-            try (ResultSet rs = ps.executeQuery()) {
-                rs.next();
-                return rs.getInt(1);
-            }
-        }
-    }
-
     private List<Pack> findMany(String sql, Object... params) throws SQLException {
-        List<Pack> result = new ArrayList<>();
-        try (Connection con = DBConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-            for (int i = 0; i < params.length; i++) {
-                ps.setObject(i + 1, params[i]);
-            }
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    result.add(mapRow(rs));
-                }
-            }
-        }
-        return result;
+        return query(sql, this::mapRow, params);
     }
 
     /** Строка результата (packs + автор + счётчики) → Pack. */

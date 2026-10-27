@@ -1,10 +1,10 @@
-package com.voicelab.controllers;
+package com.voicelab.testpages;
 
-import static com.voicelab.controllers.TestHttp.get;
-import static com.voicelab.controllers.TestHttp.post;
-import static com.voicelab.controllers.TestHttp.step;
+import static com.voicelab.testpages.TestHttp.get;
+import static com.voicelab.testpages.TestHttp.post;
+import static com.voicelab.testpages.TestHttp.step;
 
-import com.voicelab.controllers.TestHttp.Reply;
+import com.voicelab.testpages.TestHttp.Reply;
 import com.voicelab.dao.UserDAO;
 import com.voicelab.models.User;
 import com.voicelab.util.MailService;

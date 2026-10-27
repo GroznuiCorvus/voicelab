@@ -33,8 +33,7 @@
 
     function search(q) {
         var mine = ++seq;
-        fetch(ctx + '/api/users/search?q=' + encodeURIComponent(q), { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
-            .then(function (r) { return r.json(); })
+        VLApi.get(ctx + '/api/users/search?q=' + encodeURIComponent(q))
             .then(function (res) {
                 if (mine !== seq) return;                // пришёл ответ на старый запрос
                 list.replaceChildren.apply(list, res.items.map(row));

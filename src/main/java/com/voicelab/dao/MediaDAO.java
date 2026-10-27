@@ -9,7 +9,6 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Types;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -17,7 +16,7 @@ import java.util.Optional;
  * DAO для таблицы media_content — видео комнаты (YouTube-ссылка или загруженный файл).
  * Все запросы через PreparedStatement.
  */
-public class MediaDAO {
+public class MediaDAO extends BaseDAO {
 
     private static final String COLUMNS = "id, room_id, source_type, media_url, duration";
 
@@ -54,6 +53,7 @@ public class MediaDAO {
 
     // ======================== READ ========================
 
+    /** Видео по ID. */
     public Optional<Media> findById(int id) throws SQLException {
         List<Media> list = findMany("SELECT " + COLUMNS + " FROM media_content WHERE id = ?", id);
         return list.isEmpty() ? Optional.empty() : Optional.of(list.get(0));
@@ -99,19 +99,7 @@ public class MediaDAO {
     // ======================== Вспомогательные методы ========================
 
     private List<Media> findMany(String sql, Object... params) throws SQLException {
-        List<Media> result = new ArrayList<>();
-        try (Connection con = DBConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-            for (int i = 0; i < params.length; i++) {
-                ps.setObject(i + 1, params[i]);
-            }
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    result.add(mapRow(rs));
-                }
-            }
-        }
-        return result;
+        return query(sql, this::mapRow, params);
     }
 
     /** Длительность может быть неизвестна — тогда в БД пишется NULL. */

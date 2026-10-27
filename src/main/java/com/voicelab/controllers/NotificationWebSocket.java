@@ -27,6 +27,7 @@ public class NotificationWebSocket {
 
     private User user;
 
+    /** Подключение вкладки: регистрация для доставки и число непрочитанных. */
     @OnOpen
     public void open(Session session, EndpointConfig config) {
         user = (User) config.getUserProperties().remove("handshakeUser");
@@ -48,11 +49,13 @@ public class NotificationWebSocket {
         // ничего
     }
 
+    /** Вкладка закрылась — больше не доставляем ей уведомления. */
     @OnClose
     public void close(Session session, CloseReason reason) {
         if (user != null) NotificationService.get().unregister(user.getId(), session);
     }
 
+    /** Ошибка соединения — как закрытие вкладки. */
     @OnError
     public void error(Session session, Throwable t) {
         if (user != null) NotificationService.get().unregister(user.getId(), session);

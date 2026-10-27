@@ -68,6 +68,7 @@ public class LobbyWebSocket {
     private User user;
     private final RateLimiter flood = new RateLimiter(BURST, BURST_MS);
 
+    /** Подключение к лобби: вход или возвращение на своё место, рассылка состава, текущая фаза раунда. */
     @OnOpen
     public void open(Session session, EndpointConfig config, @PathParam("code") String code) {
         // Tomcat даёт каждому подключению свою копию свойств, заполненных при рукопожатии
@@ -101,6 +102,7 @@ public class LobbyWebSocket {
         }
     }
 
+    /** Сообщение от страницы (JSON с полем type); неверное или слишком частое получает ответ с ошибкой. */
     @OnMessage
     @SuppressWarnings("unchecked")
     public void message(Session session, String text) {
@@ -214,6 +216,7 @@ public class LobbyWebSocket {
         }
     }
 
+    /** Вкладка закрылась или пропала связь: место игрока держится 60 секунд. */
     @OnClose
     public void close(Session session, CloseReason reason) {
         if (state == null || user == null) return;
@@ -222,6 +225,7 @@ public class LobbyWebSocket {
         LobbyManager.get().broadcast(state);
     }
 
+    /** Ошибка соединения — как закрытие вкладки. */
     @OnError
     public void error(Session session, Throwable error) {
         // обрыв сети приходит сюда и затем в @OnClose — отдельно обрабатывать не нужно

@@ -10,7 +10,6 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,7 +20,7 @@ import java.util.Optional;
  * Сам ход раунда будет на 15-й день, здесь — хранение. Таймера нет: запись заканчивается,
  * когда все игроки озвучили свои реплики.
  */
-public class RoundDAO {
+public class RoundDAO extends BaseDAO {
 
     private static final String SELECT =
             "SELECT id, room_id, pack_id, game_mode, phase, phase_ends_at, created_at FROM rounds ";
@@ -66,6 +65,7 @@ public class RoundDAO {
 
     // ======================== READ ========================
 
+    /** Раунд по ID. */
     public Optional<Round> findById(int id) throws SQLException {
         List<Round> list = findMany(SELECT + "WHERE id = ?", id);
         return list.isEmpty() ? Optional.empty() : Optional.of(list.get(0));
@@ -163,26 +163,17 @@ public class RoundDAO {
     // ======================== Вспомогательные методы ========================
 
     private List<Round> findMany(String sql, Object... params) throws SQLException {
-        List<Round> result = new ArrayList<>();
-        try (Connection con = DBConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-            for (int i = 0; i < params.length; i++) {
-                ps.setObject(i + 1, params[i]);
-            }
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    Round r = new Round(rs.getInt("room_id"), rs.getInt("pack_id"),
-                            Round.GameMode.valueOf(rs.getString("game_mode")));
-                    r.setId(rs.getInt("id"));
-                    r.setPhase(Round.Phase.valueOf(rs.getString("phase")));
-                    Timestamp ends = rs.getTimestamp("phase_ends_at");
-                    r.setPhaseEndsAt(ends != null ? ends.toLocalDateTime() : null);
-                    Timestamp created = rs.getTimestamp("created_at");
-                    r.setCreatedAt(created != null ? created.toLocalDateTime() : null);
-                    result.add(r);
-                }
-            }
-        }
-        return result;
+        return query(sql, RoundDAO::mapRow, params);
+    }
+
+    private static Round mapRow(ResultSet rs) throws SQLException {
+        Round r = new Round(rs.getInt("room_id"), rs.getInt("pack_id"), Round.GameMode.valueOf(rs.getString("game_mode")));
+        r.setId(rs.getInt("id"));
+        r.setPhase(Round.Phase.valueOf(rs.getString("phase")));
+        Timestamp ends = rs.getTimestamp("phase_ends_at");
+        r.setPhaseEndsAt(ends != null ? ends.toLocalDateTime() : null);
+        Timestamp created = rs.getTimestamp("created_at");
+        r.setCreatedAt(created != null ? created.toLocalDateTime() : null);
+        return r;
     }
 }

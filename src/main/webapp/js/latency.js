@@ -9,6 +9,7 @@
     'use strict';
 
     var BEAT = 0.6, BEEPS = 4, CLAP_LEVEL = 0.3, WAIT_AFTER = 1.2;
+    var PRECISION = 15;      // мс: время хлопка известно с точностью до куска звука (512 отсчётов ≈ 11 мс)
 
     window.VLLatency = {
         calibrate: function (ctx, stream, opt) {
@@ -52,9 +53,10 @@
                     proc.disconnect();
                     if (onset === null) { reject(new Error('Хлопка не слышно — хлопните громче, ближе к микрофону')); return; }
                     var ms = Math.round((onset - expected) * 1000);
-                    if (ms < 0) reject(new Error('Хлопок прозвучал раньше сигнала — попробуйте ещё раз'));
+                    // чуть раньше сигнала в пределах точности замера — это «точно в ритм», задержка 0 (день 23)
+                    if (ms < -PRECISION) reject(new Error('Хлопок прозвучал раньше сигнала — попробуйте ещё раз'));
                     else if (ms > 1000) reject(new Error('Хлопок слишком поздно — попробуйте ещё раз'));
-                    else resolve(ms);
+                    else resolve(Math.max(0, ms));
                 }, (expected + WAIT_AFTER - ctx.currentTime) * 1000);
             });
         }

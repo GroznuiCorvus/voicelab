@@ -31,6 +31,7 @@ public final class NotificationService {
     private NotificationService() {
     }
 
+    /** Единственный экземпляр на приложение. */
     public static NotificationService get() {
         return INSTANCE;
     }
@@ -69,10 +70,12 @@ public final class NotificationService {
 
     // ======================== Подключения ========================
 
+    /** Вкладка пользователя подключилась — доставлять ей уведомления. */
     public void register(int userId, Session s) {
         sockets.computeIfAbsent(userId, k -> ConcurrentHashMap.newKeySet()).add(s);
     }
 
+    /** Вкладка закрылась. */
     public void unregister(int userId, Session s) {
         Set<Session> set = sockets.get(userId);
         if (set != null) set.remove(s);

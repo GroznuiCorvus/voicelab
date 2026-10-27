@@ -36,11 +36,13 @@ public final class AccountGuard {
         return false;
     }
 
+    /** Администратор заблокировал пользователя до момента until. */
     public static void blocked(int userId, LocalDateTime until) {
         load();
         BLOCKED.put(userId, until);
     }
 
+    /** Блокировка снята. */
     public static void unblocked(int userId) {
         load();
         BLOCKED.remove(userId);

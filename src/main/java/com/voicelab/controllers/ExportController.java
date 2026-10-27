@@ -42,7 +42,6 @@ import java.util.stream.Collectors;
 import javax.servlet.ServletException;
 import javax.servlet.annotation.MultipartConfig;
 import javax.servlet.annotation.WebServlet;
-import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.Part;
@@ -63,7 +62,7 @@ import javax.servlet.http.Part;
  */
 @WebServlet(urlPatterns = {"/api/exports", "/api/exports/*", "/replay/*"})
 @MultipartConfig(fileSizeThreshold = 1024 * 1024, maxFileSize = 60L * 1024 * 1024, maxRequestSize = 61L * 1024 * 1024)
-public class ExportController extends HttpServlet {
+public class ExportController extends BaseController {
 
     private static final Logger LOG = Logger.getLogger(ExportController.class.getName());
     private static final String REPLAY_JSP = "/WEB-INF/views/replay.jsp";
@@ -84,7 +83,7 @@ public class ExportController extends HttpServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException, ServletException {
-        User user = AuthController.currentUser(req);
+        User user = currentUser(req);
         String path = req.getPathInfo() == null ? "" : req.getPathInfo();
         try {
             if ("/replay".equals(req.getServletPath())) {
@@ -256,7 +255,7 @@ public class ExportController extends HttpServlet {
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException, ServletException {
-        User user = AuthController.currentUser(req);
+        User user = currentUser(req);
         if (user == null) {
             error(resp, HttpServletResponse.SC_UNAUTHORIZED, "Войдите, чтобы сохранять озвучки");
             return;
@@ -454,21 +453,5 @@ public class ExportController extends HttpServlet {
         } catch (IllegalArgumentException e) {
             return null;
         }
-    }
-
-    private static Integer id(String value) {
-        String v = Validator.clean(value);
-        return v.matches("\\d{1,9}") ? Integer.valueOf(v) : null;
-    }
-
-    private static void error(HttpServletResponse resp, int status, String message) throws IOException {
-        resp.setStatus(status);
-        json(resp, "{\"error\":" + JsonUtil.quote(message) + "}");
-    }
-
-    private static void json(HttpServletResponse resp, String body) throws IOException {
-        resp.setContentType("application/json;charset=UTF-8");
-        resp.setHeader("Cache-Control", "no-store");
-        resp.getWriter().write(body);
     }
 }

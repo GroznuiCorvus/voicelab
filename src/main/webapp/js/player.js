@@ -29,7 +29,9 @@
                 element: v,
                 currentTime: function () { return v.currentTime; },
                 seekTo: function (sec) { v.currentTime = sec; },
-                play: function () { return v.play(); },
+                // play() возвращает Promise: если видео сразу ставят на паузу (стоп, смена версии), он отклоняется —
+                // это нормально и не ошибка; без catch браузер пишет «Uncaught (in promise)» (день 23)
+                play: function () { var p = v.play(); if (p && p.catch) p.catch(function () {}); return p; },
                 pause: function () { v.pause(); },
                 paused: function () { return v.paused; },
                 setVolume: function (x) { v.volume = x; },

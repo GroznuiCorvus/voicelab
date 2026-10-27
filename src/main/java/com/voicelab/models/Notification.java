@@ -11,6 +11,7 @@ import java.time.format.DateTimeFormatter;
  */
 public class Notification {
 
+    /** Вид уведомления (столбец type). */
     public enum Type {
         INVITE, PACK_HIDDEN, PACK_RESTORED, EXPORT_LIKED, REPORT_RESOLVED
     }

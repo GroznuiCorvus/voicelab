@@ -30,8 +30,7 @@
 
     function loadScript() {
         if (script) return Promise.resolve(script);
-        return fetch(ctx + '/api/packs/' + root.getAttribute('data-pack') + '/script', { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
-            .then(function (r) { if (!r.ok) throw new Error('сценарий ' + r.status); return r.json(); })
+        return VLApi.get(ctx + '/api/packs/' + root.getAttribute('data-pack') + '/script')
             .then(function (s) { script = s; return s; });
     }
 

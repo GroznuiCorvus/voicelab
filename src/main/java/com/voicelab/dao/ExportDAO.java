@@ -20,7 +20,7 @@ import java.util.Optional;
  * Архивы дня 1 (round_id = NULL) в списки и лимит файлов не попадают. Кто что может (смотреть, удалить, поделиться),
  * проверяет ExportController; здесь — только запросы.
  */
-public class ExportDAO {
+public class ExportDAO extends BaseDAO {
 
     /** Озвучка с паком, владельцем, автором версии и лайками; ? — кто смотрит (для отметки «мой лайк»). */
     private static final String SELECT = "SELECT e.*, r.pack_id, p.title AS pack_title, p.source_type, p.video_url, p.poster_url, u.username AS owner_name, "
@@ -58,15 +58,23 @@ public class ExportDAO {
 
     /** Ключ ссылки «Поделиться»; ставится один раз — повторное нажатие отдаёт ту же ссылку. */
     public boolean setShareKey(int id, String key) throws SQLException {
-        return update("UPDATE exports SET share_key = ? WHERE id = ? AND share_key IS NULL", key, id);
+        return update("UPDATE exports SET share_key = ? WHERE id = ? AND share_key IS NULL", key, id) > 0;
     }
 
+    /**
+     * Показать озвучку в галерее или убрать.
+     * @return true — запись изменена
+     */
     public boolean setPublic(int id, boolean visible) throws SQLException {
-        return update("UPDATE exports SET is_public = ? WHERE id = ?", visible, id);
+        return update("UPDATE exports SET is_public = ? WHERE id = ?", visible, id) > 0;
     }
 
+    /**
+     * Удалить запись озвучки (файл удаляет ExportController).
+     * @return true — удалена
+     */
     public boolean delete(int id) throws SQLException {
-        return update("DELETE FROM exports WHERE id = ?", id);
+        return update("DELETE FROM exports WHERE id = ?", id) > 0;
     }
 
     /** Поставить или убрать лайк. @return лайков у озвучки после изменения */
@@ -85,11 +93,13 @@ public class ExportDAO {
 
     // ===== Поиск =====
 
+    /** Озвучка с паком, владельцем и лайками; viewerId — кто смотрит (для отметки «мой лайк», 0 — никто). */
     public Optional<Export> findById(int id, int viewerId) throws SQLException {
         List<Export> list = findMany(SELECT + "WHERE e.id = ?", viewerId, id);
         return list.isEmpty() ? Optional.empty() : Optional.of(list.get(0));
     }
 
+    /** Озвучка по ключу ссылки «Поделиться». */
     public Optional<Export> findByShareKey(String key) throws SQLException {
         List<Export> list = findMany(SELECT + "WHERE e.share_key = ?", 0, key);
         return list.isEmpty() ? Optional.empty() : Optional.of(list.get(0));
@@ -142,28 +152,8 @@ public class ExportDAO {
 
     // ===== Общее =====
 
-    private boolean update(String sql, Object... params) throws SQLException {
-        try (Connection con = DBConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-            for (int i = 0; i < params.length; i++) {
-                ps.setObject(i + 1, params[i]);
-            }
-            return ps.executeUpdate() > 0;
-        }
-    }
-
     private List<Export> findMany(String sql, Object... params) throws SQLException {
-        List<Export> result = new ArrayList<>();
-        try (Connection con = DBConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-            for (int i = 0; i < params.length; i++) {
-                ps.setObject(i + 1, params[i]);
-            }
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) result.add(map(rs));
-            }
-        }
-        return result;
+        return query(sql, ExportDAO::map, params);
     }
 
     private static Export map(ResultSet rs) throws SQLException {

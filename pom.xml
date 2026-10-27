@@ -75,6 +75,48 @@
                 <artifactId>maven-war-plugin</artifactId>
                 <version>3.4.0</version>
             </plugin>
+            <!-- Документация (день 23): mvn javadoc:javadoc → target/reports/apidocs/index.html.
+                 Проверка doclint — всё, кроме «missing»: простые геттеры и сеттеры моделей без отдельных комментариев. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-javadoc-plugin</artifactId>
+                <version>3.11.2</version>
+                <configuration>
+                    <doclint>all,-missing</doclint>
+                    <docencoding>UTF-8</docencoding>
+                    <charset>UTF-8</charset>
+                    <locale>ru</locale>
+                    <show>package</show>
+                    <doctitle>VoiceLab — документация программиста</doctitle>
+                    <windowtitle>VoiceLab</windowtitle>
+                    <failOnWarnings>true</failOnWarnings>
+                    <!-- файл параметров javadoc с кириллицей (заголовок) читается в UTF-8, а не в кодировке Windows -->
+                    <additionalJOptions>
+                        <additionalJOption>-J-Dfile.encoding=UTF-8</additionalJOption>
+                    </additionalJOptions>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!-- Итоговая сборка (день 23): mvn -P release clean package — без проверочных страниц /test/*.
+             Пакет com.voicelab.testpages не компилируется, стартовая страница список проверок не показывает. -->
+        <profile>
+            <id>release</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-compiler-plugin</artifactId>
+                        <configuration>
+                            <excludes>
+                                <exclude>com/voicelab/testpages/**</exclude>
+                            </excludes>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

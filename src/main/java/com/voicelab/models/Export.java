@@ -67,11 +67,13 @@ public class Export {
     /** Имя файла для скачивания: латиница и цифры, без пользовательского текста. */
     public String getDownloadName() { return "voicelab-dub-" + id + "." + format.extension; }
 
+    /** Размер для людей: «3,7 МБ» или «470 КБ». */
     public String getSizeText() {
         return fileSize >= 1024 * 1024 ? String.format(Locale.ROOT, "%.1f МБ", fileSize / 1048576.0).replace('.', ',')
                 : Math.max(1, Math.round(fileSize / 1024.0)) + " КБ";
     }
 
+    /** Длительность «м:сс». */
     public String getDurationText() {
         int sec = Math.round(durationMs / 1000f);
         return String.format(Locale.ROOT, "%d:%02d", sec / 60, sec % 60);

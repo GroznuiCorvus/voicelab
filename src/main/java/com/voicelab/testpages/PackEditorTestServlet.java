@@ -1,8 +1,8 @@
-package com.voicelab.controllers;
+package com.voicelab.testpages;
 
-import static com.voicelab.controllers.TestHttp.step;
+import static com.voicelab.testpages.TestHttp.step;
 
-import com.voicelab.controllers.TestHttp.Reply;
+import com.voicelab.testpages.TestHttp.Reply;
 import com.voicelab.dao.PackDAO;
 import com.voicelab.dao.UserDAO;
 import com.voicelab.models.Pack;

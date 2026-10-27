@@ -1,4 +1,4 @@
-package com.voicelab.controllers;
+package com.voicelab.testpages;
 
 import com.voicelab.dao.MediaDAO;
 import com.voicelab.dao.RoomDAO;

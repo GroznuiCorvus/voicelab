@@ -15,8 +15,7 @@
     var packId = root.getAttribute('data-pack');
     var roundId = root.getAttribute('data-round');
 
-    fetch(ctx + '/api/packs/' + packId + '/script', { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
-        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    VLApi.get(ctx + '/api/packs/' + packId + '/script')
         .then(start)
         .catch(function (err) { $('[data-replay-status]').textContent = 'Не удалось загрузить сцену (' + err.message + ')'; });
 
@@ -68,15 +67,11 @@
     var save = $('[data-save-dub]');
     if (save) save.addEventListener('click', function () {
         var saved = save.getAttribute('aria-pressed') === 'true';
-        fetch(ctx + '/api/dubs', { method: 'POST', credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: 'roundId=' + roundId + '&saved=' + !saved })
-            .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); })
-            .then(function (res) {
-                if (!res.ok) throw new Error(res.body.error);
-                save.setAttribute('aria-pressed', String(res.body.saved));
-                save.textContent = res.body.saved ? 'Сохранено в «Мои озвучки»' : 'Сохранить в мои озвучки';
-                save.classList.toggle('btn-primary', !res.body.saved);
+        VLApi.post(ctx + '/api/dubs', { roundId: roundId, saved: !saved })
+            .then(function (body) {
+                save.setAttribute('aria-pressed', String(body.saved));
+                save.textContent = body.saved ? 'Сохранено в «Мои озвучки»' : 'Сохранить в мои озвучки';
+                save.classList.toggle('btn-primary', !body.saved);
             })
             .catch(function (err) { $('[data-replay-status]').textContent = 'Не сохранено: ' + err.message; });
     });

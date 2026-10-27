@@ -1,4 +1,4 @@
-package com.voicelab.controllers;
+package com.voicelab.testpages;
 
 import com.voicelab.util.JsonUtil;
 

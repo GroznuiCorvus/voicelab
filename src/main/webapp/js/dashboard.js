@@ -34,9 +34,7 @@
     document.querySelectorAll('[data-subscribe]').forEach(function (btn) {
         btn.addEventListener('click', function () {
             btn.disabled = true;
-            fetch(ctx + '/api/packs/' + encodeURIComponent(btn.getAttribute('data-subscribe')) + '/subscribe',
-                { method: 'POST', credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
-                .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+            VLApi.post(ctx + '/api/packs/' + encodeURIComponent(btn.getAttribute('data-subscribe')) + '/subscribe')
                 .then(function (data) {
                     btn.setAttribute('aria-pressed', String(data.subscribed));
                     btn.textContent = data.subscribed ? 'Вы подписаны' : 'Подписаться';
@@ -49,9 +47,7 @@
     document.querySelectorAll('[data-like]').forEach(function (btn) {
         btn.addEventListener('click', function () {
             btn.disabled = true;
-            fetch(ctx + '/api/packs/' + encodeURIComponent(btn.getAttribute('data-like')) + '/like',
-                { method: 'POST', credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
-                .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+            VLApi.post(ctx + '/api/packs/' + encodeURIComponent(btn.getAttribute('data-like')) + '/like')
                 .then(function (data) {
                     btn.setAttribute('aria-pressed', String(data.liked));
                     btn.querySelector('[data-like-count]').textContent = data.likes;
@@ -112,8 +108,7 @@
         var p = params();
         var mySeq = ++seq;
         grid.setAttribute('aria-busy', 'true');
-        fetch(ctx + '/api/packs?' + p.toString(), { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
-            .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        VLApi.get(ctx + '/api/packs?' + p.toString())
             .then(function (data) {
                 if (mySeq !== seq) return; // пришёл ответ на устаревший запрос
                 grid.replaceChildren.apply(grid, data.items.map(card));

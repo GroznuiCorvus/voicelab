@@ -238,13 +238,9 @@
 
         $('[data-save-dub]').addEventListener('click', function () {
             var status = $('[data-save-status]');
-            fetch(ctx + '/api/dubs', { method: 'POST', credentials: 'same-origin',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: 'roundId=' + studio.data.roundId + '&saved=' + !saved })
-                .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); })
-                .then(function (res) {
-                    if (!res.ok) throw new Error(res.body.error);
-                    saved = res.body.saved;
+            VLApi.post(ctx + '/api/dubs', { roundId: studio.data.roundId, saved: !saved })
+                .then(function (body) {
+                    saved = body.saved;
                     renderSave();
                     status.textContent = saved ? 'Озвучка во вкладке «Мои озвучки» на главной' : 'Убрано из «Моих озвучек»';
                 })

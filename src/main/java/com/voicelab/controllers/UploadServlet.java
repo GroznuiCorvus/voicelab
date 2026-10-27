@@ -15,7 +15,6 @@ import java.util.Set;
 import javax.servlet.ServletException;
 import javax.servlet.annotation.MultipartConfig;
 import javax.servlet.annotation.WebServlet;
-import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
@@ -33,13 +32,13 @@ import javax.servlet.http.Part;
  */
 @WebServlet("/upload")
 @MultipartConfig(fileSizeThreshold = 1024 * 1024, maxFileSize = 100L * 1024 * 1024, maxRequestSize = 101L * 1024 * 1024)
-public class UploadServlet extends HttpServlet {
+public class UploadServlet extends BaseController {
 
     static final String SESSION_UPLOADS = "uploads";
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException, ServletException {
-        User user = AuthController.currentUser(req);
+        User user = currentUser(req);
         if (!user.canManageRooms()) {
             error(resp, HttpServletResponse.SC_FORBIDDEN, "Гостевой пользователь не может загружать файлы");
             return;
@@ -123,16 +122,5 @@ public class UploadServlet extends HttpServlet {
             }
             return set;
         }
-    }
-
-    private static void error(HttpServletResponse resp, int status, String message) throws IOException {
-        resp.setStatus(status);
-        json(resp, "{\"error\":" + JsonUtil.quote(message) + "}");
-    }
-
-    private static void json(HttpServletResponse resp, String body) throws IOException {
-        resp.setContentType("application/json;charset=UTF-8");
-        resp.setHeader("Cache-Control", "no-store");
-        resp.getWriter().write(body);
     }
 }

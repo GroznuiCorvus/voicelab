@@ -16,8 +16,9 @@ import java.util.Map;
  * Журнал действий администратора (день 20): таблица admin_log — кто, что, когда и над чем сделал.
  * Записи только добавляются; изменить или удалить запись из приложения нельзя.
  */
-public class AdminLogDAO {
+public class AdminLogDAO extends BaseDAO {
 
+    /** Что сделал администратор (столбец action) и как это называется в журнале. */
     public enum Action {
         BLOCK("Блокировка"), UNBLOCK("Разблокировка"), ROLE("Смена роли"), HIDE_PACK("Скрыт пак"),
         RESTORE_PACK("Пак восстановлен"), REJECT_REPORTS("Жалобы отклонены"), CLOSE_LOBBY("Лобби закрыто");
@@ -32,10 +33,21 @@ public class AdminLogDAO {
         public String getName() { return name(); }
     }
 
+    /** Над чем действие: пользователь, пак или лобби (столбец target_type). */
     public enum Target {
         USER, PACK, LOBBY
     }
 
+    /**
+     * Записать действие в журнал.
+     * @param adminId кто сделал
+     * @param action что сделал
+     * @param target над чем
+     * @param targetId ID пользователя, пака или комнаты
+     * @param targetName логин, название или код на момент действия
+     * @param details причина, срок, новая роль; может быть null
+     * @throws SQLException ошибка базы данных
+     */
     public void add(int adminId, Action action, Target target, int targetId, String targetName, String details) throws SQLException {
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement("INSERT INTO admin_log (admin_id, action, target_type, target_id, target_name, details) "

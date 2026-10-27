@@ -54,7 +54,9 @@ public class RoundProgress {
         }
     }
 
+    /** Ход записи одного игрока или null. */
     public PlayerProgress of(int userId) { return players.get(userId); }
+    /** Ход записи всех игроков раунда. */
     public Collection<PlayerProgress> all() { return players.values(); }
 
     /** Все игроки записали все свои реплики — запись закончена. */

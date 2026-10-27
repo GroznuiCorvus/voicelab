@@ -63,6 +63,7 @@ public class User implements Serializable {
 
     // ---------- Проверки прав (используются в контроллерах и JSP) ----------
 
+    /** Администратор: открыт раздел /admin. */
     public boolean isAdmin() {
         return roleType == Role.ADMIN;
     }
@@ -72,6 +73,7 @@ public class User implements Serializable {
         return roleType == Role.ADMIN || roleType == Role.MAIN_USER;
     }
 
+    /** Гость: в лобби только зритель, паков не создаёт. */
     public boolean isGuest() {
         return roleType == Role.GUEST;
     }

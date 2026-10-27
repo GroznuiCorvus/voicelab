@@ -1,4 +1,4 @@
-package com.voicelab.controllers;
+package com.voicelab.testpages;
 
 import java.io.IOException;
 import java.io.PrintWriter;

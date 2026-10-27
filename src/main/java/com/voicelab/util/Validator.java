@@ -29,10 +29,12 @@ public final class Validator {
     private Validator() {
     }
 
+    /** Логин: 3–50 символов, буквы, цифры и знак _. */
     public static boolean isValidUsername(String username) {
         return username != null && USERNAME.matcher(username).matches();
     }
 
+    /** Похоже ли значение на email. */
     public static boolean isValidEmail(String email) {
         return email != null && email.length() <= 100 && EMAIL.matcher(email).matches();
     }

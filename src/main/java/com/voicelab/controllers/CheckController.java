@@ -14,7 +14,7 @@ import javax.servlet.http.HttpServletResponse;
 
 /**
  * Проверка логина и email при вводе на форме регистрации (день 8).
- *   GET /api/check?field=username&value=VoiceMaster
+ *   {@code GET /api/check?field=username&value=VoiceMaster}
  *   → {"field":"username","valid":true,"available":false,"message":"Такой логин уже занят"}
  * Сначала проверяется формат (те же правила, что в Validator), и только верное значение ищется в БД.
  * Окончательная проверка всё равно выполняется в AuthController при отправке формы.

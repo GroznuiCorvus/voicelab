@@ -1,9 +1,9 @@
-package com.voicelab.controllers;
+package com.voicelab.testpages;
 
-import static com.voicelab.controllers.TestHttp.step;
+import static com.voicelab.testpages.TestHttp.step;
 
-import com.voicelab.controllers.TestHttp.Raw;
-import com.voicelab.controllers.TestHttp.Reply;
+import com.voicelab.testpages.TestHttp.Raw;
+import com.voicelab.testpages.TestHttp.Reply;
 import com.voicelab.dao.PackDAO;
 import com.voicelab.dao.RoomDAO;
 import com.voicelab.dao.RoundDAO;
@@ -273,8 +273,8 @@ public class SecurityTestServlet extends HttpServlet {
                 if (packId > 0) packDAO.delete(packId);
                 for (String f : files) UploadStorage.delete(f);
                 for (User u : temps) {
-                    AuthController.LOGIN_FAILS.reset(u.getUsername().toLowerCase());
-                    LobbyController.CODE_TRIES.reset(String.valueOf(u.getId()));
+                    com.voicelab.controllers.AuthController.LOGIN_FAILS.reset(u.getUsername().toLowerCase());
+                    com.voicelab.controllers.LobbyController.CODE_TRIES.reset(String.valueOf(u.getId()));
                     userDAO.delete(u.getId());
                 }
             } catch (Exception ignored) {

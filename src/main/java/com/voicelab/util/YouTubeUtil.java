@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
  * Понимает все распространённые формы ссылок:
  *   https://www.youtube.com/watch?v=ID      https://youtu.be/ID
  *   https://www.youtube.com/embed/ID        https://www.youtube.com/shorts/ID
- *   https://m.youtube.com/watch?v=ID&t=30s  (лишние параметры отбрасываются)
+ *   {@code https://m.youtube.com/watch?v=ID&t=30s}  (лишние параметры отбрасываются)
  * ID видео на YouTube — всегда 11 символов: латиница, цифры, «-» и «_».
  */
 public final class YouTubeUtil {
@@ -57,6 +57,7 @@ public final class YouTubeUtil {
         return id != null && VIDEO_ID.matcher(id).matches() ? Optional.of(id) : Optional.empty();
     }
 
+    /** Это ссылка на ролик YouTube, из которой можно взять ID. */
     public static boolean isValid(String url) {
         return extractVideoId(url).isPresent();
     }

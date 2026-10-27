@@ -26,8 +26,7 @@
         return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1);
     }
 
-    fetch(ctx + '/api/packs/' + data.packId + '/script', { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
-        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    VLApi.get(ctx + '/api/packs/' + data.packId + '/script')
         .then(start)
         .catch(function (err) { $('[data-prompter-who]').textContent = 'Не удалось загрузить сценарий пака (' + err.message + ')'; });
 
@@ -136,10 +135,8 @@
         }
 
         function poll() {
-            fetch(ctx + '/api/rounds/' + data.roundId, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
-                .then(function (r) { return r.ok ? r.json() : null; })
+            VLApi.get(ctx + '/api/rounds/' + data.roundId)
                 .then(function (p) {
-                    if (!p) return;
                     renderPlayers(p.players);
                     setPhase(p.phase);
                 })
@@ -170,12 +167,8 @@
                 status.textContent = 'Эффект «' + effectName(effect) + '» будет у дубля этой реплики';
                 return;
             }
-            fetch(ctx + '/api/takes/effect', { method: 'POST', credentials: 'same-origin',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: 'takeId=' + take.id + '&effect=' + encodeURIComponent(effect) })
-                .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); })
-                .then(function (res) {
-                    if (!res.ok) throw new Error(res.body.error);
+            VLApi.post(ctx + '/api/takes/effect', { takeId: take.id, effect: effect })
+                .then(function () {
                     take.effect = effect;
                     status.textContent = 'Эффект «' + effectName(effect) + '» сохранён — дубль не перезаписан';
                     status.classList.remove('is-error');
@@ -259,8 +252,7 @@
             }).then(function (ms) {
                 status.textContent = 'Задержка микрофона: ' + ms + ' мс — сохранена в профиле';
                 showLatency(ms);
-                return fetch(ctx + '/api/latency', { method: 'POST', credentials: 'same-origin',
-                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'ms=' + ms });
+                return VLApi.post(ctx + '/api/latency', { ms: ms });
             }).catch(function (err) { status.textContent = err.message; });
         });
 
@@ -314,23 +306,21 @@
                 form.append('offsetMs', offsetMs);
                 form.append('effect', effectOf(line));
                 form.append('file', take.blob, 'take.webm');
-                return fetch(ctx + '/api/takes', { method: 'POST', credentials: 'same-origin', body: form })
-                    .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); })
-                    .then(function (res) {
-                        if (!res.ok) throw new Error(res.body.error || 'сервер не принял дубль');
-                        lastTake[line.id] = { id: res.body.takeId, url: res.body.url, offsetMs: offsetMs, effect: res.body.effect };
+                return VLApi.post(ctx + '/api/takes', form)
+                    .then(function (body) {
+                        lastTake[line.id] = { id: body.takeId, url: body.url, offsetMs: offsetMs, effect: body.effect };
                         delete pendingEffect[line.id];
-                        $('[data-effect-status]').textContent = 'Дубль с эффектом «' + effectName(res.body.effect) + '» — эффект можно сменить без перезаписи';
+                        $('[data-effect-status]').textContent = 'Дубль с эффектом «' + effectName(body.effect) + '» — эффект можно сменить без перезаписи';
                         timeline.markRecorded(line.id);
                         renderLines();
                         var hint = VLRecorder.hint(take.peak);
                         $('[data-take-hint]').textContent = hint.text;
                         $('[data-take-hint]').classList.toggle('is-error', hint.level === 'bad');
-                        status.textContent = (res.body.replaced ? 'Дубль перезаписан' : 'Дубль записан') + ': реплика '
-                            + (myLines.indexOf(line) + 1) + ' из ' + myLines.length + ', записано ' + res.body.recorded + ' из ' + res.body.total;
+                        status.textContent = (body.replaced ? 'Дубль перезаписан' : 'Дубль записан') + ': реплика '
+                            + (myLines.indexOf(line) + 1) + ' из ' + myLines.length + ', записано ' + body.recorded + ' из ' + body.total;
                         $('[data-review]').hidden = false;
                         task = null;
-                        if (res.body.allDone) setPhase('REVIEW');
+                        if (body.allDone) setPhase('REVIEW');
                         listen(line);            // сразу проиграть дубль поверх видео
                         poll();
                     });

@@ -1,6 +1,6 @@
 ---
 name: voicelab-restored-from-reports
-description: "VoiceLab (college practice project, ПО-2408) — days 1–7 rebuilt from отчеты/*.docx, following the Dub Together plan; days 8–22 done with reports ПР 15–29"
+description: "VoiceLab (college practice project, ПО-2408) — days 1–7 rebuilt from отчеты/*.docx, following the Dub Together plan; days 8–23 done with reports ПР 15–30"
 metadata:
   node_type: memory
   type: project
@@ -16,7 +16,7 @@ Design: taste-skill app-screen rules, Inter, colour only on data, but dark purpl
 
 Product decisions from the user (2026-10-21): no role choice at registration (everyone MAIN_USER, can upload video and dub); no voice tags — profile has a free-text «О себе» (`users.bio`, 300 chars) instead. 2026-10-24: no round timer and no round count — a round ends when every player has dubbed their lines (host can kick an idle player; 60 s without connection loses the place); apply this to plan days 14–15.
 
-Progress (2026-10-26): days 8–22 done; reports ПР 15–29 in `отчеты/`, ПР 15/16 later amended with the above changes. /test/all runs everything: 406 server + 20 in-browser checks pass. Chat sync now gzips the transcript into 40 MB parts. Voting (day 17) also has no timer: ends when all voted or host ends it. Day 18 «По ролям» also has no per-line 30 s timer: the player passes the turn («Дальше»), the host skips a stuck line. Day 19: mixdown/export (WAV, MP3 via lamejs, WebM), /replay share links, weekly gallery. Day 20: admin panel, blocking, moderation, notifications, lobby invites. Day 21: security (CSP, rate limits, SameSite), /test/all, docs/checklist.xlsx. Day 22: clock sync, video drift correction, 4-window stand (Edge, Firefox, skewed clock, phone on 3G), docs/sync-report.xlsx. Next: day 23 (refactoring + Javadoc). The plan's real hardware (second laptop, phone, 3 mics) was simulated — reports say so.
+Progress (2026-10-26): days 8–23 done; reports ПР 15–30 in `отчеты/`, ПР 15/16 later amended with the above changes. /test/all runs everything: 406 server + 20 in-browser checks pass. Chat sync now gzips the transcript into 40 MB parts. Voting (day 17) also has no timer: ends when all voted or host ends it. Day 18 «По ролям» also has no per-line 30 s timer: the player passes the turn («Дальше»), the host skips a stuck line. Day 19: mixdown/export (WAV, MP3 via lamejs, WebM), /replay share links, weekly gallery. Day 20: admin panel, blocking, moderation, notifications, lobby invites. Day 21: security (CSP, rate limits, SameSite), /test/all, docs/checklist.xlsx. Day 22: clock sync, video drift correction, 4-window stand (Edge, Firefox, skewed clock, phone on 3G), docs/sync-report.xlsx. Day 23: BaseController/BaseDAO/api.js refactor, testpages package + release profile, Javadoc clean. Next: day 24 (explanatory note ~35 pages). The plan's real hardware (second laptop, phone, 3 mics) was simulated — reports say so.
 
 **Why:** the teacher grades against the reports/plan, so file names, URLs and test pages (/test/*) should match the plan, and reports must reflect what the code actually does.
 

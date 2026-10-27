@@ -17,7 +17,7 @@ import java.util.Optional;
  * DAO для дублей (день 10): таблица takes.
  * На «раунд + игрок + реплика» хранится один дубль: запись поверх заменяет старый (UNIQUE и ON DUPLICATE KEY).
  */
-public class TakeDAO {
+public class TakeDAO extends BaseDAO {
 
     private static final String SELECT =
             "SELECT id, round_id, user_id, line_id, file_url, effect, duration_ms, offset_ms, created_at FROM takes ";
@@ -50,6 +50,7 @@ public class TakeDAO {
         return take.getId();
     }
 
+    /** Дубль игрока для реплики в раунде (на эту тройку хранится один дубль). */
     public Optional<Take> find(int roundId, int userId, int lineId) throws SQLException {
         List<Take> list = findMany(SELECT + "WHERE round_id = ? AND user_id = ? AND line_id = ?", roundId, userId, lineId);
         return list.isEmpty() ? Optional.empty() : Optional.of(list.get(0));
@@ -89,11 +90,16 @@ public class TakeDAO {
         }
     }
 
+    /** Дубль по ID. */
     public Optional<Take> findById(int takeId) throws SQLException {
         List<Take> list = findMany(SELECT + "WHERE id = ?", takeId);
         return list.isEmpty() ? Optional.empty() : Optional.of(list.get(0));
     }
 
+    /**
+     * Удалить запись дубля (файл удаляет вызывающий).
+     * @return true — удалён
+     */
     public boolean delete(int takeId) throws SQLException {
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement("DELETE FROM takes WHERE id = ?")) {
@@ -103,25 +109,16 @@ public class TakeDAO {
     }
 
     private List<Take> findMany(String sql, Object... params) throws SQLException {
-        List<Take> result = new ArrayList<>();
-        try (Connection con = DBConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-            for (int i = 0; i < params.length; i++) {
-                ps.setObject(i + 1, params[i]);
-            }
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    Take t = new Take(rs.getInt("round_id"), rs.getInt("user_id"), rs.getInt("line_id"),
-                            rs.getString("file_url"), rs.getInt("duration_ms"));
-                    t.setId(rs.getInt("id"));
-                    t.setEffect(Take.Effect.valueOf(rs.getString("effect")));
-                    t.setOffsetMs(rs.getInt("offset_ms"));
-                    Timestamp created = rs.getTimestamp("created_at");
-                    t.setCreatedAt(created != null ? created.toLocalDateTime() : null);
-                    result.add(t);
-                }
-            }
-        }
-        return result;
+        return query(sql, TakeDAO::mapRow, params);
+    }
+
+    private static Take mapRow(ResultSet rs) throws SQLException {
+        Take t = new Take(rs.getInt("round_id"), rs.getInt("user_id"), rs.getInt("line_id"), rs.getString("file_url"), rs.getInt("duration_ms"));
+        t.setId(rs.getInt("id"));
+        t.setEffect(Take.Effect.valueOf(rs.getString("effect")));
+        t.setOffsetMs(rs.getInt("offset_ms"));
+        Timestamp created = rs.getTimestamp("created_at");
+        t.setCreatedAt(created != null ? created.toLocalDateTime() : null);
+        return t;
     }
 }

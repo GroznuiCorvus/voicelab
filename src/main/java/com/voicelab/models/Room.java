@@ -71,10 +71,12 @@ public class Room {
 
     // ---------- Проверки (используются в контроллерах и JSP) ----------
 
+    /** Комната открыта — в лобби можно войти. */
     public boolean isActive() {
         return status == Status.ACTIVE;
     }
 
+    /** Комната по приглашению. */
     public boolean isPrivate() {
         return privacyType == Privacy.PRIVATE;
     }

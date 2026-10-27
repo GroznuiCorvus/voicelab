@@ -19,13 +19,12 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
-import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
 /**
  * Каталог паков для главной страницы (день 9), с 10-го дня — из базы данных через PackDAO.
- *   GET  /api/packs?tab=all|mine|subs|dubs&q=&characters=1|2|3&sort=popular|new — список и счётчики вкладок (JSON)
+ *   {@code GET  /api/packs?tab=all|mine|subs|dubs&q=&characters=1|2|3&sort=popular|new} — список и счётчики вкладок (JSON)
  *   GET  /api/packs/{id}/script    — сценарий пака для студии записи: видео, персонажи и реплики одним запросом (день 14)
  *   POST /api/packs/{id}/subscribe — подписаться на пак или отписаться (таблица pack_subscriptions)
  *   POST /api/packs/{id}/like      — поставить или снять лайк (pack_likes)
@@ -33,7 +32,7 @@ import javax.servlet.http.HttpServletResponse;
  * Доступ: только после входа (AuthFilter). Черновик пака виден и доступен только автору.
  */
 @WebServlet(urlPatterns = {"/api/packs", "/api/packs/*"})
-public class PackApiServlet extends HttpServlet {
+public class PackApiServlet extends BaseController {
 
     private static final Pattern ACTION = Pattern.compile("^/(\\d{1,9})/(subscribe|like|report)$");
     private static final Pattern SCRIPT = Pattern.compile("^/(\\d{1,9})/script$");
@@ -104,7 +103,7 @@ public class PackApiServlet extends HttpServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException, ServletException {
-        User user = AuthController.currentUser(req);
+        User user = currentUser(req);
         Query query = new Query(req);
         String ctx = req.getContextPath();
         Matcher script = SCRIPT.matcher(req.getPathInfo() == null ? "" : req.getPathInfo());
@@ -173,7 +172,7 @@ public class PackApiServlet extends HttpServlet {
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException, ServletException {
-        User user = AuthController.currentUser(req);
+        User user = currentUser(req);
         Matcher m = ACTION.matcher(req.getPathInfo() == null ? "" : req.getPathInfo());
         try {
             Optional<Pack> pack = m.matches() ? visible(packDAO, Integer.parseInt(m.group(1)), user) : Optional.empty();
@@ -224,16 +223,5 @@ public class PackApiServlet extends HttpServlet {
     /** Своё превью лежит в приложении (/media/...) — к нему добавляется путь приложения; превью YouTube — полный адрес. */
     private static String media(String ctx, String url) {
         return url != null && url.startsWith("/") ? ctx + url : url;
-    }
-
-    private static void error(HttpServletResponse resp, int status, String message) throws IOException {
-        resp.setStatus(status);
-        json(resp, "{\"error\":" + JsonUtil.quote(message) + "}");
-    }
-
-    private static void json(HttpServletResponse resp, String body) throws IOException {
-        resp.setContentType("application/json;charset=UTF-8");
-        resp.setHeader("Cache-Control", "no-store");
-        resp.getWriter().write(body);
     }
 }
