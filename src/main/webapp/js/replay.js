@@ -23,8 +23,8 @@
         if (video) video.src = data.video;
         var playing = false;
         var player = VLPlayer({
-            video: data.youtube ? null : video,
-            youtube: data.youtube ? { element: 'replay-youtube', videoId: data.youtube } : null,
+            video: data.embed ? null : video,
+            youtube: data.embed ? { element: 'replay-youtube', videoId: data.embed, source: data.source } : null,
             clipStart: data.clipStart,
             clipEnd: data.clipEnd,
             duckLevel: data.duckLevel,
@@ -57,7 +57,7 @@
             btn.disabled = !player.ready() || audio.readyState < 2;
             if (playing) {
                 var t = player.time();
-                if (data.youtube) player.duck(data.duck.some(function (s) { return t >= s[0] && t < s[1]; }));
+                if (data.embed) player.duck(data.duck.some(function (s) { return t >= s[0] && t < s[1]; }));
                 if (!player.paused() && Math.abs(audio.currentTime - t) > DRIFT) audio.currentTime = t;
                 time.textContent = fmt(t) + ' / ' + fmt(data.clipEnd - data.clipStart);
             }

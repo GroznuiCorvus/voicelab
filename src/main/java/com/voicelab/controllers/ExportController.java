@@ -151,7 +151,7 @@ public class ExportController extends BaseController {
     /** У звуковой озвучки своего клипа на странице просмотра идёт видео пака без звука — его тоже можно открыть по ключу. */
     private void sendPackVideo(HttpServletRequest req, HttpServletResponse resp, Export e) throws IOException, SQLException {
         Optional<Pack> pack = packDAO.findById(e.getPackId(), 0);
-        Optional<Path> file = pack.isPresent() && !pack.get().isYoutube() ? UploadStorage.resolve(pack.get().getVideoUrl()) : Optional.empty();
+        Optional<Path> file = pack.isPresent() && !pack.get().isEmbed() ? UploadStorage.resolve(pack.get().getVideoUrl()) : Optional.empty();
         if (!file.isPresent()) {
             resp.sendError(HttpServletResponse.SC_NOT_FOUND, "У этой озвучки нет своего видео");
             return;
@@ -205,8 +205,8 @@ public class ExportController extends BaseController {
         req.setAttribute("shareUrl", e.getShareKey() == null ? null : shareUrl(req, e));
         req.setAttribute("replayJson", "{\"id\":" + e.getId() + ",\"kind\":\"" + e.getKind() + "\""
                 + ",\"file\":" + JsonUtil.quote(ctx + "/api/exports/" + e.getId() + "/file" + key)
-                + ",\"youtube\":" + JsonUtil.quote(p.isYoutube() ? p.getVideoUrl() : null)
-                + ",\"video\":" + JsonUtil.quote(p.isYoutube() || e.isVideo() ? null : ctx + "/api/exports/" + e.getId() + "/video" + key)
+                + ",\"embed\":" + JsonUtil.quote(p.isEmbed() ? p.getVideoUrl() : null) + ",\"source\":\"" + p.getSourceType() + "\""
+                + ",\"video\":" + JsonUtil.quote(p.isEmbed() || e.isVideo() ? null : ctx + "/api/exports/" + e.getId() + "/video" + key)
                 + ",\"clipStart\":" + p.getClipStart() + ",\"clipEnd\":" + p.getClipEnd()
                 + ",\"duck\":" + duckJson(e, p) + ",\"duckLevel\":" + (p.getBackgroundUrl() != null ? 0 : 0.1) + "}");
         resp.setHeader("Cache-Control", "no-store");
@@ -313,8 +313,8 @@ public class ExportController extends BaseController {
             return;
         }
         Pack pack = packDAO.findById(round.getPackId(), 0).orElseThrow(() -> new SQLException("нет пака раунда"));
-        if (format == Export.Format.WEBM && pack.isYoutube()) {
-            error(resp, HttpServletResponse.SC_BAD_REQUEST, "Видео из ролика YouTube записать нельзя — сохраните звук WAV или MP3");
+        if (format == Export.Format.WEBM && pack.isEmbed()) {
+            error(resp, HttpServletResponse.SC_BAD_REQUEST, "Видео из ролика " + pack.getSourceTitle() + " записать нельзя — сохраните звук WAV или MP3");
             return;
         }
         int clipMs = (int) Math.round(pack.getClipLength() * 1000);

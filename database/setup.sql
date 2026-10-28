@@ -109,8 +109,8 @@ CREATE TABLE packs (
     author_id      INT NOT NULL,                            -- Автор
     title          VARCHAR(100) NOT NULL,                   -- Название пака
     film           VARCHAR(100) NOT NULL,                   -- Фильм или ролик, из которого сцена
-    source_type    ENUM('LOCAL', 'YOUTUBE') NOT NULL,       -- Источник видео
-    video_url      VARCHAR(500) NOT NULL,                   -- ID ролика YouTube или путь к файлу в uploads
+    source_type    ENUM('LOCAL', 'YOUTUBE', 'VK', 'RUTUBE') NOT NULL, -- Источник видео
+    video_url      VARCHAR(500) NOT NULL,                   -- ID ролика (YouTube, VK Видео, Rutube) или путь к файлу в uploads
     background_url VARCHAR(500) NULL,                       -- Фоновая дорожка без голосов (необязательно)
     clip_start     DECIMAL(8,3) NOT NULL DEFAULT 0,         -- Начало фрагмента, сек
     clip_end       DECIMAL(8,3) NOT NULL,                   -- Конец фрагмента, сек

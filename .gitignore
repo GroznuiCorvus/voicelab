@@ -14,3 +14,6 @@ desktop.ini
 # Скриншоты и черновики отчётов (пересоздаются tools/report/dayNN.mjs)
 .shots/
 .playwright-cli/
+
+# Настоящие настройки почты с паролем — только в conf Tomcat, не в проекте
+voicelab-mail.properties

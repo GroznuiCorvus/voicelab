@@ -34,7 +34,7 @@
                 <span class="meta num" data-clock>0:00.0</span></header>
             <div class="studio-stage">
                 <c:choose>
-                    <c:when test="${pack.youtube}"><div class="studio-video" id="studio-youtube"></div></c:when>
+                    <c:when test="${pack.embed}"><div class="studio-video" id="studio-youtube"></div></c:when>
                     <c:otherwise>
                         <video class="studio-video" data-video preload="auto" playsinline src="${ctx}${pack.videoUrl}" poster="${ctx}${pack.posterUrl}"></video>
                     </c:otherwise>

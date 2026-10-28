@@ -1,6 +1,7 @@
 package com.voicelab.models;
 
 import com.voicelab.util.Ru;
+import com.voicelab.util.VideoLinkUtil;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -17,7 +18,9 @@ public class Pack {
     /** Источник видео (столбец source_type). */
     public enum SourceType {
         LOCAL,    // файл, загруженный в папку uploads (день 11)
-        YOUTUBE   // ролик YouTube: в video_url хранится ID ролика
+        YOUTUBE,  // ролик YouTube: в video_url хранится ID ролика
+        VK,       // VK Видео: в video_url — «oid_id» или «oid_id_hash» (VideoLinkUtil)
+        RUTUBE    // Rutube: в video_url — ID ролика или «ID:ключ» для закрытого
     }
 
     /** Статус пака (столбец status). */
@@ -75,6 +78,10 @@ public class Pack {
     // ---------- Проверки ----------
 
     public boolean isYoutube() { return sourceType == SourceType.YOUTUBE; }
+    /** Ролик встраивается плеером сервиса (YouTube, VK Видео, Rutube), а не лежит файлом у нас. */
+    public boolean isEmbed() { return sourceType != SourceType.LOCAL; }
+    /** Название сервиса ролика для подписей: «YouTube», «VK Видео», «Rutube». */
+    public String getSourceTitle() { return VideoLinkUtil.title(sourceType); }
     public boolean isDraft() { return status == Status.DRAFT; }
     public boolean isPublished() { return status == Status.PUBLISHED; }
 
@@ -103,21 +110,24 @@ public class Pack {
     public String getAuthor() { return authorUsername; }
     public String getYoutubeId() { return isYoutube() ? videoUrl : null; }
 
-    /** Начало сцены на YouTube — ссылка для страницы без JavaScript. */
+    /** Начало сцены на сайте сервиса — ссылка для страницы без JavaScript. */
     public String getWatchUrl() {
-        return isYoutube() ? "https://www.youtube.com/watch?v=" + videoUrl + "&t=" + getStartSec() + "s" : videoUrl;
+        return isEmbed() ? VideoLinkUtil.watchUrl(sourceType, videoUrl, getStartSec()) : videoUrl;
     }
 
-    /** Плеер YouTube без cookie, только фрагмент сцены. */
+    /** Встроенный плеер сервиса (YouTube — без cookie), только фрагмент сцены. */
     public String getEmbedUrl() {
-        return isYoutube() ? "https://www.youtube-nocookie.com/embed/" + videoUrl + "?start=" + getStartSec()
-                + "&end=" + getEndSec() + "&rel=0&autoplay=1" : null;
+        return isEmbed() ? VideoLinkUtil.embedUrl(sourceType, videoUrl, getStartSec(), getEndSec()) : null;
     }
 
-    /** Крупный кадр для плеера: свой превью-кадр или превью ролика YouTube. */
+    /** Заглушка вместо кадра, если у ролика VK нет превью (его не получить без ключа API VK). */
+    public static final String NO_POSTER = "/img/no-poster.svg";
+
+    /** Крупный кадр для плеера: свой превью-кадр, превью ролика YouTube или заглушка. */
     public String getPosterUrl() {
         if (posterUrl != null) return posterUrl;
-        return isYoutube() ? "https://i.ytimg.com/vi/" + videoUrl + "/hqdefault.jpg" : null;
+        if (isYoutube()) return "https://i.ytimg.com/vi/" + videoUrl + "/hqdefault.jpg";
+        return isEmbed() ? NO_POSTER : null;
     }
 
     /** Маленькое превью для карточки каталога. */

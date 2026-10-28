@@ -161,7 +161,7 @@ public class PackApiServlet extends BaseController {
                 .collect(Collectors.joining(","));
         json(resp, "{\"id\":" + p.getId() + ",\"title\":" + JsonUtil.quote(p.getTitle()) + ",\"film\":" + JsonUtil.quote(p.getFilm())
                 + ",\"source\":\"" + p.getSourceType() + "\""
-                + ",\"video\":" + JsonUtil.quote(p.isYoutube() ? p.getVideoUrl() : ctx + p.getVideoUrl())
+                + ",\"video\":" + JsonUtil.quote(p.isEmbed() ? p.getVideoUrl() : ctx + p.getVideoUrl())
                 + ",\"background\":" + JsonUtil.quote(p.getBackgroundUrl() == null ? null : ctx + p.getBackgroundUrl())
                 + ",\"poster\":" + JsonUtil.quote(media(ctx, p.getPosterUrl()))
                 + ",\"clipStart\":" + p.getClipStart() + ",\"clipEnd\":" + p.getClipEnd()

@@ -51,14 +51,14 @@
 <div class="grid">
     <section class="panel span-7" aria-labelledby="clip-title">
         <header><h2 id="clip-title">Сцена</h2><span class="meta num">${pack.durationText}, с ${pack.startSec} по ${pack.endSec} с ролика</span></header>
-        <%-- Плеер YouTube загружается по нажатию: страница открывается быстрее и не отдаёт cookie заранее.
+        <%-- Плеер сервиса (YouTube, VK Видео, Rutube) загружается по нажатию: страница открывается быстрее и не отдаёт cookie заранее.
              Без JavaScript ссылка ведёт на ролик с начала сцены. --%>
         <c:choose>
-            <c:when test="${pack.youtube}">
+            <c:when test="${pack.embed}">
                 <div class="video-frame">
                     <a class="video-poster" href="${pack.watchUrl}" target="_blank" rel="noopener"
                        data-embed="${pack.embedUrl}" data-embed-title="<c:out value='${pack.film}'/> — сцена пака">
-                        <img src="${pack.posterUrl}" alt="Кадр из фильма «<c:out value='${pack.film}'/>»" width="480" height="360">
+                        <img src="${fn:startsWith(pack.posterUrl, '/') ? ctx : ''}${pack.posterUrl}" alt="Кадр из фильма «<c:out value='${pack.film}'/>»" width="480" height="360">
                         <span class="video-play"><svg aria-hidden="true"><use href="${icons}#i-play"/></svg>Смотреть сцену · <span class="num">${pack.durationText}</span></span>
                     </a>
                 </div>

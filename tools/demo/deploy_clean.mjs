@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import https from 'node:https';
 import http from 'node:http';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');
 const ZIP = 'C:\\dev\\_dl\\tomcat.zip';
@@ -63,6 +63,22 @@ step('Чистый Tomcat 9.0.123 распакован из архива', `tar 
     execFileSync(TAR, ['-xf', ZIP, '-C', DIR]);
     return 'webapps: ' + fs.readdirSync(path.join(TOMCAT, 'webapps')).join(', ');
 });
+// Почта: файл с паролем лежит только вне проекта — берём его из Tomcat разработки, если он там настроен
+const MAIL = 'C:\\dev\\tomcat9\\conf\\voicelab-mail.properties';
+if (fs.existsSync(MAIL)) {
+    step('Настройки почты скопированы в conf', 'copy conf\\voicelab-mail.properties', () => {
+        fs.copyFileSync(MAIL, path.join(TOMCAT, 'conf', 'voicelab-mail.properties'));
+        return 'отправитель: ' + (fs.readFileSync(MAIL, 'utf8').match(/^mail\.username=(.*)$/m) || [, '?'])[1].trim();
+    });
+}
+// Кинопоиск: только ключ API — папка загрузок у чистого Tomcat своя, по умолчанию
+const PROPS = 'C:\\dev\\tomcat9\\conf\\voicelab.properties';
+const kpKey = fs.existsSync(PROPS) ? (fs.readFileSync(PROPS, 'utf8').match(/^kinopoisk\.apiKey=(.+)$/m) || [])[1] : null;
+if (kpKey) {
+    step('Ключ поиска по Кинопоиску записан в conf/voicelab.properties', 'kinopoisk.apiKey=…', () => {
+        fs.writeFileSync(path.join(TOMCAT, 'conf', 'voicelab.properties'), '# VoiceLab: поиск фильма в мастере пака\nkinopoisk.apiKey=' + kpKey.trim() + '\n');
+    });
+}
 
 // ---------- 2. База данных ----------
 step('База пересоздана скриптом database/setup.sql', 'mysql -u root -p --default-character-set=utf8mb4 < database/setup.sql', () => {
@@ -76,7 +92,7 @@ step('База пересоздана скриптом database/setup.sql', 'mys
 
 // ---------- 3. Итоговая сборка ----------
 step('Итоговая сборка без проверочных страниц', 'mvn -P release clean package', () => {
-    execFileSync('mvn', ['-q', '-B', '-o', '-P', 'release', 'clean', 'package'], { cwd: ROOT, env, shell: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    execSync('mvn -q -B -o -P release clean package', { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] });
     const list = execFileSync(TAR, ['-tf', path.join(ROOT, 'target', 'VoiceLab.war')], { encoding: 'utf8' }).split(/\r?\n/);
     const size = fs.statSync(path.join(ROOT, 'target', 'VoiceLab.war')).size;
     return `target\\VoiceLab.war: ${(size / 1048576).toFixed(1)} МБ, классов: ${list.filter(l => l.endsWith('.class')).length}, из пакета testpages: ${list.filter(l => l.includes('testpages')).length}`;

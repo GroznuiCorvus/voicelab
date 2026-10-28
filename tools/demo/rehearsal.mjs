@@ -107,8 +107,10 @@ try {
     for (const p of pages) {
         const st = await p.evaluate(() => { const q = s => document.querySelector(s); return [location.pathname, q('[data-studio]') && q('[data-studio]').getAttribute('data-phase'),
             q('[data-record-status]') && q('[data-record-status]').textContent.trim(), [...document.querySelectorAll('[data-my-lines] .tag')].map(t => t.textContent).join('/'),
-            q('[data-review]') && !q('[data-review]').hidden ? 'review' : ''].join(' | '); }).catch(e => e.message);
+            q('[data-review]') && !q('[data-review]').hidden ? 'review' : '',
+            q('[data-mic-hint]') && q('[data-mic-hint]').textContent.trim(), q('[data-record]') && (q('[data-record]').disabled ? 'кнопка недоступна' : 'кнопка доступна')].join(' | '); }).catch(e => e.message);
         console.log('    ' + p.who + ': ' + st);
+        console.log('      ' + (p.trail || []).slice(-8).join(' → '));
         await p.screenshot({ path: path.join(SHOTS, 'rehearsal_fail_' + pages.indexOf(p) + '.png') }).catch(() => {});
     }
 }

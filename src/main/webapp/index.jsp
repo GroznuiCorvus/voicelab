@@ -39,9 +39,6 @@
             <a class="row" href="${ctx}/test/dashboard"><span class="grow"><b>День 9</b><span class="sub">Главная и каталог паков</span></span><span class="muted num">21 проверка</span></a>
             <a class="row" href="${ctx}/test/packs"><span class="grow"><b>День 10</b><span class="sub">Паки, раунды, дубли и голоса в базе</span></span><span class="muted num">29 проверок</span></a>
             <a class="row" href="${ctx}/test/packcreator"><span class="grow"><b>День 11</b><span class="sub">Загрузка видео, перемотка, черновик пака</span></span><span class="muted num">32 проверки</span></a>
-            <a class="row" href="${ctx}/test/security"><span class="grow"><b>День 21</b><span class="sub">Безопасность: инъекции, XSS, права, загрузки, подбор, заголовки</span></span><span class="muted num">30 проверок</span></a>
-            <a class="row" href="${ctx}/test/sync"><span class="grow"><b>День 22</b><span class="sub">Синхронизация: часы, задержка микрофона, подстройка видео, обрывы</span></span><span class="muted num">13 проверок</span></a>
-            <a class="row" href="${ctx}/test/all"><span class="grow"><b>Все проверки</b><span class="sub">Дни 3–22 по очереди с общим итогом</span></span><span class="muted num">все</span></a>
             <a class="row" href="${ctx}/test/editor"><span class="grow"><b>День 12</b><span class="sub">Разметка реплик и публикация пака</span></span><span class="muted num">19 проверок</span></a>
             <a class="row" href="${ctx}/test/lobby"><span class="grow"><b>День 13</b><span class="sub">Лобби по коду и WebSocket</span></span><span class="muted num">30 проверок</span></a>
             <a class="row" href="${ctx}/test/studio"><span class="grow"><b>День 14</b><span class="sub">Студия записи: сценарий, роли, суфлёр</span></span><span class="muted num">14 проверок</span></a>
@@ -53,7 +50,8 @@
             <a class="row" href="${ctx}/test/admin"><span class="grow"><b>День 20</b><span class="sub">Администрирование, модерация, уведомления</span></span><span class="muted num">32 проверки</span></a>
             <a class="row" href="${ctx}/test/security"><span class="grow"><b>День 21</b><span class="sub">Безопасность: инъекции, XSS, права, загрузки, подбор, заголовки</span></span><span class="muted num">30 проверок</span></a>
             <a class="row" href="${ctx}/test/sync"><span class="grow"><b>День 22</b><span class="sub">Синхронизация: часы, задержка микрофона, подстройка видео, обрывы</span></span><span class="muted num">13 проверок</span></a>
-            <a class="row" href="${ctx}/test/all"><span class="grow"><b>Все проверки</b><span class="sub">Дни 3–22 по очереди с общим итогом</span></span><span class="muted num">все</span></a>
+            <a class="row" href="${ctx}/test/sources"><span class="grow"><b>После плана</b><span class="sub">Источники видео: VK Видео, Rutube, отметка времени, поиск на Кинопоиске</span></span><span class="muted num">29 проверок</span></a>
+            <a class="row" href="${ctx}/test/all"><span class="grow"><b>Все проверки</b><span class="sub">Дни 3–22 и источники видео по очереди с общим итогом</span></span><span class="muted num">все</span></a>
         </div>
     </section>
     </c:if>

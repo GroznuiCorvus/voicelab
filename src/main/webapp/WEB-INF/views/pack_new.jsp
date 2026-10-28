@@ -7,7 +7,7 @@
 
 <%-- Вопрос экрана: «Какую сцену и с какого по какой момент будем озвучивать?» — мастер создателя паков (день 11).
      Файлы загружаются скриптом pack-new.js в /upload, форма отправляет только их адреса.
-     Без JavaScript работает вариант со ссылкой YouTube и тайм-кодами числами. --%>
+     Без JavaScript работает вариант со ссылкой (YouTube, VK Видео, Rutube) и тайм-кодами числами. --%>
 <div class="settings">
     <div class="title-row">
         <div>
@@ -34,12 +34,12 @@
         <section class="settings-section" id="step-source">
             <div class="settings-label">
                 <h2>1. Видео</h2>
-                <p>Свой файл MP4 или WebM до 100 МБ либо ссылка на ролик YouTube. Загружайте только то, что можно показывать: своё видео или с открытой лицензией.</p>
+                <p>Свой файл MP4 или WebM до 100 МБ либо ссылка на ролик YouTube, VK Видео или Rutube. Загружайте только то, что можно показывать: своё видео, ролик с открытой лицензией, официальный трейлер или отрывок.</p>
             </div>
             <div class="panel">
                 <fieldset class="segmented" role="radiogroup" aria-label="Источник видео">
-                    <label><input type="radio" name="source" value="LOCAL" ${source != 'YOUTUBE' ? 'checked' : ''} data-source>Файл с компьютера</label>
-                    <label><input type="radio" name="source" value="YOUTUBE" ${source == 'YOUTUBE' ? 'checked' : ''} data-source>Ссылка YouTube</label>
+                    <label><input type="radio" name="source" value="LOCAL" ${source != 'LINK' ? 'checked' : ''} data-source>Файл с компьютера</label>
+                    <label><input type="radio" name="source" value="LINK" ${source == 'LINK' ? 'checked' : ''} data-source>Ссылка на ролик</label>
                 </fieldset>
 
                 <div class="field ${not empty errors.videoUrl ? 'has-error' : ''}" data-for-source="LOCAL">
@@ -57,12 +57,33 @@
                     <c:if test="${not empty errors.videoUrl}"><span class="field-error"><c:out value="${errors.videoUrl}"/></span></c:if>
                 </div>
 
-                <div class="field ${not empty errors.youtubeUrl ? 'has-error' : ''}" data-for-source="YOUTUBE">
-                    <label for="youtubeUrl">Ссылка на видео YouTube</label>
-                    <input id="youtubeUrl" type="url" name="youtubeUrl" value="<c:out value='${youtubeUrl}'/>" maxlength="500"
-                           placeholder="https://www.youtube.com/watch?v=eRsGyueVLvQ" data-youtube>
-                    <span class="hint">Подойдёт обычная ссылка, youtu.be, Shorts или встроенный плеер.</span>
-                    <c:if test="${not empty errors.youtubeUrl}"><span class="field-error"><c:out value="${errors.youtubeUrl}"/></span></c:if>
+                <%-- Поиск фильма: Кинопоиск отдаёт название, год, постер и трейлеры — сами фильмы не отдаёт (VideoSourceController) --%>
+                <c:choose>
+                    <c:when test="${kinopoisk}">
+                        <div class="field film-search" data-for-source="LINK" data-film-search>
+                            <label for="filmQuery">Найти фильм на Кинопоиске</label>
+                            <div class="film-search-row">
+                                <input id="filmQuery" type="search" maxlength="100" placeholder="Например, Шрек" autocomplete="off" data-film-query>
+                                <button type="button" class="btn" data-film-find>Найти</button>
+                            </div>
+                            <span class="hint">Выберите фильм и его трейлер или отрывок — ссылка и название подставятся сами.</span>
+                            <span class="upload-status" data-film-status role="status"></span>
+                            <ul class="film-results" data-film-results hidden></ul>
+                            <ul class="film-videos" data-film-videos hidden></ul>
+                        </div>
+                    </c:when>
+                    <c:otherwise>
+                        <p class="hint" data-for-source="LINK">Поиск фильма по Кинопоиску включается ключом API на сервере (kinopoisk.apiKey в conf/voicelab.properties).</p>
+                    </c:otherwise>
+                </c:choose>
+
+                <div class="field ${not empty errors.link ? 'has-error' : ''}" data-for-source="LINK">
+                    <label for="link">Ссылка на ролик</label>
+                    <input id="link" type="url" name="link" value="<c:out value='${link}'/>" maxlength="2000"
+                           placeholder="https://www.youtube.com/watch?v=eRsGyueVLvQ" data-link>
+                    <span class="hint">YouTube, VK Видео или Rutube: обычная ссылка, «Поделиться» или код встраивания. Ссылка с отметкой времени (например, &amp;t=95) сразу задаёт начало сцены.</span>
+                    <span class="upload-status" data-link-status role="status"></span>
+                    <c:if test="${not empty errors.link}"><span class="field-error"><c:out value="${errors.link}"/></span></c:if>
                 </div>
             </div>
         </section>
@@ -76,7 +97,7 @@
             <div class="panel">
                 <div class="clip-preview" data-clip-preview hidden>
                     <video data-video preload="metadata" playsinline controls></video>
-                    <img data-youtube-thumb alt="Превью ролика YouTube" width="480" height="270" hidden>
+                    <img data-link-thumb alt="Превью ролика" width="480" height="270" hidden>
                 </div>
                 <div class="timeline" data-timeline hidden aria-hidden="true"><span class="timeline-range" data-timeline-range></span><span class="timeline-head" data-timeline-head></span></div>
 
@@ -117,7 +138,7 @@
                     <span class="upload-status" data-status="poster" role="status"></span>
                     <c:if test="${not empty errors.posterUrl}"><span class="field-error"><c:out value="${errors.posterUrl}"/></span></c:if>
                 </div>
-                <p class="hint" data-for-source="YOUTUBE">У ролика YouTube превью берётся с YouTube.</p>
+                <p class="hint" data-for-source="LINK">Превью берётся с YouTube и Rutube; у ролика VK Видео в каталоге будет заглушка.</p>
 
                 <div class="field ${not empty errors.backgroundUrl ? 'has-error' : ''}">
                     <span class="label" id="backgroundFile-label">Фоновая дорожка без голосов, необязательно</span>

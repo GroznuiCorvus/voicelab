@@ -9,8 +9,8 @@
      Разметка хранится в pack_characters и pack_lines; скрипт pack-editor.js сохраняет её сам каждые 10 секунд. --%>
 <div class="editor" data-editor data-ctx="${ctx}" data-pack-id="${pack.id}"
      data-clip-start="${pack.clipStart}" data-clip-end="${pack.clipEnd}"
-     data-source="${pack.youtube ? 'YOUTUBE' : 'LOCAL'}"
-     data-video-src="${pack.youtube ? pack.videoUrl : ctx.concat(pack.videoUrl)}"
+     data-source="${pack.sourceType}"
+     data-video-src="${pack.embed ? pack.videoUrl : ctx.concat(pack.videoUrl)}"
      data-background="${empty pack.backgroundUrl ? '' : ctx.concat(pack.backgroundUrl)}">
 
     <div class="title-row">
@@ -31,7 +31,7 @@
             <header><h2 id="scene-title">Сцена</h2><span class="meta num" data-clock>0:00.0 / ${pack.durationText}</span></header>
             <div class="editor-stage">
                 <c:choose>
-                    <c:when test="${pack.youtube}"><div class="editor-video" id="youtube-player"></div></c:when>
+                    <c:when test="${pack.embed}"><div class="editor-video" id="youtube-player"></div></c:when>
                     <c:otherwise>
                         <video class="editor-video" data-video preload="auto" playsinline src="${ctx}${pack.videoUrl}"
                                poster="${ctx}${pack.posterUrl}"></video>

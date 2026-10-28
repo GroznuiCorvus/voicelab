@@ -75,6 +75,10 @@ public class RoomTestServlet extends HttpServlet {
 
             step(out, "Поиск по названию «" + title + "»",
                     roomDAO.search(title, null, null).stream().anyMatch(r -> r.getId() == roomId));
+            step(out, "Знаки % и _ в поиске ищутся как обычные символы, а не как шаблон LIKE",
+                    roomDAO.search("%", null, null).isEmpty()
+                            && roomDAO.search("_", null, null).stream().allMatch(r -> r.getTitle().contains("_")
+                                    || (r.getDescription() != null && r.getDescription().contains("_"))));
             step(out, "Фильтры: закрытые + активные",
                     roomDAO.search(null, Room.Privacy.PRIVATE, Room.Status.ACTIVE).stream().anyMatch(r -> r.getId() == roomId)
                             && roomDAO.search(null, Room.Privacy.PUBLIC, null).stream().noneMatch(r -> r.getId() == roomId));

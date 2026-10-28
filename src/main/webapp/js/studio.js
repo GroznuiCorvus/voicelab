@@ -19,6 +19,7 @@
     var $ = function (sel) { return root.querySelector(sel); };
     var PREROLL = 1.5;    // видео ставится за 1,5 с до реплики, чтобы успеть вступить
     var LEAD = 0.3;       // запись начинается за 0,3 с до реплики и идёт 0,3 с после конца
+    var START_TIMEOUT_MS = 8000;   // столько ждём, пока видео начнёт играть, иначе запись отменяется с ошибкой
     var POLL_MS = 3000;
 
     function fmt(sec) {
@@ -44,7 +45,7 @@
 
         var player = VLPlayer({
             video: $('[data-video]'),
-            youtube: $('[data-video]') ? null : { element: 'studio-youtube', videoId: script.video },
+            youtube: $('[data-video]') ? null : { element: 'studio-youtube', videoId: script.video, source: script.source },
             clipStart: script.clipStart,
             clipEnd: script.clipEnd,
             background: script.background,
@@ -257,13 +258,19 @@
         });
 
         // ===== Запись реплики =====
-        /** Ждёт, пока видео дойдёт до времени t; пауза (конец сцены) тоже завершает ожидание — но только после старта. */
+        /**
+         * Ждёт, пока видео дойдёт до времени t; пауза (конец сцены) тоже завершает ожидание — но только после старта.
+         * Если видео так и не запустилось за START_TIMEOUT_MS (браузер отказал в play(), видео не загрузилось),
+         * ожидание завершается ошибкой — иначе запись зависала бы, а кнопка «Записать» оставалась недоступной.
+         */
         function waitTime(t) {
             var started = false;
-            return new Promise(function (resolve) {
+            var since = Date.now();
+            return new Promise(function (resolve, reject) {
                 (function check() {
                     if (!player.paused()) started = true;
                     if (player.time() >= t || (started && player.paused())) resolve();
+                    else if (!started && Date.now() - since > START_TIMEOUT_MS) reject(new Error('видео не запустилось — нажмите «Записать» ещё раз'));
                     else requestAnimationFrame(check);
                 })();
             });

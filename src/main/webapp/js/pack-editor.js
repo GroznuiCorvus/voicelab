@@ -45,7 +45,7 @@
 
     var player = VLPlayer({
         video: $('[data-video]'),
-        youtube: $('[data-video]') ? null : { element: 'youtube-player', videoId: root.getAttribute('data-video-src') },
+        youtube: $('[data-video]') ? null : { element: 'youtube-player', videoId: root.getAttribute('data-video-src'), source: root.getAttribute('data-source') },
         clipStart: clipStart,
         clipEnd: clipStart + clipLen,
         background: root.getAttribute('data-background') || null,
@@ -384,7 +384,7 @@
 
     function loadWave() {
         if (!player.element) {
-            waveStatus.textContent = 'У ролика YouTube звук недоступен для расшифровки — размечайте реплики вручную';
+            waveStatus.textContent = 'У ролика ' + ({ YOUTUBE: 'YouTube', VK: 'VK Видео', RUTUBE: 'Rutube' }[root.getAttribute('data-source')] || 'с сайта') + ' звук недоступен для расшифровки — размечайте реплики вручную';
             return;
         }
         VLWave.load(root.getAttribute('data-video-src'), clipStart, clipStart + clipLen)

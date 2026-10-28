@@ -4,8 +4,8 @@
 // Картинки — схемы и снимки из docs/note/img (пояснительная записка) и .shots (сценарии дня 25).
 const fs = require('fs');
 const path = require('path');
-const { execFileSync } = require('child_process');
-const globalRoot = execFileSync('npm', ['root', '-g'], { shell: true }).toString().trim();
+const { execSync } = require('child_process');
+const globalRoot = execSync('npm root -g').toString().trim();
 module.paths.push(globalRoot);
 const pptxgen = require('pptxgenjs');
 

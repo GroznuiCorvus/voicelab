@@ -27,7 +27,7 @@
         <div class="studio-stage">
             <c:choose>
                 <c:when test="${export.video}"><video class="studio-video" controls playsinline preload="metadata" src="${fileUrl}" data-export-video></video></c:when>
-                <c:when test="${pack.youtube}"><div class="studio-video" id="replay-youtube"></div></c:when>
+                <c:when test="${pack.embed}"><div class="studio-video" id="replay-youtube"></div></c:when>
                 <c:otherwise><video class="studio-video" data-video preload="auto" playsinline muted></video></c:otherwise>
             </c:choose>
         </div>

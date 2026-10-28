@@ -1,12 +1,12 @@
 // VoiceLab — помощник для скриншотов отчётов: Edge через библиотеку Playwright (из пакета @playwright/cli),
 // с искусственным микрофоном, вход под тестовыми пользователями и снимки фрагментов кода.
 import { createRequire } from 'node:module';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
 const require = createRequire(import.meta.url);
-const npmRoot = execFileSync('npm', ['root', '-g'], { shell: true }).toString().trim();
+const npmRoot = execSync('npm root -g').toString().trim();
 const { chromium } = require(path.join(npmRoot, '@playwright', 'cli', 'node_modules', 'playwright'));
 
 export const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');

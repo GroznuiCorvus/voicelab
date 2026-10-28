@@ -13,7 +13,8 @@ import javax.servlet.http.HttpServletResponse;
 /**
  * Защитные заголовки на каждый ответ (день 21).
  *   Content-Security-Policy — откуда странице можно брать скрипты, стили, картинки, видео и фреймы:
- *     только с самого сайта, шрифты Google и YouTube (плеер, превью). Встроенные скрипты запрещены — даже если
+ *     только с самого сайта, шрифты Google и YouTube (плеер, превью); фреймы плееров VK Видео и Rutube, превью Rutube
+ *     и постеры Кинопоиска (с 28.10.2026, скрипты этих сервисов не нужны). Встроенные скрипты запрещены — даже если
  *     в страницу попадёт чужой &lt;script&gt;, браузер его не выполнит (вторая линия защиты после c:out).
  *     Атрибуты style разрешены: цвета игроков задаются через style="--player:…" (значения из списка ProfileOptions).
  *     Проверочные страницы /test/* пишут проверки звука встроенным скриптом — для них разрешён 'unsafe-inline'.
@@ -47,11 +48,11 @@ public class SecurityHeadersFilter implements Filter {
                 + "script-src 'self' https://www.youtube.com" + (test ? " 'unsafe-inline'" : "") + "; "
                 + "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
                 + "font-src 'self' https://fonts.gstatic.com; "
-                + "img-src 'self' data: blob: https://i.ytimg.com; "
+                + "img-src 'self' data: blob: https://i.ytimg.com https://pic.rtbcdn.ru https://pic.rutubelist.ru https://kinopoiskapiunofficial.tech; "
                 + "media-src 'self' blob:; "
                 + "connect-src 'self' blob: ws://" + host + " wss://" + host + "; "
                 + "worker-src 'self'; "
-                + "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; "
+                + "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://vk.com https://vk.ru https://vkvideo.ru https://rutube.ru; "
                 + "frame-ancestors 'self'; form-action 'self'; base-uri 'self'; object-src 'none'";
     }
 }

@@ -11,7 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import { start, login, shot, code, lineOf, APP, ROOT } from './shots.mjs';
 import { writeXlsx, sheetHtml } from './xlsx.mjs';
 
@@ -20,7 +20,7 @@ const SKEW = 2500;
 const sql = q => execFileSync('C:\\dev\\mysql\\bin\\mysql.exe', ['-u', 'root', '-proot', '-N', '--default-character-set=utf8mb4', '-e', q],
     { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
 const require = createRequire(import.meta.url);
-const { firefox } = require(path.join(execFileSync('npm', ['root', '-g'], { shell: true }).toString().trim(), '@playwright', 'cli', 'node_modules', 'playwright'));
+const { firefox } = require(path.join(execSync('npm root -g').toString().trim(), '@playwright', 'cli', 'node_modules', 'playwright'));
 
 sql("DELETE FROM voicelab_db.users WHERE username = 'Igrok_3'");
 sql("INSERT INTO voicelab_db.users (username, email, password_hash, role_type, avatar, player_color) "

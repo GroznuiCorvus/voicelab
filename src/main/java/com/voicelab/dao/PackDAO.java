@@ -393,11 +393,6 @@ public class PackDAO extends BaseDAO {
         return true;
     }
 
-    /** Экранирует % и _ в поиске: «100%» ищет именно «100%», а не всё подряд. */
-    private static String escapeLike(String text) {
-        return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
-    }
-
     private int insert(Connection con, Pack pack) throws SQLException {
         String sql = "INSERT INTO packs (author_id, title, film, source_type, video_url, background_url, "
                 + "clip_start, clip_end, poster_url, credit, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";

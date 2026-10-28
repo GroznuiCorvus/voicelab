@@ -101,7 +101,7 @@ public class UserDAO extends BaseDAO {
         List<Object> params = new ArrayList<>();
         if (text != null && !text.isEmpty()) {
             sql.append(" AND (username LIKE ? OR email LIKE ?)");
-            String like = "%" + text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+            String like = "%" + escapeLike(text) + "%";
             params.add(like);
             params.add(like);
         }
@@ -116,7 +116,7 @@ public class UserDAO extends BaseDAO {
 
     /** Логины, начинающиеся с текста, — подсказка для «Пригласить» в лобби (заблокированных не показываем). */
     public List<User> findByPrefix(String prefix, int limit) throws SQLException {
-        String like = prefix.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+        String like = escapeLike(prefix) + "%";
         return findMany("SELECT " + COLUMNS + " FROM users WHERE username LIKE ? AND (blocked_until IS NULL OR blocked_until <= NOW()) "
                 + "ORDER BY username LIMIT " + Math.max(1, Math.min(limit, 20)), like);
     }

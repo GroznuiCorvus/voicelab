@@ -23,7 +23,7 @@
         var audio = null, buffers = {}, playing = null;
         var player = VLPlayer({
             video: $('[data-video]'),
-            youtube: $('[data-video]') ? null : { element: 'replay-youtube', videoId: script.video },
+            youtube: $('[data-video]') ? null : { element: 'replay-youtube', videoId: script.video, source: script.source },
             clipStart: script.clipStart,
             clipEnd: script.clipEnd,
             background: script.background,

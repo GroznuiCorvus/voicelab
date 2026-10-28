@@ -27,7 +27,7 @@
         <header><h2 id="dub-title">Общая озвучка «<c:out value="${pack.title}"/>»</h2><span class="meta" data-replay-status>Загрузка сцены…</span></header>
         <div class="studio-stage">
             <c:choose>
-                <c:when test="${pack.youtube}"><div class="studio-video" id="replay-youtube"></div></c:when>
+                <c:when test="${pack.embed}"><div class="studio-video" id="replay-youtube"></div></c:when>
                 <c:otherwise><video class="studio-video" data-video preload="auto" playsinline src="${ctx}${pack.videoUrl}" poster="${ctx}${pack.posterUrl}"></video></c:otherwise>
             </c:choose>
         </div>
@@ -86,14 +86,14 @@
         <header><h2 id="export-title">Сохранить файлом</h2><span class="meta">файлов: <span class="num" data-export-count>${exportCount}</span> из ${exportLimit}</span></header>
         <c:choose>
             <c:when test="${canExport}">
-                <p class="hint">${empty cast ? 'Ваша версия сцены' : 'Общая озвучка'}: ${pack.youtube ? 'голоса с эффектами' : 'звук клипа, приглушённый на репликах, и голоса с эффектами'}${not empty pack.backgroundUrl ? ' поверх фоновой дорожки' : ''}.
+                <p class="hint">${empty cast ? 'Ваша версия сцены' : 'Общая озвучка'}: ${pack.embed ? 'голоса с эффектами' : 'звук клипа, приглушённый на репликах, и голоса с эффектами'}${not empty pack.backgroundUrl ? ' поверх фоновой дорожки' : ''}.
                     Сведение и кодирование идут в браузере, на сервер уходит готовый файл.</p>
                 <div class="export-formats" role="group" aria-label="Формат файла">
                     <button type="button" class="btn" data-format="WAV"><svg class="icon" aria-hidden="true"><use href="${icons}#i-download"/></svg>WAV<small>без потерь</small></button>
                     <button type="button" class="btn" data-format="MP3"><svg class="icon" aria-hidden="true"><use href="${icons}#i-download"/></svg>MP3<small>192 кбит/с</small></button>
-                    <button type="button" class="btn" data-format="WEBM" ${pack.youtube ? 'disabled data-never aria-describedby="export-yt"' : ''}><svg class="icon" aria-hidden="true"><use href="${icons}#i-video"/></svg>Видео WebM<small>кадры и звук</small></button>
+                    <button type="button" class="btn" data-format="WEBM" ${pack.embed ? 'disabled data-never aria-describedby="export-yt"' : ''}><svg class="icon" aria-hidden="true"><use href="${icons}#i-video"/></svg>Видео WebM<small>кадры и звук</small></button>
                 </div>
-                <c:if test="${pack.youtube}"><p class="hint" id="export-yt">Видео из ролика YouTube записать нельзя (ограничение YouTube): сохраните звук — на странице просмотра он зазвучит поверх ролика.</p></c:if>
+                <c:if test="${pack.embed}"><p class="hint" id="export-yt">Видео из ролика <c:out value="${pack.sourceTitle}"/> записать нельзя: кадры чужого плеера браузеру недоступны: сохраните звук — на странице просмотра он зазвучит поверх ролика.</p></c:if>
                 <div class="export-progress" data-export-progress hidden>
                     <div class="upload-progress"><span></span></div>
                     <p class="hint" data-export-status role="status"></p>

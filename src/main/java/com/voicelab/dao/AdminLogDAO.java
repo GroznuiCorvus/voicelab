@@ -75,7 +75,7 @@ public class AdminLogDAO extends BaseDAO {
         }
         if (text != null && !text.isEmpty()) {
             sql.append(" AND (l.target_name LIKE ? OR u.username LIKE ?)");
-            String like = "%" + text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+            String like = "%" + escapeLike(text) + "%";
             params.add(like);
             params.add(like);
         }

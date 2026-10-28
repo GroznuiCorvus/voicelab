@@ -119,7 +119,7 @@ public class RoomDAO extends BaseDAO {
 
         if (text != null && !text.trim().isEmpty()) {
             sql.append(" AND (r.title LIKE ? OR r.description LIKE ?)");
-            String like = "%" + text.trim() + "%";
+            String like = "%" + escapeLike(text.trim()) + "%";
             params.add(like);
             params.add(like);
         }

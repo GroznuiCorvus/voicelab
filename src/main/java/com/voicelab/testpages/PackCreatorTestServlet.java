@@ -132,8 +132,8 @@ public class PackCreatorTestServlet extends HttpServlet {
             // ---------- Черновик пака ----------
             out.println("</ol><h3>Черновик пака (/packs/new)</h3><ol>");
             r = TestHttp.get(base + "/packs/new", vm);
-            step(out, "Мастер открывается: 4 шага, загрузка файла и ссылка YouTube",
-                    r.status == 200 && r.body.contains("data-stepper") && r.body.contains("data-upload=\"video\"") && r.body.contains("youtubeUrl"));
+            step(out, "Мастер открывается: 4 шага, загрузка файла и ссылка на ролик",
+                    r.status == 200 && r.body.contains("data-stepper") && r.body.contains("data-upload=\"video\"") && r.body.contains("name=\"link\""));
             step(out, "Гостю мастер недоступен → код " + TestHttp.get(base + "/packs/new", guest).status,
                     TestHttp.get(base + "/packs/new", guest).status == 403);
 

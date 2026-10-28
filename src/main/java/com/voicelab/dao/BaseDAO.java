@@ -93,6 +93,15 @@ public abstract class BaseDAO {
         }
     }
 
+    /**
+     * Экранирует % и _ для LIKE: «100%» ищет именно «100%», а не всё подряд.
+     * @param text текст поиска
+     * @return текст, в котором символы шаблона LIKE стали обычными
+     */
+    protected static String escapeLike(String text) {
+        return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+    }
+
     private static PreparedStatement prepare(Connection con, String sql, Object... params) throws SQLException {
         PreparedStatement ps = con.prepareStatement(sql);
         try {

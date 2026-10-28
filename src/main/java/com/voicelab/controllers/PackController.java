@@ -8,7 +8,9 @@ import com.voicelab.util.JsonUtil;
 import com.voicelab.util.ProfileOptions;
 import com.voicelab.util.UploadStorage;
 import com.voicelab.util.Validator;
-import com.voicelab.util.YouTubeUtil;
+import com.voicelab.service.KinopoiskService;
+import com.voicelab.service.VideoInfoService;
+import com.voicelab.util.VideoLinkUtil;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -31,7 +33,7 @@ import javax.servlet.http.HttpServletResponse;
 
 /**
  * Создатель паков: видео и фрагмент (день 11), разметка реплик и публикация (день 12).
- *   GET  /packs/new          — мастер: источник (файл или ссылка YouTube), обрезка, превью, фоновая дорожка, описание
+ *   GET  /packs/new          — мастер: источник (файл или ссылка YouTube, VK Видео, Rutube), обрезка, превью, фоновая дорожка, описание
  *   POST /packs/new          — создать черновик пака (статус DRAFT) и перейти на его страницу
  *   POST /packs/delete       — удалить черновик вместе с загруженными файлами (id)
  *   GET  /packs/edit?id=N    — редактор разметки: звуковая волна, реплики на таймлайне, персонажи, предпросмотр
@@ -81,6 +83,7 @@ public class PackController extends HttpServlet {
         req.setAttribute("source", "LOCAL");
         req.setAttribute("clipStart", "0");
         req.setAttribute("clipEnd", "60");
+        req.setAttribute("kinopoisk", KinopoiskService.isConfigured());
         req.getRequestDispatcher(FORM_JSP).forward(req, resp);
     }
 
@@ -114,8 +117,9 @@ public class PackController extends HttpServlet {
         String title = Validator.clean(req.getParameter("title"));
         String film = Validator.clean(req.getParameter("film"));
         String credit = Validator.clean(req.getParameter("credit"));
-        String source = "YOUTUBE".equals(req.getParameter("source")) ? "YOUTUBE" : "LOCAL";
-        String youtubeUrl = Validator.clean(req.getParameter("youtubeUrl"));
+        // «LINK» — ссылка YouTube, VK Видео или Rutube; «YOUTUBE» — прежнее имя того же варианта (дни 11–25)
+        String source = "LINK".equals(req.getParameter("source")) || "YOUTUBE".equals(req.getParameter("source")) ? "LINK" : "LOCAL";
+        String link = Validator.clean(req.getParameter("link") != null ? req.getParameter("link") : req.getParameter("youtubeUrl"));
         String videoUrl = Validator.clean(req.getParameter("videoUrl"));
         String posterUrl = Validator.clean(req.getParameter("posterUrl"));
         String backgroundUrl = Validator.clean(req.getParameter("backgroundUrl"));
@@ -132,14 +136,17 @@ public class PackController extends HttpServlet {
             errors.put("credit", "Правообладатель — не больше " + CREDIT_MAX + " символов");
         }
 
-        // ===== Видео: ролик YouTube или свой загруженный файл =====
-        String youtubeId = null;
-        if ("YOUTUBE".equals(source)) {
-            youtubeId = YouTubeUtil.extractVideoId(youtubeUrl).orElse(null);
-            if (youtubeId == null) {
-                errors.put("youtubeUrl", "Это не ссылка на видео YouTube");
+        // ===== Видео: ролик YouTube, VK Видео, Rutube или свой загруженный файл =====
+        VideoLinkUtil.Link parsed = null;
+        VideoInfoService.Info info = null;     // название, превью и длительность ролика (Rutube отдаёт их без ключа)
+        if ("LINK".equals(source)) {
+            parsed = VideoLinkUtil.parse(link).orElse(null);
+            if (parsed == null) {
+                errors.put("link", "Это не ссылка на ролик YouTube, VK Видео или Rutube");
+            } else {
+                info = VideoInfoService.info(parsed);
             }
-            posterUrl = "";    // у ролика YouTube превью берётся с YouTube
+            posterUrl = "";    // превью берётся с сервиса ролика (VideoInfoService)
         } else {
             if (!own(uploads, videoUrl, "video")) {
                 errors.put("videoUrl", "Загрузите видео MP4 или WebM");
@@ -159,6 +166,8 @@ public class PackController extends HttpServlet {
             errors.put("clip", "Фрагмент — не длиннее 2 минут");
         } else if (end - start < MIN_CLIP_SEC) {
             errors.put("clip", "Фрагмент — не короче " + MIN_CLIP_SEC + " секунд");
+        } else if (info != null && info.duration != null && end > info.duration + 0.5) {
+            errors.put("clip", String.format(java.util.Locale.ROOT, "Ролик длится %d:%02d — конец сцены не может быть позже", info.duration / 60, info.duration % 60));
         }
 
         if (!errors.isEmpty()) {
@@ -167,18 +176,24 @@ public class PackController extends HttpServlet {
             req.setAttribute("film", film);
             req.setAttribute("credit", credit);
             req.setAttribute("source", source);
-            req.setAttribute("youtubeUrl", youtubeUrl);
+            req.setAttribute("link", link);
             req.setAttribute("videoUrl", errors.containsKey("videoUrl") ? "" : videoUrl);
             req.setAttribute("posterUrl", errors.containsKey("posterUrl") ? "" : posterUrl);
             req.setAttribute("backgroundUrl", errors.containsKey("backgroundUrl") ? "" : backgroundUrl);
             req.setAttribute("clipStart", req.getParameter("clipStart"));
             req.setAttribute("clipEnd", req.getParameter("clipEnd"));
+            req.setAttribute("kinopoisk", KinopoiskService.isConfigured());
             req.getRequestDispatcher(FORM_JSP).forward(req, resp);
             return;
         }
 
-        Pack pack = new Pack(user.getId(), title, film, youtubeId, start, end);
-        if ("LOCAL".equals(source)) {
+        Pack pack = new Pack(user.getId(), title, film, parsed == null ? null : parsed.id, start, end);
+        if (parsed != null) {
+            pack.setSourceType(parsed.type);
+            if (parsed.type == Pack.SourceType.RUTUBE) {
+                pack.setPosterUrl(info.thumbnail);   // у VK превью нет — будет заглушка
+            }
+        } else {
             pack.setSourceType(Pack.SourceType.LOCAL);
             pack.setVideoUrl(videoUrl);
             pack.setPosterUrl(posterUrl);

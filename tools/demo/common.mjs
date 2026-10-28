@@ -1,19 +1,20 @@
 // VoiceLab — общее для сценариев защиты (день 25): браузер с поддельным микрофоном, вход, код подтверждения из журнала,
 // игроки на ПК и телефоне, создание пака из своего видео, раунд в параллельном режиме и по ролям.
 // Адрес — https://localhost:8443/VoiceLab (чистый Tomcat из deploy_clean.mjs); самоподписанный сертификат принимается.
+// Другой сервер: VL_BASE=http://localhost:8080/VoiceLab VL_TOMCAT=C:\dev\tomcat9 node tools/demo/rehearsal.mjs 1
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 
 const require = createRequire(import.meta.url);
-const npmRoot = execFileSync('npm', ['root', '-g'], { shell: true }).toString().trim();
+const npmRoot = execSync('npm root -g').toString().trim();
 const { chromium, devices } = require(path.join(npmRoot, '@playwright', 'cli', 'node_modules', 'playwright'));
 
 export const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');
 export const BASE = process.env.VL_BASE || 'https://localhost:8443/VoiceLab';
 export const ORIGIN = new URL(BASE).origin;
-export const TOMCAT = 'C:\\dev\\voicelab-demo\\apache-tomcat-9.0.123';
+export const TOMCAT = process.env.VL_TOMCAT || 'C:\\dev\\voicelab-demo\\apache-tomcat-9.0.123';   // VL_TOMCAT — другой Tomcat (журнал с кодами подтверждения)
 export const SHOTS = path.join(ROOT, '.shots');
 export const SINTEL = 'C:/dev/samples/sintel_trailer-480p.mp4';
 export const ELEPHANTS = 'C:/dev/samples/ed_1024_512kb.mp4';
@@ -37,6 +38,9 @@ export async function player(who, { phone = false } = {}) {
     p.on('pageerror', e => errors.push(who + ': ' + e.message));
     p.on('dialog', d => d.accept());
     p.who = who;
+    p.trail = [];       // загрузки страниц и нажатия — для разбора сбоя
+    const t0 = Date.now();
+    p.on('framenavigated', f => { if (f === p.mainFrame()) p.trail.push(((Date.now() - t0) / 1000).toFixed(1) + ' с ' + new URL(f.url()).pathname); });
     return p;
 }
 
@@ -124,6 +128,7 @@ export async function recordAll(p, effect) {
         const left = await p.evaluate(() => [...document.querySelectorAll('[data-my-lines] .tag')].filter(t => t.textContent === 'не записано').length);
         if (!left || await phase(p) !== 'RECORDING') break;
         await p.click('[data-record]');
+        p.trail.push('нажата «Записать», реплик осталось ' + left);
         await p.waitForFunction(() => !document.querySelector('[data-review]').hidden || document.querySelector('[data-record-status]').classList.contains('is-error')
             || document.querySelector('[data-studio]').getAttribute('data-phase') !== 'RECORDING', null, { timeout: 60000 });
         if (await phase(p) !== 'RECORDING') break;

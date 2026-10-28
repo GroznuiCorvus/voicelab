@@ -3,7 +3,9 @@
  *  - загрузка видео, превью-кадра и фоновой дорожки в /upload с полосой прогресса (размер и тип проверяются и здесь, и на сервере);
  *  - обрезка: ползунки и поля «начало / конец», кнопки «с этого кадра», видео крутится только внутри фрагмента;
  *  - превью-кадр: текущий кадр видео рисуется на canvas и загружается как JPEG;
- *  - шаги мастера отмечаются выполненными по мере заполнения.
+ *  - шаги мастера отмечаются выполненными по мере заполнения;
+ *  - ссылка YouTube, VK Видео или Rutube проверяется сервером (/api/video-info), отметка времени из неё — начало сцены;
+ *    поиск фильма на Кинопоиске подставляет название и ссылку на трейлер (с 28.10.2026).
  */
 (function () {
     'use strict';
@@ -22,7 +24,7 @@
     var $ = function (sel) { return form.querySelector(sel); };
     var video = $('[data-video]');
     var preview = $('[data-clip-preview]');
-    var thumb = $('[data-youtube-thumb]');
+    var thumb = $('[data-link-thumb]');
     var timeline = $('[data-timeline]');
     var range = $('[data-timeline-range]');
     var head = $('[data-timeline-head]');
@@ -57,25 +59,131 @@
         [startSlider, endSlider, form.querySelector('[data-mark="start"]'), form.querySelector('[data-mark="end"]')]
             .forEach(function (el) { el.hidden = !local || !duration; });
         timeline.hidden = !local || !duration;
-        if (!local) youtubePreview();
+        if (!local) showThumb();
         update();
     }
 
-    function youtubeId(url) {
-        var m = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/.exec(url || '');
-        return m ? m[1] : null;
+    // ===== Ссылка на ролик: сервер узнаёт сервис, ID, отметку времени, превью и длительность (/api/video-info) =====
+    var linkInput = $('[data-link]');
+    var linkStatus = $('[data-link-status]');
+    var linkInfo = null, linkTimer = null, linkAsked = '', clipTouched = false;
+
+    function showThumb() {
+        var src = linkInfo && linkInfo.thumbnail;
+        if (src) thumb.src = src; else thumb.removeAttribute('src');
+        preview.hidden = !src;
+        thumb.hidden = !src;
     }
 
-    function youtubePreview() {
-        var id = youtubeId($('[data-youtube]').value);
-        if (id) thumb.src = 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg';
-        else thumb.removeAttribute('src');
-        preview.hidden = !id;
-        thumb.hidden = !id;
+    function checkLink() {
+        var value = linkInput.value.trim();
+        if (value === linkAsked) return;
+        linkAsked = value;
+        linkInfo = null;
+        showThumb();
+        update();
+        if (!value) { linkStatus.textContent = ''; return; }
+        linkStatus.classList.remove('is-error');
+        linkStatus.textContent = 'Проверяем ссылку…';
+        VLApi.get(ctx + '/api/video-info?url=' + encodeURIComponent(value)).then(function (info) {
+            if (linkAsked !== value) return;           // пока ждали, ссылку уже поменяли
+            linkInfo = info;
+            linkStatus.textContent = 'Ролик ' + info.sourceTitle + (info.title ? ': «' + info.title + '»' : '')
+                + (info.duration ? ', ' + fmt(info.duration).replace(/\.0$/, '') : '')
+                + (info.start != null ? ' · сцена с ' + fmt(info.start).replace(/\.0$/, '') : '');
+            if (!$('#film').value.trim() && info.title) $('#film').value = info.title.slice(0, 100);
+            // отметка времени из ссылки — начало сцены; конец — через 30 с, пока игрок сам не двигал фрагмент
+            if (info.start != null && !clipTouched) {
+                var end = info.start + 30;
+                if (info.duration) end = Math.min(end, info.duration);
+                startInput.value = info.start.toFixed(1);
+                endInput.value = Math.max(info.start + MIN_CLIP, end).toFixed(1);
+            }
+            // длительность известна (Rutube) — сцена не выходит за конец ролика
+            if (info.duration) {
+                startInput.max = endInput.max = info.duration;
+                if (num(endInput) > info.duration) {
+                    endInput.value = info.duration.toFixed(1);
+                    if (num(startInput) > info.duration - MIN_CLIP) startInput.value = Math.max(0, info.duration - 30).toFixed(1);
+                }
+            }
+            showThumb();
+            update();
+        }).catch(function (err) {
+            if (linkAsked !== value) return;
+            linkStatus.textContent = err.message;
+            linkStatus.classList.add('is-error');
+            update();
+        });
     }
 
     form.querySelectorAll('[data-source]').forEach(function (r) { r.addEventListener('change', showSource); });
-    $('[data-youtube]').addEventListener('input', function () { youtubePreview(); update(); });
+    linkInput.addEventListener('input', function () {
+        clearTimeout(linkTimer);
+        linkTimer = setTimeout(checkLink, 400);
+    });
+
+    // ===== Поиск фильма на Кинопоиске: фильм → его трейлеры и отрывки → ссылка в поле выше =====
+    var filmBox = $('[data-film-search]');
+    if (filmBox) {
+        var filmQuery = $('[data-film-query]'), filmStatus = $('[data-film-status]');
+        var filmList = $('[data-film-results]'), videoList = $('[data-film-videos]');
+        var SOURCE = { YOUTUBE: 'YouTube', VK: 'VK Видео', RUTUBE: 'Rutube' };
+
+        var findFilms = function () {
+            var q = filmQuery.value.trim();
+            if (q.length < 2) { filmStatus.textContent = 'Введите хотя бы 2 буквы названия'; return; }
+            filmStatus.classList.remove('is-error');
+            filmStatus.textContent = 'Ищем на Кинопоиске…';
+            videoList.hidden = true;
+            VLApi.get(ctx + '/api/films?q=' + encodeURIComponent(q)).then(function (r) {
+                filmList.replaceChildren();
+                r.films.forEach(function (f) {
+                    var li = document.createElement('li');
+                    li.innerHTML = '<button type="button" class="film-pick"><img alt="" width="40" height="60" loading="lazy"><span><b></b><small></small></span></button>';
+                    var img = li.querySelector('img');
+                    if (f.poster) img.src = f.poster; else img.remove();
+                    li.querySelector('b').textContent = f.name;
+                    li.querySelector('small').textContent = f.year || '';
+                    li.querySelector('button').addEventListener('click', function () { pickFilm(f, li); });
+                    filmList.append(li);
+                });
+                filmList.hidden = !r.films.length;
+                filmStatus.textContent = r.films.length ? 'Найдено фильмов: ' + r.films.length + ' — выберите нужный' : 'Ничего не нашлось — попробуйте другое название';
+            }).catch(function (err) { filmStatus.textContent = err.message; filmStatus.classList.add('is-error'); });
+        };
+
+        var pickFilm = function (f, li) {
+            filmList.querySelectorAll('li').forEach(function (x) { x.classList.toggle('is-selected', x === li); });
+            $('#film').value = (f.name + (f.year ? ' (' + f.year + ')' : '')).slice(0, 100);
+            update();
+            filmStatus.textContent = 'Ищем трейлеры и отрывки «' + f.name + '»…';
+            VLApi.get(ctx + '/api/films/' + f.id + '/videos').then(function (r) {
+                videoList.replaceChildren();
+                r.videos.forEach(function (v) {
+                    var item = document.createElement('li');
+                    item.innerHTML = '<button type="button" class="btn btn-sm"><span></span> <span class="pill"></span></button>';
+                    item.querySelector('span').textContent = v.name;
+                    item.querySelector('.pill').textContent = SOURCE[v.source] || v.source;
+                    item.querySelector('button').addEventListener('click', function () {
+                        linkInput.value = v.url;
+                        checkLink();
+                        linkInput.focus();
+                    });
+                    videoList.append(item);
+                });
+                videoList.hidden = !r.videos.length;
+                filmStatus.textContent = r.videos.length
+                    ? 'Роликов, которые можно встроить: ' + r.videos.length + ' — выберите, затем задайте начало и конец сцены'
+                    : 'У этого фильма на Кинопоиске нет трейлеров YouTube, VK Видео или Rutube — вставьте ссылку сами';
+            }).catch(function (err) { filmStatus.textContent = err.message; filmStatus.classList.add('is-error'); });
+        };
+
+        $('[data-film-find]').addEventListener('click', findFilms);
+        filmQuery.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') { e.preventDefault(); findFilms(); }   // Enter не отправляет форму пака
+        });
+    }
 
     // ======================== Загрузка файлов ========================
 
@@ -155,6 +263,7 @@
 
     /** Ставит начало и конец, соблюдая пределы: от 5 с до 2 мин и не дальше конца видео. moved — что двигал игрок. */
     function setClip(start, end, moved) {
+        if (moved) clipTouched = true;
         var max = duration || Infinity;
         start = Math.max(0, Math.min(start, max));
         end = Math.max(0, Math.min(end, max));
@@ -230,7 +339,7 @@
             range.style.width = (len / duration * 100) + '%';
         }
         var done = {
-            source: local ? !!hidden.video.value : !!youtubeId($('[data-youtube]').value),
+            source: local ? !!hidden.video.value : !!linkInfo,
             clip: clipOk,
             extras: local ? !!hidden.poster.value : true,
             details: !!$('#title').value.trim() && !!$('#film').value.trim()
@@ -258,5 +367,6 @@
         status('video', 'Видео загружено');
     }
     if (hidden.poster.value) status('poster', 'Кадр выбран');
+    if (linkInput.value.trim()) { clipTouched = true; checkLink(); }   // после ошибки сервера фрагмент уже задан
     showSource();
 })();
