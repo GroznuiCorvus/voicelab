@@ -1,1 +1,2 @@
 - [VoiceLab project state](voicelab-restored-from-reports.md) — Dub Together plan, days 8–25 done (ПР 15–32, plan complete), no role choice, profile «О себе», no round/turn timers
+- [Mail password not in git](mail-password-not-in-git.md) — passwords only in Tomcat conf; sync-claude.ps1 redacts them (+ .claude-redact.txt); verify before commit

@@ -15,6 +15,22 @@ if (-not $sources) {
     exit 1
 }
 
+# Секреты, которые не должны попасть в git вместе с журналом чата: пароль почты из conf Tomcat
+# и строки из .claude-redact.txt (по одной в строке; файл в .gitignore). В копии они заменяются на «[скрыто]».
+$secrets = @()
+foreach ($conf in @('C:\dev\tomcat9\conf\voicelab-mail.properties', 'C:\dev\voicelab-demo\apache-tomcat-9.0.123\conf\voicelab-mail.properties')) {
+    if (Test-Path $conf) {
+        $line = Get-Content $conf -Encoding UTF8 | Where-Object { $_ -match '^\s*mail\.password\s*=\s*(\S+)' } | Select-Object -First 1
+        if ($line -and $line -match '=\s*(\S+)') { $secrets += $Matches[1] }
+    }
+}
+$redactFile = Join-Path $project '.claude-redact.txt'
+if (Test-Path $redactFile) {
+    $secrets += Get-Content $redactFile -Encoding UTF8 | ForEach-Object { $_.Trim() } | Where-Object { $_.Length -ge 6 -and -not $_.StartsWith('#') }
+}
+# сначала длинные: иначе начало пароля из списка заменится раньше полного пароля и оставит его хвост
+$secrets = $secrets | Sort-Object -Unique | Sort-Object Length -Descending
+
 $dest = Join-Path $project '.claude-sync'
 New-Item -ItemType Directory -Force (Join-Path $dest 'sessions') | Out-Null
 New-Item -ItemType Directory -Force (Join-Path $dest 'memory') | Out-Null
@@ -26,10 +42,19 @@ foreach ($src in $sources) {
         $name = $_.Name
         Get-ChildItem $sessions -File | Where-Object { $_.Name -eq $name -or $_.Name -like "$name.gz*" } | Remove-Item
 
+        $text = [System.IO.File]::ReadAllText($_.FullName, [System.Text.Encoding]::UTF8)
+        $hidden = 0
+        foreach ($s in $secrets) {
+            $before = $text.Length
+            $text = $text.Replace($s, '[скрыто]')
+            if ($text.Length -ne $before) { $hidden++ }
+        }
+        $raw = (New-Object System.Text.UTF8Encoding($false)).GetBytes($text)
+        $text = $null
         $buffer = New-Object System.IO.MemoryStream
-        $in = [System.IO.File]::OpenRead($_.FullName)
         $zip = New-Object System.IO.Compression.GZipStream($buffer, [System.IO.Compression.CompressionLevel]::Optimal, $true)
-        try { $in.CopyTo($zip) } finally { $zip.Dispose(); $in.Dispose() }
+        try { $zip.Write($raw, 0, $raw.Length) } finally { $zip.Dispose() }
+        $raw = $null
         $bytes = $buffer.ToArray()
         $buffer.Dispose()
 
@@ -42,7 +67,7 @@ foreach ($src in $sources) {
             try { $out.Write($bytes, $i * $partSize, $count) } finally { $out.Dispose() }
             (Get-Item $part).LastWriteTime = $_.LastWriteTime   # по времени restore-claude.ps1 решает, какой журнал новее
         }
-        Write-Host "чат:    $name  $([math]::Round($_.Length / 1MB, 1)) МБ → $([math]::Round($bytes.Length / 1MB, 1)) МБ, частей: $parts"
+        Write-Host "чат:    $name  $([math]::Round($_.Length / 1MB, 1)) МБ → $([math]::Round($bytes.Length / 1MB, 1)) МБ, частей: $parts, скрыто секретов: $hidden из $($secrets.Count)"
     }
     $memory = Join-Path $src.FullName 'memory'
     if (Test-Path $memory) {

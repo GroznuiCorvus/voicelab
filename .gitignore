@@ -17,3 +17,4 @@ desktop.ini
 
 # Настоящие настройки почты с паролем — только в conf Tomcat, не в проекте
 voicelab-mail.properties
+.claude-redact.txt
