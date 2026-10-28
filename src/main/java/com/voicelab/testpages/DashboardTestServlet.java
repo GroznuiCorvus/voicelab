@@ -58,15 +58,17 @@ public class DashboardTestServlet extends HttpServlet {
             String newest = packDAO.search(PackDAO.Tab.ALL, null, null, PackDAO.Sort.NEW, 0).get(0).getTitle();
             step(out, "Сначала новые: первый пак — «" + firstTitle(r) + "»", firstTitle(r).equals(newest));
 
+            // ожидания — из самой базы: на демо-наборе к защите (паки 9–11) «sintel» находит больше одного пака
+            List<Pack> sintel = packDAO.search(PackDAO.Tab.ALL, "sintel", null, null, 0);
             r = api(base, vm, "q=" + enc("sintel"));
-            step(out, "Поиск по фильму «sintel» без учёта регистра → «" + firstTitle(r) + "»",
-                    total(r) == 1 && firstTitle(r).equals("Поиски дракона"));
+            step(out, "Поиск по фильму «sintel» без учёта регистра → " + total(r) + " (в базе " + sintel.size() + "), среди них «Поиски дракона»",
+                    total(r) == sintel.size() && r.body.contains("\"title\":\"Поиски дракона\""));
 
             r = api(base, vm, "q=" + enc("Грибы"));
             step(out, "Поиск по-русски «Грибы» → «" + firstTitle(r) + "»", total(r) == 1 && firstTitle(r).equals("Грибы в лесу"));
 
             r = api(base, vm, "q=" + enc("sintel"));
-            step(out, "Счётчики вкладок учитывают поиск: «Все паки» = " + count(r, "all"), count(r, "all") == 1);
+            step(out, "Счётчики вкладок учитывают поиск: «Все паки» = " + count(r, "all"), count(r, "all") == sintel.size());
 
             long two = all.stream().filter(p -> p.getCharacterCount() == 2).count();
             long many = all.stream().filter(p -> p.getCharacterCount() >= 3).count();
@@ -110,7 +112,7 @@ public class DashboardTestServlet extends HttpServlet {
                     r.status == 200 && cards(r) == catalog && r.body.contains("data-join") && r.body.contains("Создать лобби"));
 
             r = TestHttp.get(base + "/home?q=" + enc("sintel"), vm);
-            step(out, "Фильтр работает и без JavaScript: /home?q=sintel → " + cards(r) + " карточка", cards(r) == 1);
+            step(out, "Фильтр работает и без JavaScript: /home?q=sintel → карточек " + cards(r), cards(r) == sintel.size());
 
             r = TestHttp.get(base + "/packs/6", vm);
             step(out, "Страница пака 6: название, 6 реплик, плеер YouTube без cookie",
@@ -161,8 +163,11 @@ public class DashboardTestServlet extends HttpServlet {
         return m.find() ? m.group(1) : "";
     }
 
+    private static final java.util.regex.Pattern CATALOG_CARD = java.util.regex.Pattern.compile("class=\"pack-card\" href=\"[^\"]*/packs/\\d+\"");
+
     private static int cards(Reply r) {
-        return count(r.body, "class=\"pack-card\" href=");
+        // только карточки каталога (/packs/N): в «Лучших озвучках недели» те же карточки ведут на /replay/N
+        return (int) CATALOG_CARD.matcher(r.body).results().count();
     }
 
     private static int count(String text, String part) {

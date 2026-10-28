@@ -44,6 +44,13 @@
             : youtubePlayer(cfg, start, hooks);
         setInterval(function () {
             if (wantPlay && Date.now() - wantPlay > 6000 && notice.hidden) {
+                // плеер не ответил вовсе: сервис показал во фрейме проверку «вы не робот» (VK — challenge.html) или фрейм не загрузился
+                if (source !== 'YOUTUBE' && !p.ready()) {
+                    warn('Плеер ' + title + ' не загрузился. Сервис может проверять, что вы не робот (так бывает с адресов '
+                        + 'дата-центров и при частых запросах) — откройте сайт ' + title + ' в этом браузере и обновите страницу, '
+                        + 'или загрузите для пака видеофайл.');
+                    return;
+                }
                 warn(source === 'YOUTUBE'
                     // чаще всего YouTube просит войти в аккаунт («подтвердите, что вы не бот») — так бывает с адресов дата-центров
                     ? 'YouTube не запускает ролик. Возможно, он просит войти в аккаунт — войдите на youtube.com в этом браузере '
@@ -81,6 +88,7 @@
 
     function youtubePlayer(cfg, start, hooks) {
         var yt = null, isReady = false;
+        var pending = { seek: null, play: null };    // команды до onReady: раньше они молча пропадали
         var YT_ERRORS = {
             2: 'Неверная ссылка на ролик YouTube.',
             5: 'Этот ролик YouTube нельзя воспроизвести во встроенном плеере.',
@@ -95,7 +103,11 @@
                 videoId: cfg.videoId,
                 playerVars: { start: Math.floor(start), rel: 0, playsinline: 1, controls: 0, disablekb: 1 },
                 events: {
-                    onReady: function () { isReady = true; },
+                    onReady: function () {
+                        isReady = true;
+                        if (pending.seek != null) yt.seekTo(pending.seek, true);
+                        if (pending.play === true) yt.playVideo();
+                    },
                     onError: function (e) { hooks.error(YT_ERRORS[e.data] || 'YouTube не воспроизводит ролик (код ' + e.data + ').'); },
                     onStateChange: function (e) { if (e.data === 1) hooks.playing(); }
                 }
@@ -113,9 +125,9 @@
         }
         return {
             currentTime: function () { return isReady ? yt.getCurrentTime() : start; },
-            seekTo: function (sec) { if (isReady) yt.seekTo(sec, true); },
-            play: function () { if (isReady) yt.playVideo(); },
-            pause: function () { if (isReady) yt.pauseVideo(); },
+            seekTo: function (sec) { if (isReady) yt.seekTo(sec, true); else pending.seek = sec; },
+            play: function () { if (isReady) yt.playVideo(); else pending.play = true; },
+            pause: function () { if (isReady) yt.pauseVideo(); else pending.play = false; },
             paused: function () { return !isReady || yt.getPlayerState() !== 1; },
             setVolume: function (x) { if (isReady) yt.setVolume(Math.round(x * 100)); },
             ready: function () { return isReady; }
@@ -126,42 +138,54 @@
      * VK Видео: iframe video_ext.php с js_api=1. Протокол тот же, что у vk.ru/js/api/videoplayer.js
      * (dev.vk.com/ru/widgets/video): команды {method: 'play' | 'pause' | 'seek' | 'set_volume' | 'init'},
      * в ответ — {event, state, time, …}. Свой код вместо чужого скрипта: не нужно пускать его в CSP.
+     * Сразу после inited плеер ещё может пропустить play (видео не загрузилось) — как и у Rutube, адаптер помнит,
+     * должно ли видео играть, и повторяет команду, пока плеер не подтвердит состояние (не больше 8 раз).
      */
     function vkPlayer(host, id, start, hooks) {
         var m = /^(-?\d+)_(\d+)(?:_([0-9a-f]+))?$/.exec(id) || [];
         var t = Math.floor(start);
         var f = frameIn(host, 'https://vk.com/video_ext.php?oid=' + m[1] + '&id=' + m[2] + (m[3] ? '&hash=' + m[3] : '')
             + '&js_api=1&t=' + Math.floor(t / 60) + 'm' + (t % 60) + 's', 'Сцена из VK Видео');
-        var c = clock(start), inited = false, origin = '*', queue = [];
-        function send(msg) {
-            if (!inited && msg.method !== 'init') { queue.push(msg); return; }
+        var c = clock(start), inited = false, origin = '*';
+        var want = null, tries = 0, seekTo = null;   // желаемое состояние: true — играть, false — пауза, null — неважно
+        function post(msg) {
             if (f.contentWindow) f.contentWindow.postMessage(msg, origin);
+        }
+        function push() {
+            if (!inited) return;
+            if (seekTo != null) { post({ method: 'seek', time: seekTo }); seekTo = null; }
+            if (want === null) return;
+            if (want === c.playing() || tries >= 8) { want = null; return; }
+            tries++;
+            post({ method: want ? 'play' : 'pause' });
         }
         window.addEventListener('message', function (e) {
             if (e.source !== f.contentWindow || !e.data || typeof e.data !== 'object') return;
             if (origin === '*' && /^https:\/\/([a-z0-9.-]+\.)?vk(video)?\.(com|ru)$/.test(e.origin)) origin = e.origin;
             var d = e.data;
             if (typeof d.time === 'number') c.set(d.time);
-            if (d.event === 'inited') {
-                inited = true;
-                while (queue.length) send(queue.shift());
+            if (d.event === 'inited') { inited = true; push(); }
+            if (d.event === 'started' || d.event === 'resumed' || (d.event === 'timeupdate' && d.state === 'playing')) {
+                if (!c.playing()) hooks.playing();
+                c.playing(true);
             }
-            if (d.event === 'started' || d.event === 'resumed') { c.playing(true); hooks.playing(); }
             if (d.event === 'paused' || d.event === 'ended') c.playing(false);
-            if (d.event === 'error') { c.playing(false); hooks.error('VK Видео не воспроизводит ролик: он закрыт, удалён или недоступен для встраивания.'); }
+            if (want !== null && c.playing() === want) want = null;
+            if (d.event === 'error') { c.playing(false); want = null; hooks.error('VK Видео не воспроизводит ролик: он закрыт, удалён или недоступен для встраивания.'); }
         });
-        // «init» до загрузки iframe теряется — повторяем, пока плеер не ответит
-        var tries = 0, timer = setInterval(function () {
-            if (inited || ++tries > 60) { clearInterval(timer); return; }
-            send({ method: 'init' });
-        }, 500);
+        // «init» до загрузки iframe теряется — повторяем, пока плеер не ответит; потом — повтор play/pause
+        var initTries = 0;
+        setInterval(function () {
+            if (!inited) { if (++initTries <= 60) post({ method: 'init' }); return; }
+            push();
+        }, 700);
         return {
             currentTime: function () { return c.now(); },
-            seekTo: function (sec) { c.set(sec); send({ method: 'seek', time: sec }); },
-            play: function () { send({ method: 'play' }); },
-            pause: function () { c.playing(false); send({ method: 'pause' }); },
+            seekTo: function (sec) { c.set(sec); seekTo = sec; push(); },
+            play: function () { want = true; tries = 0; push(); },
+            pause: function () { c.playing(false); want = false; tries = 0; post({ method: 'pause' }); },
             paused: function () { return !c.playing(); },
-            setVolume: function (x) { send({ method: 'set_volume', volume: x }); },
+            setVolume: function (x) { if (inited) post({ method: 'set_volume', volume: x }); },
             ready: function () { return inited; }
         };
     }
@@ -169,36 +193,53 @@
     /**
      * Rutube: iframe rutube.ru/play/embed/ID, управление через postMessage строкой JSON
      * {type: 'player:play' | 'player:pause' | 'player:setCurrentTime' | 'player:setVolume', data: {…}};
-     * плеер присылает player:ready, player:currentTime, player:changeState, player:error.
+     * плеер присылает player:ready, player:canPlay, player:currentTime, player:changeState, player:error.
+     * Между player:ready и player:canPlay (до нескольких секунд) команду play плеер молча пропускает — а студия жмёт
+     * «Записать» сразу после открытия. Поэтому адаптер помнит, должно ли видео играть, и повторяет команду,
+     * пока плеер не подтвердит состояние (не больше 8 раз на одно нажатие).
      */
     function rutubePlayer(host, id, start, hooks) {
         var parts = String(id).split(':');
         var f = frameIn(host, 'https://rutube.ru/play/embed/' + parts[0] + '/?t=' + Math.floor(start)
             + (parts[1] ? '&p=' + encodeURIComponent(parts[1]) : ''), 'Сцена из Rutube');
         var c = clock(start), isReady = false;
-        function send(type, data) {
+        var want = null, tries = 0, seekTo = null;   // желаемое состояние: true — играть, false — пауза, null — неважно
+        function post(type, data) {
             if (f.contentWindow) f.contentWindow.postMessage(JSON.stringify({ type: 'player:' + type, data: data || {} }), 'https://rutube.ru');
         }
+        function push() {
+            if (!isReady) return;
+            if (seekTo != null) { post('setCurrentTime', { time: seekTo }); seekTo = null; }
+            if (want === null) return;
+            if (want === c.playing() || tries >= 8) { want = null; return; }
+            tries++;
+            post(want ? 'play' : 'pause');
+        }
+        setInterval(push, 700);
         window.addEventListener('message', function (e) {
             if (e.source !== f.contentWindow || typeof e.data !== 'string') return;
             var msg;
             try { msg = JSON.parse(e.data); } catch (err) { return; }
             var d = msg.data || {};
-            if (msg.type === 'player:ready') isReady = true;
+            if (msg.type === 'player:ready' || msg.type === 'player:canPlay') { isReady = true; push(); }
             if (msg.type === 'player:currentTime') c.set(typeof d.time === 'number' ? d.time : d.currentTime);
             if (msg.type === 'player:changeState') {
-                c.playing(d.state === 'playing');
-                if (d.state === 'playing') hooks.playing();
+                // seeking, seeked, buffering — не пауза: играет ли видео, говорит флаг isPlaying
+                var on = d.state === 'playing' ? true : /^(pause|paused|completed|stopped)$/.test(d.state) ? false
+                    : typeof d.isPlaying === 'boolean' ? d.isPlaying : c.playing();
+                c.playing(on);
+                if (on) hooks.playing();
+                if (want !== null && on === want) want = null;
             }
-            if (msg.type === 'player:error') { c.playing(false); hooks.error('Rutube не воспроизводит ролик: он закрыт, удалён или недоступен для встраивания.'); }
+            if (msg.type === 'player:error') { c.playing(false); want = null; hooks.error('Rutube не воспроизводит ролик: он закрыт, удалён или недоступен для встраивания.'); }
         });
         return {
             currentTime: function () { return c.now(); },
-            seekTo: function (sec) { c.set(sec); send('setCurrentTime', { time: sec }); },
-            play: function () { send('play'); },
-            pause: function () { c.playing(false); send('pause'); },
+            seekTo: function (sec) { c.set(sec); seekTo = sec; push(); },
+            play: function () { want = true; tries = 0; push(); },
+            pause: function () { c.playing(false); want = false; tries = 0; post('pause'); },
             paused: function () { return !c.playing(); },
-            setVolume: function (x) { send('setVolume', { volume: x }); },
+            setVolume: function (x) { if (isReady) post('setVolume', { volume: x }); },
             ready: function () { return isReady; }
         };
     }
