@@ -277,11 +277,18 @@
         }
 
         function record(line) {
+            // запись не начинается — говорим почему, а не молчим (раньше кнопка просто ничего не делала)
+            var why = function (text) {
+                $('[data-record-status]').textContent = text;
+                $('[data-record-status]').classList.add('is-error');
+            };
             if (api.turn) {                             // «По ролям»: только реплика текущего хода
-                if (!api.turn.mine) return;
+                if (!api.turn.mine) { why('Сейчас говорит персонаж другого игрока — дождитесь своей реплики'); return; }
                 line = lineById(api.turn.lineId);
             }
-            if (!line || task || phase !== 'RECORDING') return;
+            if (phase !== 'RECORDING') { why('Запись в этом раунде уже закончилась'); return; }
+            if (task) { why(task.kind === 'listen' ? 'Дождитесь конца прослушивания дубля' : 'Запись уже идёт'); return; }
+            if (!line) { why('Выберите свою реплику в списке или на таймлайне'); return; }
             task = { kind: 'record', line: line };
             setPhase(phase);
             $('[data-review]').hidden = true;
