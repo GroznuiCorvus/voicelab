@@ -231,9 +231,14 @@ public final class LobbyManager {
     /** Убирает не вернувшихся игроков во всех лобби; пустые лобби без подключений забываются. */
     public void sweep(long now) {
         for (LobbyState state : lobbies.values()) {
-            if (state.sweep(now)) {
-                broadcast(state);
-                RoundService.get().membersChanged(state.getRoundId());   // «По ролям»: реплики ушедшего звучат оригиналом
+            try {
+                if (state.sweep(now)) {
+                    broadcast(state);
+                    RoundService.get().membersChanged(state.getRoundId());   // «По ролям»: реплики ушедшего звучат оригиналом
+                }
+            } catch (RuntimeException e) {
+                // сбой в одном лобби не мешает убрать остальные; в журнале — место ошибки
+                LOG.log(java.util.logging.Level.WARNING, "[VoiceLab] Уборка лобби " + state.getCode(), e);
             }
             if (state.isEmpty() && sessions.getOrDefault(state.getCode(), Collections.emptySet()).isEmpty()) {
                 lobbies.remove(state.getCode(), state);

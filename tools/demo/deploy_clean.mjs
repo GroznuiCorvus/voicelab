@@ -112,6 +112,18 @@ step('Сертификат создан утилитой keytool', 'keytool -gen
     const pick = re => (info.match(re) || [, '?'])[1].trim();
     return `владелец: ${pick(/Owner: (.+)/)}\nдействует до: ${pick(/until: (.+)/)}\nадреса: localhost, 127.0.0.1${ip ? ', ' + ip + ' (для телефона в той же сети)' : ''}`;
 });
+// Сжатие gzip: страницы, стили, скрипты и JSON уходят в 4–5 раз меньше (видео и звук не сжимаются — они уже сжаты).
+// useSendfile="false" — иначе Tomcat отдаёт файлы больше 48 КБ (style.css) напрямую с диска и без сжатия.
+const COMPRESSION = 'compression="on" compressionMinSize="1024" useSendfile="false"\n               '
+    + 'compressibleMimeType="text/html,text/css,text/javascript,application/javascript,application/json,image/svg+xml,text/plain"';
+step('Сжатие gzip включено для порта 8080', 'compression="on" в conf/server.xml', () => {
+    const file = path.join(TOMCAT, 'conf', 'server.xml');
+    const xml = fs.readFileSync(file, 'utf8');
+    const http = /(<Connector port="8080" protocol="HTTP\/1\.1"[^>]*?)(\s*\/>)/;
+    if (!http.test(xml)) throw new Error('в server.xml нет коннектора 8080');
+    fs.writeFileSync(file, xml.replace(http, (m, a, b) => a + '\n               ' + COMPRESSION + b));
+    return 'сжимаются: html, css, js, json, svg, text; от 1 КБ';
+});
 step('Защищённый порт 8443 добавлен в conf/server.xml', '<Connector port="8443" ... SSLEnabled="true">', () => {
     const file = path.join(TOMCAT, 'conf', 'server.xml');
     let xml = fs.readFileSync(file, 'utf8');
@@ -119,7 +131,8 @@ step('Защищённый порт 8443 добавлен в conf/server.xml', '
     if (at < 0) throw new Error('в server.xml нет места для коннектора');
     const connector = `    <!-- VoiceLab: HTTPS — микрофон в браузере доступен только на защищённых страницах -->
     <Connector port="8443" protocol="org.apache.coyote.http11.Http11NioProtocol"
-               SSLEnabled="true" maxThreads="150" maxParameterCount="1000">
+               SSLEnabled="true" maxThreads="150" maxParameterCount="1000"
+               ${COMPRESSION}>
         <SSLHostConfig>
             <Certificate certificateKeystoreFile="conf/voicelab.p12"
                          certificateKeystorePassword="${STOREPASS}" type="RSA"/>

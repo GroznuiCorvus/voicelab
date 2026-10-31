@@ -2,6 +2,7 @@
  * VoiceLab — запросы к API сервера (день 23). Раньше каждый скрипт повторял одно и то же: fetch с cookie сессии,
  * разбор JSON, ошибка из поля error. Теперь это делает один модуль; подключается на всех страницах (footer.jsp).
  *   VLApi.get(url)          → Promise<объект JSON>
+ *   VLApi.icons            → адрес спрайта иконок с версией
  *   VLApi.post(url, data)   → Promise<объект JSON>; data — объект {поле: значение} (отправится как форма),
  *                             FormData (файлы) или строка JSON
  * Ошибка — Error с текстом от сервера ({"error": "..."}) или «сервер ответил N»; в err.status — код HTTP,
@@ -58,5 +59,8 @@
         return fetch(url, opt).then(handle);
     }
 
-    window.VLApi = { get: get, post: post };
+    // Спрайт иконок с версией статики (data-icons в header.jsp) — тот же адрес, что у иконок в разметке, из кэша браузера
+    var icons = document.body.dataset.icons || (document.body.dataset.ctx || '') + '/img/icons.svg';
+
+    window.VLApi = { get: get, post: post, icons: icons };
 })();

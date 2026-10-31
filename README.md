@@ -46,6 +46,14 @@ Java 17 (сервлеты, JSP, JSTL, WebSocket), Apache Tomcat 9, MySQL 8, Mave
 | `docs` | чек-лист сценариев и найденных ошибок, отчёт о синхронизации |
 | `отчеты` | отчёты по практическим работам, пояснительная записка, презентация и сценарий демонстрации |
 
+## Быстродействие
+- Соединения с MySQL — из пула (`DBConnection`, tomcat-jdbc из `lib` Tomcat; в war не входит).
+- Стили и скрипты подключаются с `?v=<контрольная сумма>` и кэшируются браузером на год (`StaticCacheFilter`).
+- Сжатие gzip включается в `conf/server.xml`: к коннектору добавить
+  `compression="on" compressionMinSize="1024" useSendfile="false"` и
+  `compressibleMimeType="text/html,text/css,text/javascript,application/javascript,application/json,image/svg+xml,text/plain"`
+  (`tools/demo/deploy_clean.mjs` делает это сам).
+
 ## Проверка
 - `mvn test` — 65 модульных тестов JUnit 5 (`src/test/java`): ссылки на ролики, формы, пароли, лимиты, JSON,
   сигнатуры файлов, очки, разметка пака, нарезка речи. На GitHub их при каждом push запускает

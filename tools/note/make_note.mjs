@@ -141,8 +141,8 @@ function build(pages) {
         ['controllers', 'BaseController, AuthController, PackController, TakeController, ExportController, AdminController, VideoSourceController, LobbyWebSocket', 'страницы, API и WebSocket'],
         ['lobby', 'LobbyManager, LobbyState, RoundService, RoleAssignmentService, ScoreService', 'игра в памяти: лобби, фазы раунда, роли, очки'],
         ['service', 'NotificationService, VideoInfoService, KinopoiskService, SpeechService', 'уведомления по WebSocket; сведения о роликах Rutube, поиск фильма на Кинопоиске, распознавание речи whisper.cpp'],
-        ['util', 'PasswordUtil, Validator, JsonUtil, UploadStorage, FileSignature, RateLimiter, AccountGuard, VideoLinkUtil', 'вспомогательные классы; разбор ссылок на ролики'],
-        ['filters', 'AuthFilter, EncodingFilter, SecurityHeadersFilter', 'вход, кодировка, защитные заголовки'],
+        ['util', 'DBConnection, PasswordUtil, Validator, JsonUtil, UploadStorage, FileSignature, RateLimiter, AccountGuard, VideoLinkUtil', 'пул соединений с базой, вспомогательные классы, разбор ссылок на ролики'],
+        ['filters', 'AuthFilter, EncodingFilter, SecurityHeadersFilter, StaticCacheFilter', 'вход, кодировка, защитные заголовки, кэширование статики'],
         ['testpages', '21 проверочная страница, TestHttp, TestWsClient', 'автоматические проверки (только для разработки)']
     ], [14, 50, 36]);
     d.table('Основные модули JavaScript', ['Модуль', 'Назначение'], [
@@ -307,6 +307,13 @@ function build(pages) {
         '  </SSLHostConfig>',
         '</Connector>']);
     d.p('Самоподписанный сертификат браузер примет после подтверждения исключения; WebSocket при этом автоматически работает по защищённому протоколу wss, а заголовок Content-Security-Policy уже разрешает его для того же адреса.');
+    d.h2('Быстродействие');
+    d.p('Соединения с базой берутся из пула (DBConnection, библиотека tomcat-jdbc из папки lib Tomcat): открытие нового соединения с MySQL — это вход и пять служебных запросов драйвера, а страница итогов раунда открывала 27 соединений, список комнат — 21. С пулом страницы не открывают новых соединений, время ответа сервера сократилось в 2–5 раз (итоги раунда — с 36 до 12 мс, список комнат — с 23 до 4 мс), а видео комнат в списке читается одним запросом вместо запроса на каждую комнату.');
+    d.p('Стили, скрипты и иконки подключаются с версией в адресе (style.css?v=…, контрольная сумма файлов, StaticCacheFilter): такой файл браузер хранит год и при переходах между страницами не обращается к серверу, а после обновления приложения адрес меняется и файл скачивается заново. Для сжатия gzip в conf/server.xml к коннектору добавляются атрибуты (так их добавляет и сценарий установки tools/demo/deploy_clean.mjs); стили уходят 13 КБ вместо 63 КБ, скрипты — в 3–4 раза меньше:');
+    d.code(['<Connector port="8080" protocol="HTTP/1.1" ...',
+        '           compression="on" compressionMinSize="1024" useSendfile="false"',
+        '           compressibleMimeType="text/html,text/css,text/javascript,',
+        '               application/javascript,application/json,image/svg+xml,text/plain"/>']);
     d.h2('Проверки и документация');
     d.list(['mvn test — модульные тесты JUnit (их же выполняет GitHub Actions при каждой отправке кода);',
         '/test/all — все автоматические проверки по очереди (сборка для разработки);',

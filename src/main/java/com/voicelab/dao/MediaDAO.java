@@ -9,7 +9,11 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Types;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -68,6 +72,21 @@ public class MediaDAO extends BaseDAO {
     public Optional<Media> findMainByRoom(int roomId) throws SQLException {
         List<Media> list = findByRoom(roomId);
         return list.isEmpty() ? Optional.empty() : Optional.of(list.get(0));
+    }
+
+    /**
+     * Основные видео сразу нескольких комнат — для списка комнат одним запросом, а не запросом на каждую комнату.
+     * @param roomIds ID комнат
+     * @return ID комнаты → её первое видео (комнат без видео в карте нет)
+     */
+    public Map<Integer, Media> findMainByRooms(Collection<Integer> roomIds) throws SQLException {
+        Map<Integer, Media> result = new HashMap<>();
+        if (roomIds.isEmpty()) return result;
+        String marks = String.join(",", Collections.nCopies(roomIds.size(), "?"));
+        for (Media m : findMany("SELECT " + COLUMNS + " FROM media_content WHERE room_id IN (" + marks + ") ORDER BY id", roomIds.toArray())) {
+            result.putIfAbsent(m.getRoomId(), m);
+        }
+        return result;
     }
 
     // ======================== UPDATE ========================

@@ -6,18 +6,18 @@
     </div>
 <c:if test="${not empty sessionScope.user}"></div></c:if>
 
-<script src="${pageContext.request.contextPath}/js/main.js"></script>
-<script src="${pageContext.request.contextPath}/js/validation.js"></script>
-<script src="${pageContext.request.contextPath}/js/api.js"></script>
+<script src="${pageContext.request.contextPath}/js/main.js${v}"></script>
+<script src="${pageContext.request.contextPath}/js/validation.js${v}"></script>
+<script src="${pageContext.request.contextPath}/js/api.js${v}"></script>
 <c:if test="${not empty sessionScope.user}">
     <%-- Уведомления на всех страницах вошедшего (день 20) --%>
     <div class="toasts" data-toasts aria-live="polite"></div>
-    <script src="${pageContext.request.contextPath}/js/ws-client.js"></script>
-    <script src="${pageContext.request.contextPath}/js/notifications.js"></script>
+    <script src="${pageContext.request.contextPath}/js/ws-client.js${v}"></script>
+    <script src="${pageContext.request.contextPath}/js/notifications.js${v}"></script>
 </c:if>
 <c:if test="${not empty pageScripts}">
     <c:forTokens var="script" items="${pageScripts}" delims=",">
-        <script src="${pageContext.request.contextPath}/js/${script}.js"></script>
+        <script src="${pageContext.request.contextPath}/js/${script}.js${v}"></script>
     </c:forTokens>
 </c:if>
 </body>

@@ -118,7 +118,7 @@
             data.players.forEach(function (p) {
                 var prog = (progress || []).filter(function (x) { return x.id === p.id; })[0] || p;
                 var li = document.createElement('li');
-                li.innerHTML = '<span class="avatar"><svg aria-hidden="true"><use href="' + ctx + '/img/icons.svg#av-' + p.avatar + '"/></svg></span>'
+                li.innerHTML = '<span class="avatar"><svg aria-hidden="true"><use href="' + VLApi.icons + '#av-' + p.avatar + '"/></svg></span>'
                     + '<span class="grow"><b></b><small></small></span><span class="pill"></span>';
                 li.querySelector('.avatar').style.setProperty('--player', p.color);
                 li.querySelector('b').textContent = p.name + (p.id === data.me ? ' (вы)' : '');
@@ -461,7 +461,9 @@
         select(data.role === 'PLAYER' ? nextUnrecorded() : null);
         setPhase(phase);
         if (data.role !== 'PLAYER') $('[data-mic-panel]').hidden = true;
-        setInterval(poll, POLL_MS);
+        // В свёрнутой вкладке опрос не нужен (смену фазы всё равно пришлёт WebSocket), при возврате — сразу свежие данные
+        setInterval(function () { if (!document.hidden) poll(); }, POLL_MS);
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) poll(); });
         requestAnimationFrame(tick);
     }
 })();

@@ -6,7 +6,9 @@
      Гость — строку с логотипом и колонку по центру. --%>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
 <c:set var="me" value="${sessionScope.user}"/>
-<c:set var="icons" value="${ctx}/img/icons.svg"/>
+<%-- Версия статики (StaticCacheFilter): файлы с ?v= браузер хранит год, после изменения файлов адрес другой --%>
+<c:set var="v" value="?v=${applicationScope.assetVersion}"/>
+<c:set var="icons" value="${ctx}/img/icons.svg${v}"/>
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -16,11 +18,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
-    <link rel="stylesheet" href="${ctx}/css/style.css">
+    <link rel="stylesheet" href="${ctx}/css/style.css${v}">
     <%-- Тема подключается до отрисовки страницы, иначе светлая тема «мигала» бы тёмной --%>
-    <script src="${ctx}/js/theme.js"></script>
+    <script src="${ctx}/js/theme.js${v}"></script>
 </head>
-<body data-ctx="${ctx}" class="${empty me ? 'guest' : 'signed-in'}">
+<body data-ctx="${ctx}" data-icons="${icons}" class="${empty me ? 'guest' : 'signed-in'}">
 <c:choose>
 <c:when test="${not empty me}">
 <div class="app">

@@ -54,7 +54,7 @@
         var t = document.createElement(n.link ? 'a' : 'div');
         t.className = 'toast';
         if (n.link) t.href = ctx + n.link;
-        t.innerHTML = '<svg class="icon" aria-hidden="true"><use href="' + ctx + '/img/icons.svg#i-bell"/></svg><span></span>';
+        t.innerHTML = '<svg class="icon" aria-hidden="true"><use href="' + VLApi.icons + '#i-bell"/></svg><span></span>';
         t.querySelector('span').textContent = n.text;
         t.addEventListener('click', function () { read(n.id); });
         toasts.appendChild(t);

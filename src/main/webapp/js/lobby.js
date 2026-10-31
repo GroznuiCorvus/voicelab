@@ -13,7 +13,7 @@
     var ctx = root.getAttribute('data-ctx') || '';
     var code = root.getAttribute('data-code');
     var me = +root.getAttribute('data-me');
-    var icons = ctx + '/img/icons.svg';
+    var icons = VLApi.icons;
     var $ = function (sel) { return root.querySelector(sel); };
     var state = null, revealed = false, errorTimer = 0, applying = false;
 

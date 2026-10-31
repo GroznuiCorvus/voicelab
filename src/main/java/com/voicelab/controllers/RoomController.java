@@ -121,11 +121,8 @@ public class RoomController extends HttpServlet {
             req.setAttribute("message", "Комната удалена");
         }
 
-        // Видео каждой комнаты — для превью-кадра и длительности в списке
-        Map<Integer, Media> media = new java.util.HashMap<>();
-        for (Room r : rooms) {
-            mediaDAO.findMainByRoom(r.getId()).ifPresent(m -> media.put(r.getId(), m));
-        }
+        // Видео комнат — для превью-кадра и длительности в списке (одним запросом на весь список)
+        Map<Integer, Media> media = mediaDAO.findMainByRooms(rooms.stream().map(Room::getId).collect(Collectors.toList()));
 
         req.setAttribute("rooms", rooms);
         req.setAttribute("media", media);

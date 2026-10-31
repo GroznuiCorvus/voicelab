@@ -27,7 +27,7 @@
 
     function person(studio, p, extra) {
         var li = document.createElement('li');
-        li.innerHTML = '<span class="avatar"><svg aria-hidden="true"><use href="' + studio.data.ctx + '/img/icons.svg#av-' + p.avatar + '"/></svg></span>'
+        li.innerHTML = '<span class="avatar"><svg aria-hidden="true"><use href="' + VLApi.icons + '#av-' + p.avatar + '"/></svg></span>'
             + '<span class="grow"><b></b><small></small></span><span class="num points"></span>';
         li.querySelector('.avatar').style.setProperty('--player', p.color);
         li.querySelector('b').textContent = p.name + (p.id === studio.data.me ? ' (вы)' : '');
@@ -54,7 +54,7 @@
             li.className = 'step step-' + p.place;
             li.style.setProperty('--player', p.color);
             li.style.animationDelay = (k * 0.25) + 's';
-            li.innerHTML = '<span class="avatar avatar-lg"><svg aria-hidden="true"><use href="' + studio.data.ctx + '/img/icons.svg#av-' + p.avatar + '"/></svg></span>'
+            li.innerHTML = '<span class="avatar avatar-lg"><svg aria-hidden="true"><use href="' + VLApi.icons + '#av-' + p.avatar + '"/></svg></span>'
                 + '<b></b><small></small><span class="block num"></span>';
             li.querySelector('.avatar').style.setProperty('--player', p.color);
             li.querySelector('b').textContent = p.name;

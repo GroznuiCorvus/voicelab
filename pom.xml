@@ -38,6 +38,14 @@
             <scope>provided</scope>
         </dependency>
 
+        <!-- Пул соединений с базой: tomcat-jdbc.jar уже лежит в lib Tomcat 9, в war не попадает -->
+        <dependency>
+            <groupId>org.apache.tomcat</groupId>
+            <artifactId>tomcat-jdbc</artifactId>
+            <version>9.0.98</version>
+            <scope>provided</scope>
+        </dependency>
+
         <!-- JSTL: теги c:if, c:forEach, c:out на страницах JSP -->
         <dependency>
             <groupId>javax.servlet</groupId>

@@ -30,7 +30,7 @@
     whenStudio(function (studio) {
         if (studio.data.mode !== 'CHARACTER') return;
         var ctx = root.getAttribute('data-ctx') || '';
-        var icons = ctx + '/img/icons.svg';
+        var icons = VLApi.icons;
         var me = studio.data.me;
         var send = function () { return false; }, offset = 0;
         var people = {}, lastTurn = null, heard = {}, results = null, saved = false;

@@ -352,8 +352,10 @@ public final class RoundService {
                     advance(l);
                 } else if (l.phase == Round.Phase.RECORDING) {
                     // параллельный режим (день 22): ушедший игрок больше не держит запись — ждём только оставшихся
-                    Round round = roundDAO.findById(roundId).get();
-                    Pack pack = packDAO.findById(round.getPackId(), 0).get();
+                    // раунд или пак могли удалить, пока лобби открыто (удаление пака удаляет и его раунды) — ждать нечего
+                    Round round = roundDAO.findById(roundId).orElse(null);
+                    Pack pack = round == null ? null : packDAO.findById(round.getPackId(), 0).orElse(null);
+                    if (pack == null) return;
                     Map<Integer, Integer> present = new HashMap<>(roundDAO.findPlayers(roundId));
                     present.keySet().retainAll(members);
                     if (!present.isEmpty() && new RoundProgress(round, pack, present, takeDAO.findByRound(roundId)).isAllDone()) {

@@ -45,7 +45,7 @@
         var li = document.createElement('li');
         li.innerHTML = '<span class="avatar"><svg aria-hidden="true"><use/></svg></span><b class="grow"></b>';
         li.querySelector('.avatar').style.setProperty('--player', u.color);
-        li.querySelector('use').setAttribute('href', ctx + '/img/icons.svg#av-' + u.avatar);
+        li.querySelector('use').setAttribute('href', VLApi.icons + '#av-' + u.avatar);
         li.querySelector('b').textContent = u.name;
         if (members[u.id]) {
             var here = document.createElement('span');
