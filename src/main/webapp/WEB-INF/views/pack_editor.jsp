@@ -70,6 +70,16 @@
                     <span class="num" id="threshold-value" data-threshold-value>−16 дБ</span>
                 </label>
                 <button type="button" class="btn btn-sm" data-detect disabled>Найти реплики по звуку</button>
+                <%-- Расшифровка речи на сервере (whisper.cpp): только у пака из своего видео и если сервер настроен --%>
+                <c:if test="${speech and not pack.embed}">
+                    <label class="visually-hidden" for="speech-lang">Язык речи в сцене</label>
+                    <select id="speech-lang" data-speech-lang>
+                        <option value="ru">Русский</option>
+                        <option value="en">Английский</option>
+                        <option value="auto">Определить</option>
+                    </select>
+                    <button type="button" class="btn btn-sm" data-transcribe disabled>Расшифровать речь</button>
+                </c:if>
                 <span class="spacer"></span>
                 <button type="button" class="btn btn-sm" data-new-line>Новая реплика</button>
                 <button type="button" class="btn btn-sm" data-split>Разделить</button>

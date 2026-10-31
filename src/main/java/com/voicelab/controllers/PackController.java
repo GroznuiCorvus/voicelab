@@ -9,6 +9,7 @@ import com.voicelab.util.ProfileOptions;
 import com.voicelab.util.UploadStorage;
 import com.voicelab.util.Validator;
 import com.voicelab.service.KinopoiskService;
+import com.voicelab.service.SpeechService;
 import com.voicelab.service.VideoInfoService;
 import com.voicelab.util.VideoLinkUtil;
 
@@ -274,6 +275,7 @@ public class PackController extends HttpServlet {
                 .collect(Collectors.joining(",", "[", "]")));
         req.setAttribute("problems", problems != null ? problems : PackMarkup.fromPack(pack).problemsForPublish());
         req.setAttribute("publishFailed", problems != null);
+        req.setAttribute("speech", SpeechService.isConfigured());   // кнопка «Расшифровать речь» (whisper.cpp)
         req.getRequestDispatcher(EDITOR_JSP).forward(req, resp);
     }
 

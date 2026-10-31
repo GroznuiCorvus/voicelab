@@ -4,6 +4,7 @@
  *                                      и вырезает фрагмент пака; результат: { samples, sampleRate, windows }
  *  VLWave.draw(canvas, wave, color)  — рисует волну: для каждого пикселя — размах от минимума до максимума
  *  VLWave.detect(wave, thresholdDb)  — участки громче порога (окна по 50 мс) длиной от 0,4 с — кандидаты в реплики
+ *  VLWave.wav16k(wave)               — фрагмент в WAV моно 16 кГц для распознавания речи на сервере (whisper.cpp)
  */
 (function () {
     'use strict';
@@ -106,5 +107,32 @@
         }
     }
 
-    window.VLWave = { load: load, detect: detect, draw: draw, WINDOW_SEC: WINDOW_SEC, MIN_SPEECH_SEC: MIN_SPEECH_SEC };
+    /**
+     * Звук фрагмента для распознавания речи на сервере (после плана, 31.10.2026): моно 16 кГц, PCM 16 бит, WAV —
+     * этот формат принимает whisper.cpp. Пересэмплирует OfflineAudioContext; 2 минуты — около 3,8 МБ.
+     * @param {{samples: Float32Array, sampleRate: number}} wave результат VLWave.load
+     * @returns {Promise<Blob>} файл WAV
+     */
+    function wav16k(wave) {
+        var rate = 16000;
+        var src = new AudioBuffer({ length: wave.samples.length, numberOfChannels: 1, sampleRate: wave.sampleRate });
+        src.copyToChannel(wave.samples, 0);
+        var off = new OfflineAudioContext(1, Math.ceil(wave.samples.length / wave.sampleRate * rate), rate);
+        var node = off.createBufferSource();
+        node.buffer = src;
+        node.connect(off.destination);
+        node.start();
+        return off.startRendering().then(function (r) {
+            var d = r.getChannelData(0), out = new DataView(new ArrayBuffer(44 + d.length * 2));
+            var text = function (at, s) { for (var i = 0; i < s.length; i++) out.setUint8(at + i, s.charCodeAt(i)); };
+            text(0, 'RIFF'); out.setUint32(4, 36 + d.length * 2, true); text(8, 'WAVE'); text(12, 'fmt ');
+            out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
+            out.setUint32(24, rate, true); out.setUint32(28, rate * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true);
+            text(36, 'data'); out.setUint32(40, d.length * 2, true);
+            for (var i = 0; i < d.length; i++) out.setInt16(44 + i * 2, Math.max(-1, Math.min(1, d[i])) * 32767, true);
+            return new Blob([out.buffer], { type: 'audio/wav' });
+        });
+    }
+
+    window.VLWave = { load: load, detect: detect, draw: draw, wav16k: wav16k, WINDOW_SEC: WINDOW_SEC, MIN_SPEECH_SEC: MIN_SPEECH_SEC };
 })();

@@ -1,8 +1,8 @@
 /*
  * VoiceLab — редактор разметки пака (день 12).
- *  - плеер: общий модуль player.js — свой файл или ролик YouTube, время считается от начала фрагмента;
+ *  - плеер: общий модуль player.js — свой файл или ролик YouTube, VK Видео, Rutube; время считается от начала фрагмента;
  *  - таймлайн: звуковая волна (waveform.js), реплики — блоки: перетаскивание, растягивание краёв, разделение,
- *    объединение, удаление; автопоиск реплик по громкости с порогом;
+ *    объединение, удаление; автопоиск реплик по громкости с порогом; расшифровка речи на сервере (whisper.cpp, 31.10.2026);
  *  - таблица реплик (текст, персонаж, тайм-коды с точностью 0,1 с) и персонажи (до 8, имя и цвет);
  *  - предпросмотр: суфлёр и приглушение оригинала на репликах, как в игре;
  *  - автосохранение каждые 10 с (POST /packs/markup, JSON) и проверка перед публикацией.
@@ -382,6 +382,49 @@
         if (added) changed(true);
     });
 
+    // ======================== Расшифровка речи на сервере (whisper.cpp, после плана) ========================
+    // Звук сцены уходит на сервер WAV-ом 16 кГц; распознанные фразы заполняют пустые реплики, с которыми совпадают
+    // по времени, а там, где реплик нет, становятся новыми. Свой текст игрока не переписывается.
+    var transcribeBtn = $('[data-transcribe]');
+    if (transcribeBtn) transcribeBtn.addEventListener('click', function () {
+        if (!wave) return;
+        transcribeBtn.disabled = true;
+        waveStatus.classList.remove('is-error');
+        waveStatus.textContent = 'Готовим звук сцены…';
+        VLWave.wav16k(wave).then(function (blob) {
+            waveStatus.textContent = 'Сервер распознаёт речь — это займёт до минуты…';
+            var form = new FormData();
+            form.append('file', blob, 'scene.wav');
+            return VLApi.post(ctx + '/packs/transcribe?id=' + encodeURIComponent(packId)
+                + '&lang=' + encodeURIComponent($('[data-speech-lang]').value), form);
+        }).then(function (r) {
+            var filled = [], added = 0;
+            r.segments.forEach(function (seg) {
+                var start = r1(Math.max(0, seg.start)), end = r1(Math.min(clipLen, Math.max(seg.end, seg.start + MIN_LINE)));
+                var best = null, most = 0;
+                lines.forEach(function (l) {
+                    var o = Math.min(l.end, end) - Math.max(l.start, start);
+                    if (o > most) { most = o; best = l; }
+                });
+                if (best) {
+                    // пустую реплику заполняем; если в неё попало несколько фраз — склеиваем их
+                    if (!best.text.trim()) { best.text = seg.text.slice(0, 500); filled.push(best); }
+                    else if (filled.indexOf(best) >= 0) best.text = (best.text + ' ' + seg.text).slice(0, 500);
+                } else if (lines.length < 200 && start < clipLen - MIN_LINE) {
+                    lines.push({ character: defaultCharacter(), start: start, end: end, text: seg.text.slice(0, 500) });
+                    added++;
+                }
+            });
+            sortLines();
+            waveStatus.textContent = 'Распознано фраз: ' + r.segments.length + ' за ' + String(r.seconds).replace('.', ',') + ' с — '
+                + 'заполнено реплик: ' + filled.length + ', добавлено: ' + added + '. Проверьте текст и персонажей.';
+            if (filled.length || added) changed(true);
+        }).catch(function (err) {
+            waveStatus.textContent = 'Расшифровать не удалось: ' + err.message;
+            waveStatus.classList.add('is-error');
+        }).then(function () { transcribeBtn.disabled = false; });
+    });
+
     function loadWave() {
         if (!player.element) {
             waveStatus.textContent = 'У ролика ' + ({ YOUTUBE: 'YouTube', VK: 'VK Видео', RUTUBE: 'Rutube' }[root.getAttribute('data-source')] || 'с сайта') + ' звук недоступен для расшифровки — размечайте реплики вручную';
@@ -393,6 +436,7 @@
                 drawWave();
                 waveStatus.textContent = 'Звуковая волна фрагмента, окна по 50 мс';
                 $('[data-detect]').disabled = false;
+                if (transcribeBtn) transcribeBtn.disabled = false;
             })
             .catch(function (err) { waveStatus.textContent = 'Звуковую волну построить не удалось: ' + err.message; });
     }
