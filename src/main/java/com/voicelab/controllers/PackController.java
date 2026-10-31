@@ -276,6 +276,7 @@ public class PackController extends HttpServlet {
         req.setAttribute("problems", problems != null ? problems : PackMarkup.fromPack(pack).problemsForPublish());
         req.setAttribute("publishFailed", problems != null);
         req.setAttribute("speech", SpeechService.isConfigured());   // кнопка «Расшифровать речь» (whisper.cpp)
+        req.setAttribute("speechAccurate", SpeechService.hasAccurateModel());
         req.getRequestDispatcher(EDITOR_JSP).forward(req, resp);
     }
 

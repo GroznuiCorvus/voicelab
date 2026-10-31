@@ -65,6 +65,19 @@ public class SpeechTestServlet extends HttpServlet {
                     parsed.size() == 2 && parsed.get(0).start == 1.5 && parsed.get(0).end == 3.48
                             && "Что привело тебя в земли стражей?".equals(parsed.get(0).text) && "Я ищу дракона.".equals(parsed.get(1).text));
 
+            // Нарезка по предложениям — на фразах, которые whisper действительно выдал для «Хоря и Калиныча»
+            List<SpeechService.Segment> lines = SpeechService.toLines(SpeechService.parse("{\"transcription\":["
+                    + "{\"offsets\":{\"from\":0,\"to\":6900},\"text\":\" и Калиныч. Кому случалось из Болховского уезда перебираться в Жиздринский, того, вероятно,\"},"
+                    + "{\"offsets\":{\"from\":7000,\"to\":11500},\"text\":\" поражала резкая разница между породой людей в Орловской губернии и Калужской породой.\"},"
+                    + "{\"offsets\":{\"from\":18000,\"to\":23300},\"text\":\" избенках, ходит на барщину, торговлей не занимается, ест плохо, носит лапти. Калужский\"},"
+                    + "{\"offsets\":{\"from\":23300,\"to\":24800},\"text\":\" оброчный мужик. И. С. Тургенев.\"}]}"));
+            step(out, "Реплики режутся по предложениям, а не по окнам whisper: " + lines.stream()
+                            .map(s -> String.format(java.util.Locale.ROOT, "%.1f–%.1f «%s»", s.start, s.end, s.text)).collect(Collectors.joining(" | ")),
+                    lines.size() >= 5 && "и Калиныч.".equals(lines.get(0).text) && lines.get(0).end < 1.5
+                            && lines.stream().anyMatch(s -> s.text.startsWith("Калужский оброчный мужик.") && s.start > 22.5)
+                            && lines.stream().anyMatch(s -> "И. С. Тургенев.".equals(s.text))
+                            && lines.stream().allMatch(s -> s.text.length() <= 110));
+
             // ---------- Права ----------
             out.println("</ol><h3>Права на /packs/transcribe</h3><ol>");
             User vm = userDAO.findByUsername("VoiceMaster").orElseThrow(() -> new IOException("нет VoiceMaster"));
@@ -78,6 +91,10 @@ public class SpeechTestServlet extends HttpServlet {
             vk.setStatus(Pack.Status.DRAFT);
             vkPack = packDAO.create(vk);
 
+            // повторные прогоны проверок не должны упираться в предел «5 расшифровок за 10 минут»
+            for (String name : new String[]{"VoiceMaster", "Admin_Yuhnik"}) {
+                userDAO.findByUsername(name).ifPresent(u -> com.voicelab.controllers.TranscribeController.TRIES.reset("user:" + u.getId()));
+            }
             String vmCookie = TestHttp.login(base, "VoiceMaster", "user123");
             String admin = TestHttp.login(base, "Admin_Yuhnik", "admin123");
             String guest = TestHttp.login(base, "Viewer_01", "guest123");
@@ -109,6 +126,16 @@ public class SpeechTestServlet extends HttpServlet {
                 step(out, "Распознано (администратор, чужой черновик): " + TestHttp.esc(body),
                         r.status == 200 && r.body.toLowerCase().contains("gatekeeper"));
                 step(out, "Фразы с временем внутри 10,5 с", r.status == 200 && r.body.matches("(?s).*\"start\":[0-8]\\.\\d+.*"));
+                if (SpeechService.hasAccurateModel()) {
+                    out.println("</ol><h3>Русская речь, точная модель (Тургенев «Хорь и Калиныч», LibriVox, 10 с)</h3><ol>");
+                    r = send(base, vmCookie, localPack, "ru", "accurate", sample("speech-sample-ru.wav"));
+                    String ru = r.body.length() > 400 ? r.body.substring(0, 400) + "…" : r.body;
+                    step(out, "Распознано: " + TestHttp.esc(ru), r.status == 200 && r.body.contains("Жиздринск")
+                            && r.body.contains("Орловской губернии") && r.body.contains("Калужской"));
+                } else {
+                    step(out, "Точной модели (whisper.model.accurate) нет — «Точно» в редакторе не показывается",
+                            !TestHttp.get(base + "/packs/edit?id=" + localPack, vmCookie).body.contains("value=\"accurate\""));
+                }
                 step(out, "Кнопка «Расшифровать речь» в редакторе своего пака",
                         TestHttp.get(base + "/packs/edit?id=" + localPack, vmCookie).body.contains("data-transcribe"));
                 step(out, "У пака VK кнопки нет", !TestHttp.get(base + "/packs/edit?id=" + vkPack, vmCookie).body.contains("data-transcribe"));
@@ -128,7 +155,12 @@ public class SpeechTestServlet extends HttpServlet {
     }
 
     private static TestHttp.Reply send(String base, String cookie, int packId, String lang, byte[] wav) throws IOException {
-        return TestHttp.multipart(base + "/packs/transcribe?id=" + packId + "&lang=" + lang, cookie, new String[0][], "scene.wav", "audio/wav", wav);
+        return send(base, cookie, packId, lang, "fast", wav);
+    }
+
+    private static TestHttp.Reply send(String base, String cookie, int packId, String lang, String quality, byte[] wav) throws IOException {
+        return TestHttp.multipart(base + "/packs/transcribe?id=" + packId + "&lang=" + lang + "&quality=" + quality, cookie,
+                new String[0][], "scene.wav", "audio/wav", wav);
     }
 
     /** Другой игрок — Admin_Yuhnik не подходит (администратор правит любые паки): берём DubQueen, если она есть, иначе гостя. */
@@ -142,8 +174,14 @@ public class SpeechTestServlet extends HttpServlet {
     }
 
     private static byte[] sample() throws IOException {
-        try (InputStream in = SpeechTestServlet.class.getResourceAsStream("speech-sample.wav")) {
-            if (in == null) throw new IOException("нет образца speech-sample.wav");
+        return sample("speech-sample.wav");
+    }
+
+    /** Образцы речи рядом с классом: speech-sample.wav — Sintel (Blender Foundation, CC BY),
+     *  speech-sample-ru.wav — «Хорь и Калиныч» И. С. Тургенева в записи LibriVox (общественное достояние). */
+    private static byte[] sample(String name) throws IOException {
+        try (InputStream in = SpeechTestServlet.class.getResourceAsStream(name)) {
+            if (in == null) throw new IOException("нет образца " + name);
             ByteArrayOutputStream b = new ByteArrayOutputStream();
             in.transferTo(b);
             return b.toByteArray();

@@ -148,7 +148,7 @@ final class TestHttp {
         HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
         con.setInstanceFollowRedirects(false);
         con.setConnectTimeout(5000);
-        con.setReadTimeout(20000);
+        con.setReadTimeout(120000);   // расшифровка речи точной моделью (/test/speech) идёт до минуты
         if (sessionCookie != null) {
             con.setRequestProperty("Cookie", sessionCookie);
         }

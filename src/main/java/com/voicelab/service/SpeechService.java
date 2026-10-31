@@ -22,7 +22,10 @@ import java.util.logging.Logger;
  * Браузер присылает звук сцены — WAV моно 16 кГц, PCM 16 бит (VLWave.wav16k); сервис запускает whisper-cli
  * и возвращает фразы с началом и концом. Платных сервисов и интернета не нужно.
  * Пути — в conf/voicelab.properties сервера Tomcat: {@code whisper.cli} (программа whisper-cli.exe)
- * и {@code whisper.model} (модель ggml, например ggml-small.bin); без них распознавание выключено.
+ * и две модели ggml: {@code whisper.model} — быстрая (ggml-small.bin) и {@code whisper.model.accurate} — точная
+ * (ggml-large-v3-turbo-q5_0.bin). Без программы и быстрой модели распознавание выключено; без точной — «высокая»
+ * точность берёт быструю модель. На 4 ядрах точная модель тратит около 2 с на секунду звука, быстрая — около 0,7 с;
+ * у русской речи быстрая путает редкие слова («Жизненский» вместо «Жиздринский»), точная — почти нет.
  * Распознавание занимает процессор целиком, поэтому одновременно идёт только одно.
  */
 public final class SpeechService {
@@ -34,7 +37,8 @@ public final class SpeechService {
     /** Сцена — до 2 минут: 120 с × 16000 × 2 байта и запас. */
     public static final int MAX_WAV_BYTES = 4 * 1024 * 1024;
     private static final int RATE = 16000;
-    private static final long TIMEOUT_SEC = 180;
+    /** Предел ожидания: минута на запуск и по 4 с (точная) или 2 с (быстрая) на секунду звука, не больше 10 минут. */
+    private static final long TIMEOUT_BASE_SEC = 60, TIMEOUT_MAX_SEC = 600;
     private static final Semaphore ONE_AT_A_TIME = new Semaphore(1);
 
     private SpeechService() {
@@ -56,10 +60,14 @@ public final class SpeechService {
         }
     }
 
-    /** Распознавание настроено: программа и модель на месте. */
+    /** Распознавание настроено: программа и быстрая модель на месте. */
     public static boolean isConfigured() {
-        Path cli = path("whisper.cli"), model = path("whisper.model");
-        return cli != null && model != null && Files.isRegularFile(cli) && Files.isRegularFile(model);
+        return Files.isRegularFile(path("whisper.cli")) && Files.isRegularFile(path("whisper.model"));
+    }
+
+    /** Есть точная модель (для «высокой» точности). */
+    public static boolean hasAccurateModel() {
+        return Files.isRegularFile(path("whisper.model.accurate"));
     }
 
     /**
@@ -82,10 +90,11 @@ public final class SpeechService {
      * Распознаёт речь. Ошибки программы — исключение с понятным текстом.
      * @param wav WAV моно 16 кГц (проверен {@link #checkWav})
      * @param language ru, en или auto
-     * @return фразы по порядку
-     * @throws IOException не настроено, уже идёт другое распознавание, программа упала или не уложилась в 3 минуты
+     * @param accurate true — точная модель (если она есть), false — быстрая
+     * @return реплики по порядку: предложения, длинные — разделены по запятой (см. {@link #toLines})
+     * @throws IOException не настроено, уже идёт другое распознавание, программа упала или не уложилась в отведённое время
      */
-    public static List<Segment> transcribe(byte[] wav, String language) throws IOException {
+    public static List<Segment> transcribe(byte[] wav, String language, boolean accurate) throws IOException {
         if (!isConfigured()) throw new IOException("Распознавание речи не настроено на этом сервере");
         if (!LANGUAGES.contains(language)) throw new IOException("Неизвестный язык");
         if (!ONE_AT_A_TIME.tryAcquire()) throw new IOException("Сервер уже распознаёт речь для другого пака — попробуйте через минуту");
@@ -94,28 +103,31 @@ public final class SpeechService {
             Path in = dir.resolve("scene.wav"), out = dir.resolve("scene");
             Files.write(in, wav);
             int threads = Math.max(1, Math.min(8, Runtime.getRuntime().availableProcessors()));
+            boolean big = accurate && hasAccurateModel();
+            double seconds = (wav.length - 44) / (RATE * 2.0);
+            long timeout = Math.min(TIMEOUT_MAX_SEC, TIMEOUT_BASE_SEC + (long) Math.ceil(seconds * (big ? 4 : 2)));
             ProcessBuilder pb = new ProcessBuilder(Arrays.asList(path("whisper.cli").toString(),
-                    "-m", path("whisper.model").toString(), "-f", in.toString(), "-l", language,
+                    "-m", path(big ? "whisper.model.accurate" : "whisper.model").toString(), "-f", in.toString(), "-l", language,
                     "-t", String.valueOf(threads), "-oj", "-of", out.toString(), "-np"))
                     .redirectErrorStream(true).redirectOutput(dir.resolve("log.txt").toFile());
             Process p = pb.start();
             boolean done;
             try {
-                done = p.waitFor(TIMEOUT_SEC, TimeUnit.SECONDS);
+                done = p.waitFor(timeout, TimeUnit.SECONDS);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 done = false;
             }
             if (!done) {
                 p.destroyForcibly();
-                throw new IOException("Распознавание не уложилось в 3 минуты");
+                throw new IOException("Распознавание не уложилось в " + (timeout + 59) / 60 + " мин — выберите быструю точность или сцену короче");
             }
             Path json = dir.resolve("scene.json");
             if (p.exitValue() != 0 || !Files.exists(json)) {
                 LOG.log(Level.WARNING, "whisper-cli завершился с кодом {0}", p.exitValue());
                 throw new IOException("Программа распознавания завершилась с ошибкой");
             }
-            return parse(new String(Files.readAllBytes(json), StandardCharsets.UTF_8));
+            return toLines(parse(new String(Files.readAllBytes(json), StandardCharsets.UTF_8)));   // реплики по предложениям
         } finally {
             ONE_AT_A_TIME.release();
             try (java.util.stream.Stream<Path> files = Files.list(dir)) {
@@ -152,10 +164,74 @@ public final class SpeechService {
         return segments;
     }
 
+    /** Реплика длиннее — делится по запятой ближе к середине: на суфлёре и в одном дубле так читать удобнее. */
+    private static final int LINE_MAX_CHARS = 110;
+
+    /**
+     * Фразы whisper → реплики по предложениям. Whisper режет текст окнами, а не по смыслу: реплика могла кончиться
+     * на «того, вероятно,», а начало следующего предложения попасть в хвост предыдущей. Здесь текст склеивается
+     * и режется по концам предложений (. ! ? …), длинные — ещё и по запятой. Время куска — пропорционально его месту
+     * внутри фразы whisper (границы фраз у whisper точные, внутри речь идёт примерно равномерно).
+     * @param segments фразы whisper по порядку
+     * @return реплики с временем в секундах
+     */
+    public static List<Segment> toLines(List<Segment> segments) {
+        StringBuilder text = new StringBuilder();
+        List<double[]> times = new ArrayList<>();          // для каждого символа: начало и конец, сек
+        for (Segment s : segments) {
+            if (text.length() > 0) {
+                text.append(' ');
+                double[] prev = times.get(times.size() - 1);
+                times.add(new double[]{prev[1], s.start});
+            }
+            int n = s.text.length();
+            for (int i = 0; i < n; i++) {
+                text.append(s.text.charAt(i));
+                times.add(new double[]{s.start + (s.end - s.start) * i / n, s.start + (s.end - s.start) * (i + 1) / n});
+            }
+        }
+        List<Segment> lines = new ArrayList<>();
+        int from = 0;
+        String all = text.toString();
+        for (int i = 0; i < all.length(); i++) {
+            // конец предложения: знак и пробел после него; инициалы («И. С. Тургенев») — одна буква перед точкой — не конец
+            boolean initial = all.charAt(i) == '.' && i > 0 && Character.isLetter(all.charAt(i - 1))
+                    && (i == 1 || all.charAt(i - 2) == ' ');
+            boolean end = i == all.length() - 1
+                    || ".!?…".indexOf(all.charAt(i)) >= 0 && all.charAt(i + 1) == ' ' && !initial;
+            if (end) {
+                split(all, times, from, i + 1, lines);
+                from = i + 1;
+            }
+        }
+        return lines;
+    }
+
+    /** Кусок [from, to) — реплика; если он длиннее LINE_MAX_CHARS, делится по запятой, точке с запятой или тире ближе к середине. */
+    private static void split(String all, List<double[]> times, int from, int to, List<Segment> out) {
+        while (from < to && all.charAt(from) == ' ') from++;
+        while (to > from && all.charAt(to - 1) == ' ') to--;
+        if (from >= to) return;
+        if (to - from > LINE_MAX_CHARS) {
+            int mid = (from + to) / 2, best = -1;
+            for (int i = from + 20; i < to - 20; i++) {
+                if (",;—:".indexOf(all.charAt(i)) >= 0 && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i;
+            }
+            if (best >= 0) {
+                split(all, times, from, best + 1, out);
+                split(all, times, best + 1, to, out);
+                return;
+            }
+        }
+        double start = Math.round(times.get(from)[0] * 100) / 100.0, end = Math.round(times.get(to - 1)[1] * 100) / 100.0;
+        out.add(new Segment(start, end, all.substring(from, to)));
+    }
+
     private static Path path(String name) {
         String value = ExternalApi.config(name);
         if (value == null) {
-            value = "whisper.cli".equals(name) ? "C:\\dev\\whisper\\bin\\Release\\whisper-cli.exe" : "C:\\dev\\whisper\\ggml-small.bin";
+            value = "whisper.cli".equals(name) ? "C:\\dev\\whisper\\bin\\Release\\whisper-cli.exe"
+                    : "whisper.model".equals(name) ? "C:\\dev\\whisper\\ggml-small.bin" : "C:\\dev\\whisper\\ggml-large-v3-turbo-q5_0.bin";
         }
         return Paths.get(value);
     }

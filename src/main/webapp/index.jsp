@@ -51,7 +51,7 @@
             <a class="row" href="${ctx}/test/security"><span class="grow"><b>День 21</b><span class="sub">Безопасность: инъекции, XSS, права, загрузки, подбор, заголовки</span></span><span class="muted num">30 проверок</span></a>
             <a class="row" href="${ctx}/test/sync"><span class="grow"><b>День 22</b><span class="sub">Синхронизация: часы, задержка микрофона, подстройка видео, обрывы</span></span><span class="muted num">13 проверок</span></a>
             <a class="row" href="${ctx}/test/sources"><span class="grow"><b>После плана</b><span class="sub">Источники видео: VK Видео, Rutube, отметка времени, поиск на Кинопоиске</span></span><span class="muted num">29 проверок</span></a>
-            <a class="row" href="${ctx}/test/speech"><span class="grow"><b>После плана</b><span class="sub">Расшифровка реплик: whisper.cpp на сервере, права, проверка звука</span></span><span class="muted num">17 проверок</span></a>
+            <a class="row" href="${ctx}/test/speech"><span class="grow"><b>После плана</b><span class="sub">Расшифровка реплик: whisper.cpp на сервере, права, проверка звука</span></span><span class="muted num">19 проверок</span></a>
             <a class="row" href="${ctx}/test/all"><span class="grow"><b>Все проверки</b><span class="sub">Дни 3–22, источники видео и расшифровка речи по очереди с общим итогом</span></span><span class="muted num">все</span></a>
         </div>
     </section>

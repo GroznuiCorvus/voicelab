@@ -24,7 +24,7 @@ import javax.servlet.http.Part;
 
 /**
  * Расшифровка реплик в редакторе разметки (после плана, 31.10.2026).
- *   POST /packs/transcribe?id=N&amp;lang=ru — тело multipart, часть file: звук сцены WAV моно 16 кГц (VLWave.wav16k);
+ *   POST /packs/transcribe?id=N&amp;lang=ru&amp;quality=accurate — тело multipart, часть file: звук сцены WAV моно 16 кГц (VLWave.wav16k);
  *   ответ — {"segments":[{"start":1.2,"end":3.4,"text":"…"}],"seconds":12.3}, время — от начала сцены.
  * Как и разметка: только черновик, только автор или администратор, только пак из своего файла (звук роликов
  * YouTube, VK Видео и Rutube браузеру недоступен). Распознавание долгое — не чаще 5 раз за 10 минут на игрока.
@@ -35,8 +35,8 @@ public class TranscribeController extends BaseController {
 
     private static final long serialVersionUID = 1L;
 
-    /** 5 распознаваний за 10 минут на игрока. */
-    static final RateLimiter TRIES = new RateLimiter(5, 10 * 60 * 1000L);
+    /** 5 распознаваний за 10 минут на игрока (ключ — «user:ID»; проверочная страница /test/speech его сбрасывает). */
+    public static final RateLimiter TRIES = new RateLimiter(5, 10 * 60 * 1000L);
 
     private final PackDAO packDAO = new PackDAO();
 
@@ -104,7 +104,9 @@ public class TranscribeController extends BaseController {
 
         long t0 = System.currentTimeMillis();
         try {
-            List<SpeechService.Segment> segments = SpeechService.transcribe(wav, lang);
+            // accurate (по умолчанию) — точная модель, fast — быстрая
+            boolean accurate = !"fast".equals(req.getParameter("quality"));
+            List<SpeechService.Segment> segments = SpeechService.transcribe(wav, lang, accurate);
             json(resp, "{\"segments\":[" + segments.stream().map(s -> String.format(Locale.ROOT,
                     "{\"start\":%.2f,\"end\":%.2f,\"text\":%s}", s.start, s.end, JsonUtil.quote(s.text)))
                     .collect(Collectors.joining(",")) + "],\"seconds\":"

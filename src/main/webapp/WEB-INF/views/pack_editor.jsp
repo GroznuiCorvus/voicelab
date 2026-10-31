@@ -78,6 +78,11 @@
                         <option value="en">Английский</option>
                         <option value="auto">Определить</option>
                     </select>
+                    <label class="visually-hidden" for="speech-quality">Точность распознавания</label>
+                    <select id="speech-quality" data-speech-quality>
+                        <c:if test="${speechAccurate}"><option value="accurate">Точно (~2 с на 1 с сцены)</option></c:if>
+                        <option value="fast">Быстро (~0,7 с на 1 с сцены)</option>
+                    </select>
                     <button type="button" class="btn btn-sm" data-transcribe disabled>Расшифровать речь</button>
                 </c:if>
                 <span class="spacer"></span>

@@ -29,8 +29,9 @@ Java 17 (сервлеты, JSP, JSTL, WebSocket), Apache Tomcat 9, MySQL 8, Mave
 4. Необязательно — поиск фильма на Кинопоиске: получить ключ на kinopoiskapiunofficial.tech и вписать
    `kinopoisk.apiKey=…` в `conf/voicelab.properties` Tomcat. Без ключа мастер пака работает со ссылками.
 5. Необязательно — расшифровка речи: скачать `whisper-bin-x64.zip` со страницы выпусков github.com/ggml-org/whisper.cpp
-   и модель `ggml-small.bin` (huggingface.co/ggerganov/whisper.cpp), указать пути `whisper.cli` и `whisper.model`
-   в `conf/voicelab.properties` (по умолчанию `C:\dev\whisper\bin\Release\whisper-cli.exe` и `C:\dev\whisper\ggml-small.bin`).
+   и модели с huggingface.co/ggerganov/whisper.cpp: `ggml-small.bin` (быстрая) и `ggml-large-v3-turbo-q5_0.bin`
+   (точная — для русского почти без ошибок, около 2 с на секунду сцены на 4 ядрах). Пути — `whisper.cli`,
+   `whisper.model` и `whisper.model.accurate` в `conf/voicelab.properties` (по умолчанию — папка `C:\dev\whisper`).
    Без программы кнопки «Расшифровать речь» в редакторе нет.
 
 На компьютере разработчика всё это делает `run-dev.ps1`.

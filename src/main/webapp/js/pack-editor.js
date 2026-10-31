@@ -392,11 +392,14 @@
         waveStatus.classList.remove('is-error');
         waveStatus.textContent = 'Готовим звук сцены…';
         VLWave.wav16k(wave).then(function (blob) {
-            waveStatus.textContent = 'Сервер распознаёт речь — это займёт до минуты…';
+            // оценка по замерам на 4 ядрах: точная модель ~2 с, быстрая ~0,7 с на секунду звука
+            var quality = $('[data-speech-quality]').value;
+            var wait = Math.ceil(quality === 'accurate' ? 15 + clipLen * 2 : 3 + clipLen * 0.7);   // плюс загрузка модели
+            waveStatus.textContent = 'Сервер распознаёт речь — примерно ' + (wait < 60 ? wait + ' с' : Math.ceil(wait / 60) + ' мин') + '…';
             var form = new FormData();
             form.append('file', blob, 'scene.wav');
             return VLApi.post(ctx + '/packs/transcribe?id=' + encodeURIComponent(packId)
-                + '&lang=' + encodeURIComponent($('[data-speech-lang]').value), form);
+                + '&lang=' + encodeURIComponent($('[data-speech-lang]').value) + '&quality=' + encodeURIComponent(quality), form);
         }).then(function (r) {
             var filled = [], added = 0;
             r.segments.forEach(function (seg) {
