@@ -158,7 +158,7 @@ public final class SpeechService {
             Object from = ((Map<?, ?>) offsets).get("from"), to = ((Map<?, ?>) offsets).get("to");
             String t = ((String) text).trim();
             // whisper помечает музыку и шум словами в скобках — это не реплики
-            if (!(from instanceof Double) || !(to instanceof Double) || t.isEmpty() || t.matches("^[\\[(*♪].*[\\])*♪]$")) continue;
+            if (!(from instanceof Double) || !(to instanceof Double) || t.isEmpty() || t.matches("^[\\[(*♪](.*[\\])*♪])?$")) continue;
             segments.add(new Segment((Double) from / 1000.0, (Double) to / 1000.0, t.length() > 500 ? t.substring(0, 500) : t));
         }
         return segments;

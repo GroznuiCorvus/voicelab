@@ -1,0 +1,40 @@
+# Автопроверка на GitHub: при каждом push и pull request — модульные тесты, итоговая сборка war и Javadoc.
+# Проверочные страницы /test/* здесь не запускаются: им нужны Tomcat, MySQL и браузер (см. /test/all).
+name: Тесты
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Модульные тесты (mvn test)
+        run: mvn -B test
+
+      - name: Итоговая сборка без проверочных страниц
+        run: mvn -B -P release package -DskipTests
+
+      - name: Javadoc без предупреждений
+        run: mvn -B javadoc:javadoc
+
+      - name: Отчёт о тестах
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: target/surefire-reports/
+          retention-days: 14
