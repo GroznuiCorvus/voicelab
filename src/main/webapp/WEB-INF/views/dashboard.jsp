@@ -80,7 +80,31 @@
             </c:otherwise>
         </c:choose>
     </section>
-    <section class="panel span-4" aria-labelledby="files-title">
+    <div class="span-4 stack">
+    <%-- Игрок недели (после плана): больше всех очков в раундах за 7 дней; ещё двое лидеров — строками --%>
+    <section class="panel" aria-labelledby="week-title" data-leaders>
+        <header><h2 id="week-title">Игрок недели</h2><span class="meta">по очкам за 7 дней</span></header>
+        <c:choose>
+            <c:when test="${empty leaders}"><p class="hint">Пока никто не набрал очков на этой неделе. Сыграйте раунд — и место ваше.</p></c:when>
+            <c:otherwise>
+                <c:set var="top" value="${leaders[0]}"/>
+                <div class="leader-top" data-leader="${top.userId}">
+                    <span class="avatar avatar-lg" style="--player:${top.color}"><svg aria-hidden="true"><use href="${icons}#av-${top.avatar}"/></svg></span>
+                    <span class="grow"><b><c:out value="${top.username}"/></b><small>${top.roundsText}</small></span>
+                    <span class="leader-points num">${top.pointsText}</span>
+                </div>
+                <c:if test="${fn:length(leaders) > 1}">
+                    <ol class="leader-list" start="2">
+                        <c:forEach var="l" items="${leaders}" begin="1">
+                            <li data-leader="${l.userId}"><span class="avatar" style="--player:${l.color}"><svg aria-hidden="true"><use href="${icons}#av-${l.avatar}"/></svg></span>
+                                <span class="grow"><c:out value="${l.username}"/></span><span class="num faint">${l.pointsText}</span></li>
+                        </c:forEach>
+                    </ol>
+                </c:if>
+            </c:otherwise>
+        </c:choose>
+    </section>
+    <section class="panel" aria-labelledby="files-title">
         <header><h2 id="files-title">Мои файлы</h2><span class="meta"><span class="num">${fn:length(myExports)}</span> из ${exportLimit}</span></header>
         <c:choose>
             <c:when test="${empty myExports}"><p class="hint">Файлы WAV, MP3 и видео WebM сохраняются на странице итогов игры.</p></c:when>
@@ -95,6 +119,7 @@
             </c:otherwise>
         </c:choose>
     </section>
+    </div>
 </div>
 
 <%-- Вкладки: число паков считается с теми же поиском и фильтрами --%>

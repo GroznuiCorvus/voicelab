@@ -46,7 +46,7 @@ const checklist = JSON.parse(fs.readFileSync(path.join(SHOTS, 'checklist.json'),
 const stand = JSON.parse(fs.readFileSync(path.join(SHOTS, 'day22_data.json'), 'utf8'));
 const files = execSync('git ls-files src/main/java src/main/webapp/js', { cwd: ROOT, encoding: 'utf8' }).split('\n');
 fs.writeFileSync(path.join(SHOTS, 'presentation_data.json'), JSON.stringify({
-    days: 25, tables: 20, checks: 488, pages: 21, unit: 65,
+    days: 25, tables: 20, checks: 513, pages: 22, unit: 73,
     java: files.filter(f => f.endsWith('.java')).length, js: files.filter(f => f.endsWith('.js')).length,
     spread: String(Math.round(stand.maxSpread * 100) / 100).replace('.', ','), smoke: '13/13',
     rehearsals: okRuns + '/' + runs.length, bugs: checklist.bugs.length + 1

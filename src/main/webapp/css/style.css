@@ -868,3 +868,36 @@ a.bell-item:hover { background: var(--active); }
 .invite-list { display: grid; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
 .invite-list li { display: flex; align-items: center; gap: 10px; max-width: 480px; padding: 6px 10px; border-radius: var(--radius-inner); background: var(--raised); }
 .invite-list .grow { flex: 1; }
+
+/* ---------- Статистика, значки, игрок недели (после плана) ---------- */
+.stack { display: grid; gap: var(--gap); align-content: start; min-width: 0; }
+.stats-section { border-bottom: 1px solid var(--border); }
+.stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 20px 0 0; }
+.stat { padding: 12px 14px; border-radius: var(--radius-inner); background: var(--surface); }
+.stat dt { color: var(--faint); font-size: var(--fs-small); }
+.stat dd { margin: 4px 0 0; font-size: var(--fs-kpi); line-height: 28px; font-weight: 600; }
+.badge-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.badge { display: flex; gap: 12px; align-items: flex-start; min-width: 0; padding: 12px; border-radius: var(--radius-inner); background: var(--raised); }
+.badge-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--surface); color: var(--faint); }
+.badge-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.badge.is-earned .badge-icon { background: var(--accent); color: var(--accent-ink); }
+.badge-body { flex: 1; display: grid; gap: 4px; min-width: 0; }
+.badge-body b { font-weight: 600; }
+.badge-body small { color: var(--muted); font-size: var(--fs-small); line-height: 16px; }
+.badge-body .pill { justify-self: start; margin-top: 2px; }
+.badge:not(.is-earned) b { color: var(--muted); }
+.badge-progress { display: block; height: 4px; margin-top: 4px; border-radius: 2px; background: var(--surface); overflow: hidden; }
+.badge-progress span { display: block; height: 100%; background: var(--accent); }
+.leader-top { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 12px; border-radius: var(--radius-inner); background: var(--raised); }
+.leader-top .grow, .leader-list .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.leader-top b { display: block; font-size: var(--fs-section); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.leader-top small { color: var(--faint); font-size: var(--fs-small); }
+.leader-points { color: var(--accent); font-size: var(--fs-kpi); font-weight: 600; white-space: nowrap; }
+.leader-list { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; counter-reset: leader 1; }
+.leader-list li { display: flex; align-items: center; gap: 10px; padding: 6px 10px; counter-increment: leader; }
+.leader-list li::before { content: counter(leader); width: 14px; color: var(--faint); font-size: var(--fs-small); }
+@media (max-width: 1100px) { .badge-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .badge-grid, .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .badge-grid { grid-template-columns: minmax(0, 1fr); } }
+.export-subtitles { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 12px 0 0; }
+.export-subtitles .check { flex: 1; min-width: 220px; }
+.panel > header .actions { display: inline-flex; align-items: center; gap: 12px; }

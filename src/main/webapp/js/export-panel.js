@@ -48,7 +48,9 @@
         var started = performance.now();
         getMix().then(function (buffer) {
             if (format === 'WEBM') {
+                var withSubs = root.querySelector('[data-export-subtitles]');
                 return VLExport.video({ src: script.video, clipStart: script.clipStart, clipEnd: script.clipEnd, buffer: buffer,
+                    subtitles: withSubs && withSubs.checked ? VLExport.subtitles(script) : null,
                     onProgress: function (f, text) { show(0.3 + f * 0.55, text); } });
             }
             return VLExport.encode(buffer, format, function (f) { show(0.3 + f * 0.55, 'Кодирование ' + format + ': ' + Math.round(f * 100) + ' %'); });

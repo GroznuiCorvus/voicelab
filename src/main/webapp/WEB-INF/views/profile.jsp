@@ -1,5 +1,6 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <c:set var="pageTitle" value="Профиль игрока"/>
 <c:set var="nav" value="profile"/>
 <c:set var="pageScripts" value="profile,mic-check"/>
@@ -15,6 +16,44 @@
     </div>
 
     <c:if test="${not empty message}"><div class="notice notice-success"><c:out value="${message}"/></div></c:if>
+
+    <%-- ===== Статистика и значки (после плана): считаются по сыгранным раундам, голосам, дублям и лайкам ===== --%>
+    <section class="settings-section stats-section" aria-labelledby="stats-title" data-stats>
+        <div class="settings-label">
+            <h2 id="stats-title">Ваши успехи</h2>
+            <p>Учитываются раунды с итогами. Победа — больше всех голосов в параллельном раунде; при равенстве побеждают все лидеры.</p>
+            <dl class="stat-grid">
+                <div class="stat"><dt>Раунды</dt><dd class="num" data-stat="rounds">${stats.rounds}</dd></div>
+                <div class="stat"><dt>Победы</dt><dd class="num" data-stat="wins">${stats.wins}</dd></div>
+                <div class="stat"><dt>Очки</dt><dd class="num" data-stat="points">${stats.points}</dd></div>
+                <div class="stat"><dt>Голоса за вас</dt><dd class="num" data-stat="votes">${stats.votes}</dd></div>
+                <div class="stat"><dt>Лайки</dt><dd class="num" data-stat="likes">${stats.likes}</dd></div>
+                <div class="stat"><dt>Дубли</dt><dd class="num" data-stat="takes">${stats.takes}</dd></div>
+            </dl>
+        </div>
+        <div class="panel">
+            <header><h2>Значки</h2><span class="meta"><span class="num" data-earned>${stats.earnedCount}</span> из ${fn:length(stats.achievements)}</span></header>
+            <ul class="badge-grid">
+                <c:forEach var="b" items="${stats.achievements}">
+                    <li class="badge ${b.earned ? 'is-earned' : ''}" data-badge="${b.achievement.code}">
+                        <span class="badge-icon"><svg aria-hidden="true"><use href="${icons}#${b.achievement.icon}"/></svg></span>
+                        <span class="badge-body">
+                            <b>${b.achievement.title}</b>
+                            <small>${b.achievement.description}</small>
+                            <c:choose>
+                                <c:when test="${b.earned}"><span class="pill pill-positive">Получен</span></c:when>
+                                <c:otherwise>
+                                    <span class="badge-progress" role="progressbar" aria-label="${b.achievement.title}"
+                                          aria-valuemin="0" aria-valuemax="${b.achievement.goal}" aria-valuenow="${b.current}"><span style="width:${b.percent}%"></span></span>
+                                    <small class="num">${b.current} из ${b.achievement.goal}</small>
+                                </c:otherwise>
+                            </c:choose>
+                        </span>
+                    </li>
+                </c:forEach>
+            </ul>
+        </div>
+    </section>
 
     <%-- ===== Как вас видят ===== --%>
     <form method="post" action="${ctx}/profile">

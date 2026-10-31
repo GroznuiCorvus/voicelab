@@ -93,6 +93,11 @@
                     <button type="button" class="btn" data-format="MP3"><svg class="icon" aria-hidden="true"><use href="${icons}#i-download"/></svg>MP3<small>192 кбит/с</small></button>
                     <button type="button" class="btn" data-format="WEBM" ${pack.embed ? 'disabled data-never aria-describedby="export-yt"' : ''}><svg class="icon" aria-hidden="true"><use href="${icons}#i-video"/></svg>Видео WebM<small>кадры и звук</small></button>
                 </div>
+                <%-- Субтитры (после плана): реплики поверх кадра в видео WebM и отдельным файлом .srt --%>
+                <div class="export-subtitles">
+                    <c:if test="${not pack.embed}"><label class="check"><input type="checkbox" data-export-subtitles checked> Субтитры в видео: кто говорит и что</label></c:if>
+                    <a class="btn btn-sm" href="${ctx}/api/packs/${pack.id}/subtitles.srt" download data-subtitles>Субтитры .srt</a>
+                </div>
                 <c:if test="${pack.embed}"><p class="hint" id="export-yt">Видео из ролика <c:out value="${pack.sourceTitle}"/> записать нельзя: кадры чужого плеера браузеру недоступны: сохраните звук — на странице просмотра он зазвучит поверх ролика.</p></c:if>
                 <div class="export-progress" data-export-progress hidden>
                     <div class="upload-progress"><span></span></div>

@@ -5,9 +5,12 @@ import com.voicelab.dao.PackDAO;
 import com.voicelab.models.Pack;
 import com.voicelab.models.User;
 import com.voicelab.util.JsonUtil;
+import com.voicelab.util.SubtitleUtil;
 import com.voicelab.util.Validator;
 
 import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -36,6 +39,7 @@ public class PackApiServlet extends BaseController {
 
     private static final Pattern ACTION = Pattern.compile("^/(\\d{1,9})/(subscribe|like|report)$");
     private static final Pattern SCRIPT = Pattern.compile("^/(\\d{1,9})/script$");
+    private static final Pattern SUBTITLES = Pattern.compile("^/(\\d{1,9})/subtitles\\.srt$");
     private static final int COMMENT_MAX = 500;
 
     private final PackDAO packDAO = new PackDAO();
@@ -107,9 +111,14 @@ public class PackApiServlet extends BaseController {
         Query query = new Query(req);
         String ctx = req.getContextPath();
         Matcher script = SCRIPT.matcher(req.getPathInfo() == null ? "" : req.getPathInfo());
+        Matcher subtitles = SUBTITLES.matcher(req.getPathInfo() == null ? "" : req.getPathInfo());
         try {
             if (script.matches()) {
                 script(resp, ctx, user, Integer.parseInt(script.group(1)));
+                return;
+            }
+            if (subtitles.matches()) {
+                subtitles(resp, user, Integer.parseInt(subtitles.group(1)));
                 return;
             }
             List<Pack> packs = find(packDAO, query, query.tab, user);
@@ -166,6 +175,33 @@ public class PackApiServlet extends BaseController {
                 + ",\"poster\":" + JsonUtil.quote(media(ctx, p.getPosterUrl()))
                 + ",\"clipStart\":" + p.getClipStart() + ",\"clipEnd\":" + p.getClipEnd()
                 + ",\"characters\":[" + characters + "],\"lines\":[" + lines + "]}");
+    }
+
+    // ======================== GET /api/packs/{id}/subtitles.srt — субтитры ========================
+
+    /**
+     * Реплики пака файлом SubRip: его открывают VLC, «Кино и ТВ» и видеоредакторы.
+     * Права те же, что у сценария: опубликованный пак — всем вошедшим, черновик — автору и администратору.
+     */
+    private void subtitles(HttpServletResponse resp, User user, int id) throws SQLException, IOException {
+        Optional<Pack> found = visible(packDAO, id, user);
+        if (!found.isPresent()) {
+            error(resp, HttpServletResponse.SC_NOT_FOUND, "Пак не найден");
+            return;
+        }
+        String srt = SubtitleUtil.srt(found.get().getLines());
+        if (srt.isEmpty()) {
+            error(resp, HttpServletResponse.SC_CONFLICT, "В паке нет реплик с текстом");
+            return;
+        }
+        String name = SubtitleUtil.fileName(found.get().getTitle());
+        resp.setContentType("application/x-subrip;charset=UTF-8");
+        // имя по-русски — в filename* (RFC 5987), латинское — для старых программ
+        resp.setHeader("Content-Disposition", "attachment; filename=\"pack-" + id + ".srt\"; filename*=UTF-8''"
+                + URLEncoder.encode(name, StandardCharsets.UTF_8).replace("+", "%20"));
+        byte[] body = ("\uFEFF" + srt).getBytes(StandardCharsets.UTF_8);   // BOM: плееры Windows иначе путают кодировку
+        resp.setContentLength(body.length);
+        resp.getOutputStream().write(body);
     }
 
     // ======================== POST — подписка, лайк, жалоба ========================

@@ -8,8 +8,9 @@
  *       У пака с YouTube оригинальный звук недоступен (ограничение YouTube) — в файле только голоса и фоновая дорожка;
  *       страница просмотра /replay включает их поверх ролика.
  *   VLExport.encode(buffer, 'WAV' | 'MP3', onProgress) → Promise<Blob> — в Web Worker (workers/encoder-worker.js)
- *   VLExport.video({ src, clipStart, clipEnd, buffer, onProgress }) → Promise<Blob> — видео WebM: кадры клипа рисуются
- *       на canvas, к ним добавляется сведённый звук, запись MediaRecorder идёт в реальном времени (сцена до 2 минут)
+ *   VLExport.video({ src, clipStart, clipEnd, buffer, subtitles, onProgress }) → Promise<Blob> — видео WebM: кадры клипа
+ *       рисуются на canvas, к ним добавляется сведённый звук, запись MediaRecorder идёт в реальном времени (сцена до 2 минут);
+ *       subtitles — реплики из VLExport.subtitles(script), рисуются поверх кадра (null — без субтитров)
  *   VLExport.upload(ctx, roundId, format, blob, durationMs, onProgress) → Promise<ответ POST /api/exports>
  * version — { latencyMs, takes: [{ lineId, url, effect, offsetMs, latencyMs }] }, как у просмотра (playback.js).
  */
@@ -164,6 +165,62 @@
         });
     }
 
+    // ======================== Субтитры поверх кадра (после плана) ========================
+
+    /**
+     * Реплики сценария пака для субтитров: время от начала сцены, имя и цвет персонажа.
+     * @param {Object} script ответ /api/packs/{id}/script
+     * @returns {Array<{start:number,end:number,name:string,color:string,text:string}>}
+     */
+    function subtitles(script) {
+        var who = {};
+        script.characters.forEach(function (c) { who[c.id] = c; });
+        return script.lines.filter(function (l) { return l.text && l.text.trim(); }).map(function (l) {
+            var c = who[l.character] || {};
+            return { start: l.start, end: l.end, name: c.name || '', color: c.color || '#ffffff', text: l.text.trim() };
+        });
+    }
+
+    /** Текст по словам в строки не шире width. */
+    function wrap(g, text, width) {
+        var lines = [], line = '';
+        text.split(/\s+/).forEach(function (word) {
+            var next = line ? line + ' ' + word : word;
+            if (line && g.measureText(next).width > width) { lines.push(line); line = word; } else line = next;
+        });
+        if (line) lines.push(line);
+        return lines;
+    }
+
+    /**
+     * Субтитр реплики, которая звучит в момент t: внизу кадра на тёмной подложке, имя — цветом персонажа.
+     * Размер шрифта — от высоты кадра, чтобы на 480p и 720p субтитры выглядели одинаково.
+     */
+    function drawSubtitle(g, w, h, subs, t) {
+        var s = subs.filter(function (x) { return t >= x.start && t < x.end; })[0];
+        if (!s) return;
+        var size = Math.max(14, Math.round(h * 0.045)), pad = Math.round(size * 0.5), lh = Math.round(size * 1.3);
+        g.font = '600 ' + size + 'px Inter, Arial, sans-serif';
+        var label = s.name ? s.name + ': ' : '';
+        var rows = wrap(g, label + s.text, w * 0.86).slice(0, 3);
+        var boxW = Math.min(w * 0.92, Math.max.apply(null, rows.map(function (r) { return g.measureText(r).width; })) + pad * 2);
+        var boxH = rows.length * lh + pad, x = (w - boxW) / 2, y = h - boxH - Math.round(h * 0.05);
+        g.fillStyle = 'rgba(0, 0, 0, 0.62)';
+        g.fillRect(x, y, boxW, boxH);
+        g.textBaseline = 'top';
+        rows.forEach(function (row, i) {
+            var rx = x + pad, ry = y + pad / 2 + i * lh + (lh - size) / 2;
+            if (i === 0 && label && row.indexOf(label) === 0) {       // имя персонажа — его цветом
+                g.fillStyle = s.color;
+                g.fillText(label, rx, ry);
+                rx += g.measureText(label).width;
+                row = row.slice(label.length);
+            }
+            g.fillStyle = '#ffffff';
+            g.fillText(row, rx, ry);
+        });
+    }
+
     // ======================== Видео WebM ========================
 
     function video(opt) {
@@ -220,6 +277,7 @@
                     if (finished) return;
                     g.drawImage(v, 0, 0, canvas.width, canvas.height);
                     var t = v.currentTime - opt.clipStart;
+                    if (opt.subtitles) drawSubtitle(g, canvas.width, canvas.height, opt.subtitles, t);
                     progress(Math.min(1, t / length), 'Запись видео: ' + Math.floor(t) + ' из ' + Math.round(length) + ' с');
                     if (t >= length - 0.02 || v.ended) { finish(); return; }
                     requestAnimationFrame(draw);
@@ -322,5 +380,6 @@
         });
     }
 
-    window.VLExport = { mix: mix, encode: encode, video: video, upload: upload, fixDuration: fixDuration, duckSpans: duckSpans };
+    window.VLExport = { mix: mix, encode: encode, video: video, upload: upload, fixDuration: fixDuration, duckSpans: duckSpans,
+        subtitles: subtitles, drawSubtitle: drawSubtitle };
 })();

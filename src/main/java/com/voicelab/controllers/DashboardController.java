@@ -2,6 +2,7 @@ package com.voicelab.controllers;
 
 import com.voicelab.dao.ExportDAO;
 import com.voicelab.dao.PackDAO;
+import com.voicelab.dao.StatsDAO;
 import com.voicelab.models.Export;
 import com.voicelab.models.Pack;
 import com.voicelab.models.User;
@@ -30,9 +31,12 @@ public class DashboardController extends HttpServlet {
 
     private static final int GALLERY_DAYS = 7;
     private static final int GALLERY_SIZE = 6;
+    /** Сколько лидеров недели показывать на главной. */
+    private static final int LEADERS = 3;
 
     private final PackDAO packDAO = new PackDAO();
     private final ExportDAO exportDAO = new ExportDAO();
+    private final StatsDAO statsDAO = new StatsDAO();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -55,6 +59,8 @@ public class DashboardController extends HttpServlet {
             req.setAttribute("gallery", exportDAO.gallery(user.getId(), GALLERY_DAYS, GALLERY_SIZE));
             req.setAttribute("myExports", exportDAO.findByUser(user.getId()));
             req.setAttribute("exportLimit", Export.LIMIT_PER_USER);
+            // Лидеры недели (после плана): первый — игрок недели, ещё двое — строками под ним
+            req.setAttribute("leaders", statsDAO.weeklyLeaders(GALLERY_DAYS, LEADERS));
         } catch (SQLException e) {
             throw new ServletException("Ошибка базы данных при загрузке каталога", e);
         }

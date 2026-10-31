@@ -1,5 +1,6 @@
 package com.voicelab.controllers;
 
+import com.voicelab.dao.StatsDAO;
 import com.voicelab.dao.UserDAO;
 import com.voicelab.models.User;
 import com.voicelab.util.PasswordUtil;
@@ -31,6 +32,7 @@ public class ProfileController extends HttpServlet {
     private static final int BIO_MAX = 300;
 
     private final UserDAO userDAO = new UserDAO();
+    private final StatsDAO statsDAO = new StatsDAO();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -134,6 +136,12 @@ public class ProfileController extends HttpServlet {
         req.setAttribute("avatar", ProfileOptions.safeAvatar(avatar));
         req.setAttribute("playerColor", ProfileOptions.safeColor(color));
         req.setAttribute("bio", bio == null ? "" : bio);
+        // Статистика и значки (после плана): считаются по раундам, голосам, дублям и лайкам при каждом показе
+        try {
+            req.setAttribute("stats", statsDAO.stats(AuthController.currentUser(req).getId()));
+        } catch (SQLException e) {
+            throw new ServletException("Ошибка базы данных при подсчёте статистики", e);
+        }
         req.getRequestDispatcher(PROFILE_JSP).forward(req, resp);
     }
 }

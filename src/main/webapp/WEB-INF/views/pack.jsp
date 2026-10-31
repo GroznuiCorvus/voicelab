@@ -87,7 +87,13 @@
     </section>
 
     <section class="panel span-12" aria-labelledby="lines-title">
-        <header><h2 id="lines-title">Реплики</h2><span class="meta">по порядку в сцене</span></header>
+        <header><h2 id="lines-title">Реплики</h2>
+            <span class="actions"><span class="meta">по порядку в сцене</span>
+                <%-- Субтитры (после плана): реплики файлом .srt для VLC и видеоредакторов, время — от начала сцены --%>
+                <c:if test="${not empty pack.lines}"><a class="btn btn-sm" href="${ctx}/api/packs/${pack.id}/subtitles.srt" download data-subtitles>
+                    <svg class="icon" aria-hidden="true"><use href="${icons}#i-download"/></svg>Субтитры .srt</a></c:if>
+            </span>
+        </header>
         <c:if test="${empty pack.lines}"><p class="empty">Реплики ещё не размечены. По разметке работают суфлёр, запись дублей и оба режима игры.</p></c:if>
         <div class="table-wrap" ${empty pack.lines ? 'hidden' : ''}>
             <table>
